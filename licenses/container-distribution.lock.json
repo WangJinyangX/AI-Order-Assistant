@@ -635,7 +635,9 @@
     "f737d4948fc1ef95b32775c94fbc892bd84d5f080e18cd6efb6e3b4c8056c839",
     "fa9c856a9ade2a121fa9e7ad7ae918e54404b4cf43d46e6af8084953d3ca4784",
     "b9ded44156f801ce2134590afd601d4683dbb8aedd50deb1c7e40de6b46edc57",
-    "887a9eb04bea7ae726cbd2dd27bdac610e1034b307b8d2921384d76cc4d84e88"
+    "887a9eb04bea7ae726cbd2dd27bdac610e1034b307b8d2921384d76cc4d84e88",
+    "ad111dc0c79c810c56cd483cfc1a027c98ec548754f2f89c75a2ac277d6b2a89",
+    "25a14de0bed020af55ee91698c1c44d540e1163d378b35837399f3c6d3d76a0a"
   ],
   "approvedOsDatabases": [
     {
@@ -720,6 +722,18 @@
         "caddy-apk-tools-3.0.12",
         "caddy-busybox-1.37.0-r34"
       ]
+    },
+    {
+      "path": "lib/apk/db/installed",
+      "sha256": "0e06c7af2e31416130318d5aab845e453f4b14819fff83163060577c4c565a9b",
+      "bundles": [
+        "os",
+        "caddy-alpine-20261125",
+        "caddy-alpine-20261202",
+        "caddy-openssl-20261202",
+        "caddy-apk-tools-3.0.13",
+        "caddy-busybox-1.37.0-r34"
+      ]
     }
   ],
   "buildInputDirectories": {
@@ -754,7 +768,7 @@
     "deploy/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
     "deploy/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
     "deploy/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
-    "deploy/mysql/Dockerfile": "79620f84b9c8681de1d6b9bde681882772ce229e4e760cde8a343a39f2ec2b99",
+    "deploy/mysql/Dockerfile": "96131eb378ef8576a57353188a538541283f03a5cc3c02ced7de3b79a16c601f",
     "deploy/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
     "deploy/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
     "deploy/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
@@ -764,7 +778,8 @@
     "licenses/prometheus-3.16.0-source.json": "0cdc3dab85fd915530eb3ff965ca09f9c635023fd84840f74c02dc4e25218ab5",
     "licenses/caddy-apk-tools-3.0.12-source.json": "be9364555cabf251f2004168d64b53b5c6762a441d76c6fa74e044f814723ecf",
     "licenses/caddy-busybox-1.37.0-r33-source.json": "2c8ff05b07655cca742b4201867a35b930107f98cad932147802bfc14fc5e5bb",
-    "licenses/caddy-busybox-1.37.0-r34-source.json": "fd34d73a1e1182ed7289673b268b59d96f3dc62a5f8558d45664d9de55601b38"
+    "licenses/caddy-busybox-1.37.0-r34-source.json": "fd34d73a1e1182ed7289673b268b59d96f3dc62a5f8558d45664d9de55601b38",
+    "licenses/caddy-apk-tools-3.0.13-source.json": "9383d9b9cc76d74558f86e86bd28c44ed06be7516c262a607b203cc67aa6ddfa"
   },
   "bundles": [
     {
@@ -20533,6 +20548,13 @@
       "noticeMembers": [
         "alpine-sources/busybox-1.37.0-r34/LICENSE"
       ]
+    },
+    {
+      "id": "caddy-apk-tools-3.0.13",
+      "upstreamInputLock": "licenses/caddy-apk-tools-3.0.13-source.json",
+      "noticeMembers": [
+        "alpine-sources/apk-tools-3.0.13-r0/LICENSE"
+      ]
     }
   ],
   "compiledGoPaths": [
@@ -26337,6 +26359,28 @@
         }
       },
       "bundle": "caddy-busybox-1.37.0-r34"
+    },
+    "caddyApkTools20261220": {
+      "osDatabaseSHA256": "0e06c7af2e31416130318d5aab845e453f4b14819fff83163060577c4c565a9b",
+      "packages": {
+        "apk-tools": {
+          "version": "3.0.13-r0",
+          "aportsCommit": "cb19ed2cf9d79db70d67f0219429f6dc94506b97",
+          "apkSHA256": "21d4451cc943a107fbce7a53c2f29d081d3760cd822b7f9e4d73c4234a5290b3",
+          "files": {
+            "sbin/apk": "ad111dc0c79c810c56cd483cfc1a027c98ec548754f2f89c75a2ac277d6b2a89"
+          }
+        },
+        "libapk": {
+          "version": "3.0.13-r0",
+          "aportsCommit": "cb19ed2cf9d79db70d67f0219429f6dc94506b97",
+          "apkSHA256": "2bc56da2b6d554acc5e4a1f2af8c2eaa1e43eef56c5dac737bc0a58834221c3d",
+          "files": {
+            "usr/lib/libapk.so.3.0.0": "25a14de0bed020af55ee91698c1c44d540e1163d378b35837399f3c6d3d76a0a"
+          }
+        }
+      },
+      "bundle": "caddy-apk-tools-3.0.13"
     }
   },
   "schemaVersion": 1,
