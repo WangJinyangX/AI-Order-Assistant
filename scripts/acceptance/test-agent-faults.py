@@ -63,7 +63,7 @@ try:
         "--network",
         network,
         "-v",
-        str(Path("scripts").resolve()) + ":/scripts:ro",
+        str(Path(__file__).resolve().parent) + ":/scripts:ro",
         "--entrypoint",
         "python",
         image,

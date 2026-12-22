@@ -48,7 +48,7 @@ jobs:
           EVALUATION_RUNS: ${{ inputs.runs }}
           CAMPUS_EVAL_LLM_MODEL: ${{ secrets.LLM_MODEL }}
         run: |
-          python scripts/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env \
+          python scripts/acceptance/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env \
             --model "$CAMPUS_EVAL_LLM_MODEL" --configuration standalone --run-id "ci-$GITHUB_RUN_ID" \
             --runs "$EVALUATION_RUNS" --output load/results/live-eval
       - name: Legacy evaluation

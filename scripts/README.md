@@ -88,8 +88,8 @@ python -B scripts/publish-source-materials.py --input .local/license-bundles/os 
 
 | 脚本 | 场景 |
 |---|---|
-| `test-functional-concurrency.py` | HTTP、会话和订单并发 |
-| `test-roles-and-isolation.py` | 角色权限与租户隔离 |
+| `acceptance/test-functional-concurrency.py` | HTTP、会话和订单并发 |
+| `acceptance/test-roles-and-isolation.py` | 角色权限与租户隔离 |
 | `browser/test-browser.cjs` | 原单店完整浏览器流程 |
 | `browser/test-campus-browser.cjs` | 校园跨店浏览器流程 |
 | `browser/test-campus-recovery.cjs` | 页面延迟、失败与恢复 |
@@ -100,25 +100,25 @@ python -B scripts/publish-source-materials.py --input .local/license-bundles/os 
 | `browser/test-campus-safety.cjs` | 校园购物车与过敏约束 |
 | `browser/test-role-experience.cjs` | 顾客、店主、店员、平台与骑手交互及权限、反馈、售后 |
 | `browser/test-ui-quality.cjs` | 页面布局、交互与可选模型场景 |
-| `test-agent-faults.py`、`fault-provider.py` | Agent 故障注入与模拟提供商 |
-| `run-campus-eval.py` | 按隔离批次运行 12 个校园用例，支持固定或真实模型提供商 |
-| `test-campus-live-model.py` | 执行校园评测批次，对照 Java 购物车、报价、交易状态和持久账本，保留尝试报告 |
-| `campus_eval_report.py` | 对照重复试次的通过率、耗时、Token、费用及关键失败 |
+| `acceptance/test-agent-faults.py`、`acceptance/fault-provider.py` | Agent 故障注入与模拟提供商 |
+| `acceptance/run-campus-eval.py` | 按隔离批次运行 12 个校园用例，支持固定或真实模型提供商 |
+| `acceptance/test-campus-live-model.py` | 执行校园评测批次，对照 Java 购物车、报价、交易状态和持久账本，保留尝试报告 |
+| `acceptance/campus_eval_report.py` | 对照重复试次的通过率、耗时、Token、费用及关键失败 |
 | `browser/test-integration-ui.cjs` | 受控HTTP验证Native/H5/JSAPI、OAuth、手机绑定、图片、地图和通知；不调用真实渠道 |
 | `browser/test-account-lifecycle.cjs` | 实际前端模块和页面验证401、退出与跨账号切换时清除通知、收货表单、对话、购物车及弹窗，取消请求与SSE |
 | `verify-live-integrations.py` | 显式生产接入验收：默认只读配置，按参数实际调用地图、图片、短信、支付查单、退款查询及对账 |
 | `test_live_integrations.py` | 验收脚本的本地HTTP契约测试，验证Cookie/CSRF、隐私报告、支付与短信待确认状态 |
-| `http_contract.py` | HTTP 测试共享客户端，不是独立运行入口 |
+| `acceptance/http_contract.py` | HTTP 测试共享客户端，不是独立运行入口 |
 
 ## 内部辅助脚本与直接测试
 
-浏览器测试与共享夹具放在 `browser/`，容器和分发材料单测放在 `distribution-tests/`。部署、恢复和评测命令从仓库根目录调用，路径保持不变。
+系统业务验收、模型评测及 HTTP/数据夹具放在 `acceptance/`。浏览器测试与共享夹具放在 `browser/`，容器和分发材料单测放在 `distribution-tests/`。部署、恢复和评测命令从仓库根目录调用，按此处记录的当前路径执行。
 
 | 文件 | 调用者与职责 |
 |---|---|
 | `browser/browser-integration-fixture.cjs` | 浏览器测试共享的外部接入夹具 |
-| `campus_eval_fixture.py`、`campus_eval_scenarios.py` | 校园评测的固定响应服务与场景实现 |
-| `test_campus_eval_report.py`、`test_model_fixture_credentials.py` | 计分和费用汇总、固定模型凭据隔离测试 |
+| `acceptance/campus_eval_fixture.py`、`acceptance/campus_eval_scenarios.py` | 校园评测的固定响应服务与场景实现 |
+| `acceptance/test_campus_eval_report.py`、`acceptance/test_model_fixture_credentials.py` | 计分和费用汇总、固定模型凭据隔离测试 |
 | `integration_settings.py` | 外部服务配置和备份脚本共享的读取逻辑 |
 | `rebuild-reviewed-source.py` | 从锁定输入重建历史源码材料，显式发布选项会上传附件 |
 | `distribution-tests/test_container_image.py`、`distribution-tests/test_container_publication.py` | 单层镜像和发布门禁测试，Docker 测试需显式启用 |
@@ -131,8 +131,8 @@ python -B scripts/publish-source-materials.py --input .local/license-bundles/os 
 | 脚本 | 用途 |
 |---|---|
 | `run-isolated-k6.ps1` | 启动独立压测环境，默认结束时清理该测试项目的数据卷 |
-| `prepare-load-users.py` | 准备独立压测会话与私有夹具 |
-| `test-campus-load.py` | 校园业务并发验证；准备账号遇到注册限流时最多等待一个60秒窗口，不修改生产限额，准备时间不计入负载样本 |
+| `acceptance/prepare-load-users.py` | 准备独立压测会话与私有夹具 |
+| `acceptance/test-campus-load.py` | 校园业务并发验证；准备账号遇到注册限流时最多等待一个60秒窗口，不修改生产限额，准备时间不计入负载样本 |
 | `check-load-invariants.py` | 校验压测后的库存等数据约束 |
 
 k6 场景位于 [load/](../load/)，结果默认写入忽略的 `load/results/`；测试夹具和临时报告放 `.local/`，不提交账号、密钥或原始业务数据。Java 单元与集成测试保留在 `java-gateway/src/test/`，Python 单元测试保留在 `agent-service/tests/`。

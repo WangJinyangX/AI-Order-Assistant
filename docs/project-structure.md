@@ -11,7 +11,7 @@
 | `compose.yaml` | 唯一默认 Compose 入口 | 日常启动与维护基线 |
 | `deploy/docker/` | MySQL、Redis、Caddy、Prometheus、Alertmanager 构建上下文 | 各自 Dockerfile 及独立构建输入 |
 | `deploy/compose/` | 场景覆盖、运行绑定配置、备份脚本和 CI 夹具 | 与根入口按需叠加；服务专属 Dockerfile 位于服务目录 |
-| `scripts/` | 初始化、备份恢复、巡检、安全扫描与系统验证 | 按 [脚本索引](../scripts/README.md) 选择，不必全部执行 |
+| `scripts/` | 初始化、备份恢复、巡检、安全扫描；`acceptance/` 为系统验收和校园评测，`browser/` 为浏览器测试 | 按 [脚本索引](../scripts/README.md) 选择，不必全部执行 |
 | `load/` | k6 普通业务与 AI 压测场景 | 需要性能验证时再读；不是启动依赖 |
 | `docs/` | 业务说明、运维、阅读指南、截图与历史入口 | 先读当前说明，按需追溯历史 |
 | `.github/` | CI、安全扫描和手动模型评测 | 最终提交的自动化检查 |
@@ -77,7 +77,7 @@
 
 普通页面操作通过 Java 完成。AI 对话经 Java 调用 Python，Python 按需回调 Java 工具。AI 可以准备购物车或草稿，确认下单、取消和支付仍需顾客在页面操作。模型与第三方支付网络调用不放进数据库事务内；支付、退款和通知任务保存在 MySQL，重启后继续查询或处理，渠道结果未知时保留待查询状态。FAQ 的运行时能力约束见 `app/rag/runtime_policy.py`。
 
-`agent-service/tests/` 提供确定性回归。`agent-service/evals/` 提供离线 FAQ 评测和原单店真实模型评测。校园 12 场景评测从 [run-campus-eval.py](../scripts/run-campus-eval.py) 进入，生成场景结果和用量报告。真实提供商调用需显式配置且可能收费。`requirements.txt` 与 `requirements.lock.txt` 一起安装，`environment.yml` 与 `run-*.bat/sh` 是可选 Conda 开发入口。
+`agent-service/tests/` 提供确定性回归。`agent-service/evals/` 提供离线 FAQ 评测和原单店真实模型评测。校园 12 场景评测从 [run-campus-eval.py](../scripts/acceptance/run-campus-eval.py) 进入，生成场景结果和用量报告。真实提供商调用需显式配置且可能收费。`requirements.txt` 与 `requirements.lock.txt` 一起安装，`environment.yml` 与 `run-*.bat/sh` 是可选 Conda 开发入口。
 
 ## 配置与本地产物
 

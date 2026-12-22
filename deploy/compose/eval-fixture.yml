@@ -9,7 +9,7 @@ services:
     command: [python, /fixture/campus_eval_fixture.py]
     networks: [agent]
     volumes:
-      - ./scripts/campus_eval_fixture.py:/fixture/campus_eval_fixture.py:ro
+      - ./scripts/acceptance/campus_eval_fixture.py:/fixture/campus_eval_fixture.py:ro
     read_only: true
     cap_drop: [ALL]
     healthcheck:

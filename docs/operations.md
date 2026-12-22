@@ -188,12 +188,12 @@ python -m pip install -r agent-service/requirements.txt -r agent-service/require
 
 ```powershell
 docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml up --build -d --wait
-python scripts/test-functional-concurrency.py --base-url http://127.0.0.1:19090
-python scripts/test-roles-and-isolation.py --base-url http://127.0.0.1:19090
+python scripts/acceptance/test-functional-concurrency.py --base-url http://127.0.0.1:19090
+python scripts/acceptance/test-roles-and-isolation.py --base-url http://127.0.0.1:19090
 $playwrightModule = '替换为实际Playwright模块目录'
 $browserPath = '替换为实际Chromium可执行文件'
 node scripts/browser/test-browser.cjs --base-url http://127.0.0.1:19090 --playwright-module $playwrightModule --browser-path $browserPath
-python scripts/test-agent-faults.py --project ai-order-clean --base-url http://127.0.0.1:19090
+python scripts/acceptance/test-agent-faults.py --project ai-order-clean --base-url http://127.0.0.1:19090
 ```
 
 上面的浏览器检查依赖 Playwright 1.62.1 和 Chromium 或 Edge，CI 自动安装浏览器。全流程、校园业务和校园安全脚本允许本机隔离端口 19090、19092、19093，真实模型脚本允许 19090 和 19092。提供商故障脚本使用模拟响应。`smoke-compose.ps1 -LeaveRunning` 会启动默认部署并创建测试账户和订单，仅在接受写入该环境时使用。
@@ -217,10 +217,10 @@ python scripts/test-agent-faults.py --project ai-order-clean --base-url http://1
 ```powershell
 $env:APP_REVISION = git rev-parse HEAD
 docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml up --build -d --wait
-python scripts/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env --model gpt-6-luna --configuration standalone --run-id my-eval --runs 1 --output .local/live-eval/standalone
+python scripts/acceptance/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env --model gpt-6-luna --configuration standalone --run-id my-eval --runs 1 --output .local/live-eval/standalone
 ```
 
-上例运行一轮全部场景。`--runs` 可选 1、2 或 3，`--group` 可指定 [用例集](../scripts/campus-eval-cases.json) 中的一组。脚本在 `--run-id` 后追加轮次和组名，每批使用隔离 Redis 中的持久账本。每次提供商请求发送前，原子扣计请求次数及“序列化请求 UTF-8 字节数 + 预留输出额度”，失败请求和网络重试也计入，已扣额度不返还。
+上例运行一轮全部场景。`--runs` 可选 1、2 或 3，`--group` 可指定 [用例集](../scripts/acceptance/campus-eval-cases.json) 中的一组。脚本在 `--run-id` 后追加轮次和组名，每批使用隔离 Redis 中的持久账本。每次提供商请求发送前，原子扣计请求次数及“序列化请求 UTF-8 字节数 + 预留输出额度”，失败请求和网络重试也计入，已扣额度不返还。
 
 每批上限为 60 次请求和 150,000 预算单位。账本没有过期时间，已有上限只能降低。修复后复跑同一批时保留原 `--run-id`、轮次、组名和 Redis 数据卷，用新的 `--output` 保存结果。普通应用未配置 `AGENT_EVALUATION_RUN_ID` 时使用常规额度。真实调用按当次授权的范围和预算执行。
 
@@ -229,7 +229,7 @@ python scripts/run-campus-eval.py --project ai-order-eval --env-file .local/live
 做实现或模型对照时，先检出并构建各自的待评测版本。保持用例集、模型参数和重复次数一致，分别给原版 Luna、优化版 Luna 和选定实现上的 Sol 使用 `baseline`、`optimized`、`sol` 标签。先汇总前两组确定选定实现，再在同一源码版本切换 Sol。选取每批不带时间戳的报告，带时间戳副本用于追溯。
 
 ```text
-python scripts/campus_eval_report.py --pricing scripts/campus-eval-openai-prices.json --output .local/live-eval/comparison.json --repeats 3 <各批次报告路径>
+python scripts/acceptance/campus_eval_report.py --pricing scripts/acceptance/campus-eval-openai-prices.json --output .local/live-eval/comparison.json --repeats 3 <各批次报告路径>
 ```
 
 价格文件记录每百万 Token 的公开美元费率及其日期。缓存输入属于输入总量，按缓存价单独计算。缺失用量保留为未知。费用估算与实际账单、Redis 预算单位分别记录。调用失败和未完成试次同样保留，以免评估成本与单轮成功率偏高。

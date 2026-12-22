@@ -199,6 +199,14 @@ def main():
     assert str(model["agent"]["environment"]["AGENT_EVALUATION_MAX_UNITS"]) == "150000"
     print("PASS model: explicit credentials required, config only, no provider request")
 
+    fixture = config((*files, "eval-fixture.yml"), model=True)["services"]
+    assert set(fixture) == BASE | {"model-fixture"}
+    assert fixture["agent"]["environment"]["LLM_BASE_URL"] == "http://model-fixture:8801/v1"
+    root_bind(fixture["model-fixture"], "/fixture/campus_eval_fixture.py",
+              "scripts/acceptance/campus_eval_fixture.py")
+    assert (ROOT / "scripts/acceptance/campus_eval_fixture.py").is_file()
+    print("PASS model fixture: isolated provider and existing fixture bind")
+
 
 if __name__ == "__main__":
     main()
