@@ -29,7 +29,7 @@ class PaymentReconciliationTest {
   @Test
   void parsesOfficialAllBillAndKeepsRefundRequestSeparateFromCompletion() {
     var actual =
-        PaymentReconciliationService.parse(
+        PaymentBillParser.parse(
             bill(PAYMENT + "\r\n" + REFUND, "`2,`10.00,`2.00,`0.00,`0.05,`10.00,`2.00"),
             DATE,
             "190000001",
@@ -58,17 +58,17 @@ class PaymentReconciliationTest {
       assertThrows(
           IllegalArgumentException.class,
           () ->
-              PaymentReconciliationService.parse(
+              PaymentBillParser.parse(
                   invalid.getBytes(StandardCharsets.UTF_8), DATE, "190000001", "190000002"));
   }
 
   @Test
   void refusesFractionsBelowOneFenAndFloatingPointNotation() {
-    assertEquals(1234, PaymentReconciliationService.fen("12.34", false));
-    assertEquals(-1, PaymentReconciliationService.fen("-0.01", true));
+    assertEquals(1234, PaymentBillParser.fen("12.34", false));
+    assertEquals(-1, PaymentBillParser.fen("-0.01", true));
     for (String invalid : List.of("0.001", "1e2", "NaN", "-1", "+1", " 1"))
       assertThrows(
-          IllegalArgumentException.class, () -> PaymentReconciliationService.fen(invalid, false));
+          IllegalArgumentException.class, () -> PaymentBillParser.fen(invalid, false));
   }
 
   @Test
@@ -77,31 +77,31 @@ class PaymentReconciliationTest {
     for (String algorithm : List.of("SHA1", "SHA256")) {
       String jca = algorithm.equals("SHA1") ? "SHA-1" : "SHA-256";
       String digest = HexFormat.of().formatHex(MessageDigest.getInstance(jca).digest(bytes));
-      assertDoesNotThrow(() -> PaymentReconciliationService.verifyHash(bytes, algorithm, digest));
+      assertDoesNotThrow(() -> PaymentBillParser.verifyHash(bytes, algorithm, digest));
       assertThrows(
           IllegalArgumentException.class,
           () ->
-              PaymentReconciliationService.verifyHash(
+              PaymentBillParser.verifyHash(
                   "changed".getBytes(StandardCharsets.UTF_8), algorithm, digest));
     }
     assertThrows(
         IllegalArgumentException.class,
-        () -> PaymentReconciliationService.verifyHash(bytes, "MD5", "unused"));
+        () -> PaymentBillParser.verifyHash(bytes, "MD5", "unused"));
   }
 
   @Test
   void handlesQuotedCommaEscapedQuoteAndMultilineCellsWithoutLosingDigits() {
     var rows =
-        PaymentReconciliationService.csv(
+        PaymentBillParser.csv(
             "\uFEFFid,name\r\n`0001,\"`饭,饮品\"\r\n`0002,\"`说明\"\"文字\n下一行\"\r\n");
     assertEquals("0001", rows.get(1).getFirst());
     assertEquals("饭,饮品", rows.get(1).getLast());
     assertEquals("说明\"文字\n下一行", rows.get(2).getLast());
     assertThrows(
-        IllegalArgumentException.class, () -> PaymentReconciliationService.csv("a,\"unfinished"));
+        IllegalArgumentException.class, () -> PaymentBillParser.csv("a,\"unfinished"));
     assertThrows(
         IllegalArgumentException.class,
-        () -> PaymentReconciliationService.csv("a,\"done\"illegal"));
+        () -> PaymentBillParser.csv("a,\"done\"illegal"));
   }
 
   @Test
@@ -109,7 +109,7 @@ class PaymentReconciliationTest {
     assertThrows(
         IllegalArgumentException.class,
         () ->
-            PaymentReconciliationService.parse(
+            PaymentBillParser.parse(
                 new byte[] {(byte) 0xc3, 0x28}, DATE, "190000001", "190000002"));
   }
 }

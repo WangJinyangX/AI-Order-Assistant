@@ -53,7 +53,7 @@
 | 履约 | 从 `service/CommerceFulfillmentService` 看订单履约，从 `service/MerchantDeliveryService` 看商家配送配置 |
 | 账号与权限 | 从 `controller/AuthController` 和 `AdminAuthController` 看登录，从 `security/AuthenticationFilter` 看后续请求的身份校验 |
 | 事件通知 | 从 `service/OrderStatusEventBroker` 看事件订阅，再到同包的 `EventDispatch`、`EventSession` 看派发和会话 |
-| 支付与对账 | `controller/ProviderPaymentController`、`WechatOAuthController`；`service/ProviderPaymentService`负责状态与任务，`WechatPaymentProvider`负责官方SDK协议，`PaymentReconciliationService`负责账单核验 |
+| 支付与对账 | `controller/ProviderPaymentController`、`WechatOAuthController`；`service/ProviderPaymentService`负责状态与任务，`WechatPaymentProvider`负责官方SDK协议，`PaymentReconciliationService`负责账单调度与差异落库，`PaymentBillParser`负责纯账单解析与格式核验 |
 
 商品、券、售后、履约、收藏反馈及事件订阅分别由 `CampusCatalogController`、`CommerceCouponController`、`CommerceAftersaleController`、`CommerceFulfillmentController`、`CommerceExperienceController` 和 `CommerceEventController` 处理。`CheckoutQueries` 负责结算查询，`ProviderPaymentMaintenance` 负责渠道任务调度。
 
