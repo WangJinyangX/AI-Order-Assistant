@@ -637,7 +637,9 @@
     "b9ded44156f801ce2134590afd601d4683dbb8aedd50deb1c7e40de6b46edc57",
     "887a9eb04bea7ae726cbd2dd27bdac610e1034b307b8d2921384d76cc4d84e88",
     "ad111dc0c79c810c56cd483cfc1a027c98ec548754f2f89c75a2ac277d6b2a89",
-    "25a14de0bed020af55ee91698c1c44d540e1163d378b35837399f3c6d3d76a0a"
+    "25a14de0bed020af55ee91698c1c44d540e1163d378b35837399f3c6d3d76a0a",
+    "11cb5890f12a07ebd4fa6c71939e9a3384654e928ba86b026d8215f8c707a976",
+    "637efc3e2b0c59f6b30b12a4162bede546c2df4dcda071b3ba0db9770fc2927b"
   ],
   "approvedOsDatabases": [
     {
@@ -732,6 +734,18 @@
         "caddy-alpine-20261202",
         "caddy-openssl-20261202",
         "caddy-apk-tools-3.0.13",
+        "caddy-busybox-1.37.0-r34"
+      ]
+    },
+    {
+      "path": "lib/apk/db/installed",
+      "sha256": "d7bb5e4113a88473006704711d8465bcda43e0f04e2fdd7cafd62a705fc309a6",
+      "bundles": [
+        "os",
+        "caddy-alpine-20261125",
+        "caddy-alpine-20261202",
+        "caddy-openssl-20261202",
+        "caddy-apk-tools-3.0.14",
         "caddy-busybox-1.37.0-r34"
       ]
     }
@@ -26391,6 +26405,37 @@
         }
       },
       "bundle": "caddy-apk-tools-3.0.13"
+    },
+    "caddyApkTools20261222": {
+      "osDatabaseSHA256": "d7bb5e4113a88473006704711d8465bcda43e0f04e2fdd7cafd62a705fc309a6",
+      "osDatabaseBytes": 31830,
+      "layerDiffId": "sha256:8611c45a7956118a1a1385551c442aae662f2423c29a9e8eddab11229744f17b",
+      "layerArchiveSHA256": "cf28fa9b5cebcc84d0fc5dee1b0d902b717474abe7322f22a6beb2b3a813d86c",
+      "packageCount": 32,
+      "previousReviewedDatabaseSHA256": "0e06c7af2e31416130318d5aab845e453f4b14819fff83163060577c4c565a9b",
+      "unchangedPackageCount": 30,
+      "diagnosticArtifactId": 17544804316,
+      "diagnosticArtifactSHA256": "e0678e37026c4a62d3ffea8e7cd509c5c198cf25a27c43f589ad555bd2b4e5b8",
+      "previousScanArtifactId": 17350471345,
+      "packages": {
+        "apk-tools": {
+          "version": "3.0.14-r0",
+          "aportsCommit": "45902a673633ff9d3bfb3cc5bf4f839bc995d97d",
+          "apkSHA256": "1dfd07c66f3bdb8a7f796ed18145c415c6d176b439fb766ae72bd46c736a6a6a",
+          "files": {
+            "sbin/apk": "11cb5890f12a07ebd4fa6c71939e9a3384654e928ba86b026d8215f8c707a976"
+          }
+        },
+        "libapk": {
+          "version": "3.0.14-r0",
+          "aportsCommit": "45902a673633ff9d3bfb3cc5bf4f839bc995d97d",
+          "apkSHA256": "f515fa3c2d5056af03f3cda3cd9b7be882bd5d310cda0cced60e169de348fe93",
+          "files": {
+            "usr/lib/libapk.so.3.0.0": "637efc3e2b0c59f6b30b12a4162bede546c2df4dcda071b3ba0db9770fc2927b"
+          }
+        }
+      },
+      "bundle": "caddy-apk-tools-3.0.14"
     }
   },
   "schemaVersion": 1,
