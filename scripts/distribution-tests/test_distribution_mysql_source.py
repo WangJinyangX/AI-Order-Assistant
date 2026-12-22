@@ -48,6 +48,19 @@ class MysqlSourceVerificationTest(unittest.TestCase):
         self.assertIn("rpm --checksig --verbose /runtime-rpms/*.rpm", dockerfile)
         self.assertIn("rpm -Uvh --test /runtime-rpms/*.rpm", dockerfile)
 
+    def test_repository_distribution_lock_binds_runtime_source_inputs(self):
+        spec = importlib.util.spec_from_file_location(
+            "container_distribution", ROOT / "scripts/verify-container-distribution.py"
+        )
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        lock = json.loads((ROOT / "licenses/container-distribution.lock.json").read_text(encoding="utf-8"))
+        reviewed_paths = {item["path"] for item in verifier.verify_build_inputs(lock, ROOT)}
+        self.assertIn("deploy/docker/mysql/Dockerfile", reviewed_paths)
+        self.assertIn("scripts/verify-mysql-runtime-source.py", reviewed_paths)
+        for _, _, source_lock in SOURCE.PACKAGES:
+            self.assertIn(source_lock.relative_to(ROOT).as_posix(), reviewed_paths)
+
     def test_manifest_cannot_change_to_an_unrelated_download_or_mismatched_source(self):
         for binary_package, source_package, manifest in self.reviewed:
             with self.subTest(package=binary_package):
