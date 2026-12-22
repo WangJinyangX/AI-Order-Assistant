@@ -2,6 +2,8 @@
 
 应用通过 Gateway、Agent 两张 Docker/OCI 镜像交付。Maven 用于 Java 源码构建和测试。从 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定已发布标签，以该发布说明提供的同版源码、Compose、镜像摘要、校验清单和许可证材料部署。以下命令及固定摘要记录历史 v0.3.1，不能与其他版本的源码或镜像混用。历史标签的根入口仍是其原始 docker-compose.yml，以下旧路径只适用于该标签；当前主线唯一默认入口为 compose.yaml，场景与共享构建分别位于 deploy/compose 和 deploy/docker，后续发布须按同版说明执行。 [v0.3.1 应用镜像与许可](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1)
 
+旧版候选清单及重复的早期来源输入不再复制到当前工作树。需要追溯时，从 v0.3.1 的固定提交取回 [早期来源清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/container-source-inputs.json)、[v0.2.0 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.0-ghcr-candidates.json) 和 [v0.2.1 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.1-ghcr-candidates.json)。当前分发门禁、必要的许可证来源锁及原正式发布附件仍独立保留。
+
 ## 已发布版本记录：v0.3.1
 
 本版更新 Agent 的序列化依赖，并同步 Gateway 版本。相较 v0.3.0，交易流程和数据库结构保持不变。MySQL 与备份镜像使用签名的 OpenSSL 3.5.10-1.0.1.el9_9 软件包，数据库使用 Flyway V11。已有数据库先准备备份并独立恢复，再按升级步骤切换。 [已有数据的升级](#已有数据的升级)
