@@ -4,7 +4,7 @@
   "materials": [
     {
       "localPath": "alpine-sources/apk-tools-3.0.14-r0/apk-tools-v3.0.14.tar.gz",
-      "sourceURL": "https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v3.0.14/apk-tools-v3.0.14.tar.gz",
+      "sourceURL": "https://distfiles.alpinelinux.org/distfiles/v3.23/apk-tools-v3.0.14.tar.gz",
       "sha256": "50f23cec34222831071604efb9bcfeb497a5d18ede32196356226f73644c3986",
       "bytes": 415883,
       "role": "source"

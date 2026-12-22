@@ -292,20 +292,11 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
     output.mkdir(parents=True, exist_ok=True)
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     inputs = verify_build_inputs(lock, repository)
-    bundles = {}
-    for item in lock["bundles"]:
-        if item["id"] in bundles:
-            raise ValueError("Duplicate material bundle ID")
-        if "upstreamInputLock" in item and item["upstreamInputLock"] not in lock["buildInputs"]:
-            raise ValueError("Source input lock is missing its reviewed content hash")
-        bundles[item["id"]] = verify_bundle(item, output, repository)
-    if not bundles:
-        raise ValueError("No reviewed distribution material bundles")
     inspection = output / "inspection"
     inspection.mkdir(exist_ok=False)
     scratch = output / "scratch"
     scratch.mkdir(exist_ok=False)
-    images, layers = [], {}
+    images, inventories = [], {}
     with tarfile.open(archive_path, "r:*") as archive:
         seen = set()
         for member in archive.getmembers():
@@ -321,10 +312,25 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
             if not image["platform"].startswith("linux/"):
                 raise ValueError("Only reviewed Linux infrastructure images are supported")
             for item in image["layers"]:
-                if item["diffId"] not in layers:
-                    inventory = json.loads((inspection / item["inventoryPath"]).read_text(encoding="utf-8"))
-                    layers[item["diffId"]] = verify_layer(inventory, lock, bundles)
+                if item["diffId"] not in inventories:
+                    inventories[item["diffId"]] = inspection / item["inventoryPath"]
             images.append({"imageId": image["imageId"], "repoTags": image["repoTags"], "diffIds": image["rootfsDiffIds"]})
+    # The actual candidate inventory remains available if an upstream source server
+    # fails. No layer is approved and no success receipt is written until every
+    # corresponding material and original notice has passed the existing gate.
+    bundles = {}
+    for item in lock["bundles"]:
+        if item["id"] in bundles:
+            raise ValueError("Duplicate material bundle ID")
+        if "upstreamInputLock" in item and item["upstreamInputLock"] not in lock["buildInputs"]:
+            raise ValueError("Source input lock is missing its reviewed content hash")
+        bundles[item["id"]] = verify_bundle(item, output, repository)
+    if not bundles:
+        raise ValueError("No reviewed distribution material bundles")
+    layers = {}
+    for diff_id, path in inventories.items():
+        inventory = json.loads(path.read_text(encoding="utf-8"))
+        layers[diff_id] = verify_layer(inventory, lock, bundles)
     receipt = {"verified": True, "archiveSHA256": sha256(archive_path), "archiveBytes": archive_path.stat().st_size,
                "lockSHA256": sha256(lock_path), "buildInputs": inputs,
                "buildInputDirectories": lock.get("buildInputDirectories", {}), "images": images,
