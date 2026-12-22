@@ -15,7 +15,7 @@ import redis
 from fastapi import HTTPException
 
 from app import budget, main, metrics
-from app.agent.campus import CampusRequest, run
+from app.agent.campus.runner import CampusRequest, run
 from app.schemas import ChatRequest, ChatResponse
 
 
@@ -214,10 +214,10 @@ class UnifiedMetricsTest(unittest.TestCase):
             SimpleNamespace(content="", tool_calls=[tool]),
             SimpleNamespace(content="查询失败", tool_calls=[]),
         ]
-        with patch("app.agent.campus._conversation", return_value=[]), patch(
-            "app.agent.campus.chat_with_tools", side_effect=responses
+        with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+            "app.agent.campus.runner.chat_with_tools", side_effect=responses
         ), patch(
-            "app.agent.campus.execute", return_value={"ok": False, "errorCategory": "java_timeout"}
+            "app.agent.campus.runner.execute", return_value={"ok": False, "errorCategory": "java_timeout"}
         ):
             result = run(self.request(True))
         self.assertEqual("degraded", result["outcome"])

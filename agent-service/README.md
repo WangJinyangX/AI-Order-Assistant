@@ -1,6 +1,6 @@
 # agent-service
 
-FastAPI 提供两套对话协议。[校园助手](app/agent/campus/__init__.py) 使用有轮次上限的工具调用循环，固定目的校区、地址与履约方式，由 Java 核验跨店服务范围。[原单店助手](app/agent/graph.py) 使用 LangGraph 编排，固定当前商户。顾客身份和截止时间均来自 Java。模型没有订单确认、支付或取消执行权限。
+FastAPI 提供两套对话协议。[校园助手](app/agent/campus/runner.py) 使用有轮次上限的工具调用循环，固定目的校区、地址与履约方式，由 Java 核验跨店服务范围。[原单店助手](app/agent/graph.py) 使用 LangGraph 编排，固定当前商户。顾客身份和截止时间均来自 Java。模型没有订单确认、支付或取消执行权限。
 
 ## 能力
 
@@ -33,7 +33,7 @@ python -m pip check
 
 首次使用时从 `.env.example` 复制出 `.env`，替换其中的两个密钥占位符。`AGENT_INTERNAL_API_KEY` 与网关保持一致，`MONITORING_API_KEY` 使用独立随机值，两者至少 32 个字符。`JAVA_BASE_URL` 默认 `http://localhost:9090`。模型配置 `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL` 是可选的。无模型时原单店对话仍可使用符合条件的 FAQ 与确定性 Router，校园自然语言对话会降级。页面普通点餐和 Java 预算组合查询不依赖模型。缺少可信能力快照时，FAQ 明确说明能力尚未核验。
 
-配置完成后执行 `python -m uvicorn app.main:app --host 127.0.0.1 --port 8800`。使用上述 Conda 环境时也可选用 Windows 的 [run-agent.bat](run-agent.bat) 或 Linux/macOS 的 [run-agent.sh](run-agent.sh)。这些脚本不启动 Java、MySQL 或 Redis，完整部署见[运维指南](../docs/operations.md)。
+配置完成后执行 `python -m uvicorn app.main:app --host 127.0.0.1 --port 8800`。Windows、Linux/macOS 使用同一命令，Conda 用户先激活 ai-order-agent。开发时可追加 --reload，需要其他端口直接调整 --port；此命令不启动 Java、MySQL 或 Redis，完整部署见[运维指南](../docs/operations.md)。
 
 默认单进程总并发 8，原单店每商户 2，校园每顾客并发 2（`AGENT_CAMPUS_USER_CONCURRENT`）。请求预算 35 秒，默认最多 5 轮（`AGENT_MAX_ITERATIONS`），每次模型调用的默认输出上限为 2048 token（`LLM_MAX_OUTPUT_TOKENS`）。内存并发限额按进程生效，多 worker 或多副本需要另行设计全局准入。
 
@@ -78,12 +78,10 @@ python -m compileall -q app tests evals
 python evals/run_faq_eval.py --iterations 100
 ```
 
-Windows 也可选用 [run-tests.bat](run-tests.bat)，它固定使用 `ai-order-agent` Conda 环境。
-
 `test_stability_accounting.py` 的普通用例只使用内存或桩，不访问模型。其 Redis 原子并发与幂等结算用例仅在设置 `AGENT_TEST_REDIS_URL` 时运行；这个地址必须指向临时、可销毁的专用 Redis，禁止使用日常部署的数据服务。用例使用独立测试键前缀，不清空整个数据库。
 
 FAQ 固定集含 39 条样本、11 类 FAQ 和 6 条无答案问题。报告分别保存 FAQ 结果与本机内存检索延迟。网关、真实模型和首 token 延迟使用对应的业务与模型评测。
 
 原单店真实模型评测使用 `evals/run_live_eval.py --runs 3`。先启动 Java 和 Agent，准备测试账号和商户，再配置 `EVAL_USERNAME`（默认 `demo`）、测试账号的 `EVAL_PASSWORD` 与 `EVAL_MERCHANT_ID`。脚本通过 Cookie 和 CSRF 验证用户流程。
 
-校园评测在项目根目录通过 `scripts/run-campus-eval.py` 执行，覆盖 12 个场景并记录 Java 业务断言、提供商用量、时延和 Redis 账本。常规 CI 使用固定响应，真实提供商评测在指定隔离环境中按当次授权执行。 [评测步骤](../docs/operations.md#真实模型验收) · [校园模型对照](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
+校园评测在项目根目录通过 `scripts/acceptance/run-campus-eval.py` 执行，覆盖 12 个场景并记录 Java 业务断言、提供商用量、时延和 Redis 账本。常规 CI 使用固定响应，真实提供商评测在指定隔离环境中按当次授权执行。 [评测步骤](../docs/operations.md#真实模型验收) · [校园模型对照](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)

@@ -17,9 +17,11 @@ MODEL_ENV = (
 )
 
 
-def config(overrides=(), *, profiles=(), model=False, missing_model=None):
+def config(overrides=(), *, profiles=(), model=False, missing_model=None,
+           published=False, missing_release=None):
     env = dict(os.environ)
-    for key in ("COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME", *MODEL_ENV):
+    for key in ("COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME", *MODEL_ENV,
+                "RELEASE_GATEWAY_IMAGE", "RELEASE_AGENT_IMAGE"):
         env.pop(key, None)
     env.update(LLM_API_KEY="", APP_DOMAIN="example.invalid")
     if model or missing_model:
@@ -36,15 +38,22 @@ def config(overrides=(), *, profiles=(), model=False, missing_model=None):
         )
     if missing_model:
         env.pop(missing_model)
+    if published:
+        env.update(
+            RELEASE_GATEWAY_IMAGE="ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:" + "a" * 64,
+            RELEASE_AGENT_IMAGE="ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:" + "b" * 64,
+        )
+    if missing_release:
+        env.pop(missing_release, None)
     command = [
         "docker",
         "compose",
         "--env-file",
-        str(ROOT / ".github/compose-ci.env"),
+        str(ROOT / "deploy/compose/ci/compose.env"),
         "-p",
         "ai-order-config",
         "-f",
-        str(ROOT / "docker-compose.yml"),
+        str(ROOT / "compose.yaml"),
     ]
     for override in overrides:
         command += ["-f", str(ROOT / "deploy/compose" / override)]
@@ -58,9 +67,9 @@ def config(overrides=(), *, profiles=(), model=False, missing_model=None):
         text=True,
         encoding="utf-8",
     )
-    if missing_model:
-        assert result.returncode != 0, "Model override unexpectedly accepted missing credentials"
-        assert missing_model in result.stderr, "Model override failed for an unrelated reason"
+    if missing_model or missing_release:
+        assert result.returncode != 0, "Override unexpectedly accepted a missing required value"
+        assert (missing_model or missing_release) in result.stderr, "Override failed for an unrelated reason"
         return None
     # Raw config/stderr may contain credentials; never print them.
     if result.returncode:
@@ -112,7 +121,7 @@ def main():
     for name in ("gateway", "agent"):
         assert default[name]["logging"]["options"] == {"max-size": "10m", "max-file": "3"}
     assert default["gateway"]["environment"]["SPRING_FLYWAY_ENABLED"] == "false"
-    assert Path(default["prometheus"]["build"]["context"]).resolve() == ROOT / "deploy/prometheus"
+    assert Path(default["prometheus"]["build"]["context"]).resolve() == ROOT / "deploy/docker/prometheus"
     assert "DB_MIGRATION_PASSWORD" not in default["gateway"]["environment"]
     assert set(default["prometheus"]["networks"]) == {"monitoring"}
     assert set(default["mysql"]["networks"]) == {"database"}
@@ -131,7 +140,7 @@ def main():
     assert set(manual_backup) == BASE | OPERATIONS
     assert manual_backup["backup"]["profiles"] == ["manual-backup"]
     root_bind(manual_backup["backup"], "/backups", "backups")
-    root_bind(manual_backup["backup"], "/backup.sh", "deploy/backup.sh")
+    root_bind(manual_backup["backup"], "/backup.sh", "deploy/compose/config/backup/backup.sh")
     assert manual_backup["backup"]["logging"]["options"] == {"max-size": "10m", "max-file": "3"}
     print("PASS manual-backup: 7 services, explicitly enabled backup retains root paths")
 
@@ -180,7 +189,7 @@ def main():
     ports(public["gateway"], set())
     assert public["gateway"]["environment"]["COOKIE_SECURE"] == "true"
     assert public["gateway"]["environment"]["DEMO_SEED_ENABLED"] == "false"
-    root_bind(public["proxy"], "/etc/caddy/Caddyfile", "deploy/Caddyfile")
+    root_bind(public["proxy"], "/etc/caddy/Caddyfile", "deploy/compose/config/caddy/Caddyfile")
     print("PASS public: 7 services, backup opt-in, HTTPS cookie, no direct gateway port")
 
     files = ("isolated.yml", "model-eval.yml")
@@ -198,6 +207,28 @@ def main():
     assert str(model["agent"]["environment"]["AGENT_EVALUATION_MAX_CALLS"]) == "60"
     assert str(model["agent"]["environment"]["AGENT_EVALUATION_MAX_UNITS"]) == "150000"
     print("PASS model: explicit credentials required, config only, no provider request")
+
+    fixture = config((*files, "eval-fixture.yml"), model=True)["services"]
+    assert set(fixture) == BASE | {"model-fixture"}
+    assert fixture["agent"]["environment"]["LLM_BASE_URL"] == "http://model-fixture:8801/v1"
+    root_bind(fixture["model-fixture"], "/fixture/campus_eval_fixture.py",
+              "scripts/acceptance/campus_eval_fixture.py")
+    assert (ROOT / "scripts/acceptance/campus_eval_fixture.py").is_file()
+    print("PASS model fixture: isolated provider and existing fixture bind")
+
+    for key in ("RELEASE_GATEWAY_IMAGE", "RELEASE_AGENT_IMAGE"):
+        config(("published.yml",), published=True, missing_release=key)
+    released = config(("published.yml",), published=True)["services"]
+    assert set(released) == DAILY
+    gateway_digest = "ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:" + "a" * 64
+    agent_digest = "ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:" + "b" * 64
+    for name in ("gateway", "migrate", "agent"):
+        assert not released[name].get("build"), "Published applications must not be rebuilt"
+        assert released[name]["image"] == (agent_digest if name == "agent" else gateway_digest)
+    for name in ("mysql", "redis", "prometheus"):
+        assert released[name]["build"], "Infrastructure must remain buildable from the selected tag"
+    print("PASS published images: same-release immutable refs, migrate shares gateway, infrastructure rebuild only")
+
 
 
 if __name__ == "__main__":

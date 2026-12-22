@@ -1,5 +1,5 @@
 # Compose v2.24+ / v5; application HTTP ports are removed.
-# Use after the root docker-compose.yml so bind mounts resolve from the repository.
+# Use after the root compose.yaml so bind mounts resolve from the repository.
 services:
   agent:
     ports: !reset []
@@ -12,14 +12,14 @@ services:
   proxy:
     networks: [web]
     build:
-      context: ./deploy/caddy
+      context: ./deploy/docker/caddy
       args: { VCS_REF: "${APP_REVISION:-development}" }
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?set a domain with DNS pointing to this host}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/compose/config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:

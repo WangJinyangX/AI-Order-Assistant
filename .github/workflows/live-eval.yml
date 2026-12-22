@@ -37,10 +37,10 @@ jobs:
           test -n "$CAMPUS_EVAL_LLM_API_KEY" && test -n "$CAMPUS_EVAL_LLM_BASE_URL" && test -n "$CAMPUS_EVAL_LLM_MODEL"
           mkdir -p .local/live-eval load/results/live-eval
           umask 077
-          cp .github/compose-ci.env .local/live-eval.env
+          cp deploy/compose/ci/compose.env .local/live-eval.env
           printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" >> .local/live-eval.env
           printf '%s\n' "CAMPUS_EVAL_LLM_API_KEY=$CAMPUS_EVAL_LLM_API_KEY" "CAMPUS_EVAL_LLM_BASE_URL=$CAMPUS_EVAL_LLM_BASE_URL" "CAMPUS_EVAL_LLM_MODEL=$CAMPUS_EVAL_LLM_MODEL" "CAMPUS_EVAL_RUN_ID=$CAMPUS_EVAL_RUN_ID" "APP_REVISION=$APP_REVISION" >> .local/live-eval.env
-          docker compose --env-file .local/live-eval.env -p ai-order-eval -f docker-compose.yml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml up --build -d --wait --wait-timeout 240
+          docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml up --build -d --wait --wait-timeout 240
           python -m pip install httpx==0.28.1
       - name: Campus scenario evaluation
         if: inputs.suite == 'campus'
@@ -48,7 +48,7 @@ jobs:
           EVALUATION_RUNS: ${{ inputs.runs }}
           CAMPUS_EVAL_LLM_MODEL: ${{ secrets.LLM_MODEL }}
         run: |
-          python scripts/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env \
+          python scripts/acceptance/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env \
             --model "$CAMPUS_EVAL_LLM_MODEL" --configuration standalone --run-id "ci-$GITHUB_RUN_ID" \
             --runs "$EVALUATION_RUNS" --output load/results/live-eval
       - name: Legacy evaluation
@@ -56,14 +56,14 @@ jobs:
         env:
           EVALUATION_RUNS: ${{ inputs.runs }}
           EVAL_PASSWORD: ci-only-demo-customer-password
-        run: docker compose --env-file .local/live-eval.env -p ai-order-eval -f docker-compose.yml exec -T -e EVAL_PASSWORD agent python evals/run_live_eval.py --runs "$EVALUATION_RUNS" --results-file /app/metrics/live-eval-results.jsonl
+        run: docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml exec -T -e EVAL_PASSWORD agent python evals/run_live_eval.py --runs "$EVALUATION_RUNS" --results-file /app/metrics/live-eval-results.jsonl
       - name: Export sanitized ledger and legacy artifacts
         if: always()
         run: |
           mkdir -p load/results/live-eval
-          docker compose --env-file .local/live-eval.env -p ai-order-eval -f docker-compose.yml exec -T agent python -c 'import json; from app.evaluation import status; print(json.dumps(status()))' > load/results/live-eval/evaluation-budget.json || true
+          docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml exec -T agent python -c 'import json; from app.evaluation import status; print(json.dumps(status()))' > load/results/live-eval/evaluation-budget.json || true
           if [ '${{ inputs.suite }}' = legacy ]; then
-            container="$(docker compose --env-file .local/live-eval.env -p ai-order-eval -f docker-compose.yml ps -q agent)"
+            container="$(docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml ps -q agent)"
             docker cp "$container:/app/metrics/live-eval-results.jsonl" load/results/live-eval/legacy-results.jsonl || true
             docker cp "$container:/app/metrics/live-eval-results.summary.json" load/results/live-eval/legacy-summary.json || true
           fi
@@ -75,4 +75,4 @@ jobs:
           if-no-files-found: warn
       - name: Stop isolated services
         if: always()
-        run: docker compose --env-file .local/live-eval.env -p ai-order-eval -f docker-compose.yml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml stop
+        run: docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml stop

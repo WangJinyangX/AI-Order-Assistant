@@ -1,0 +1,12 @@
+# Use only the two same-release repository digests from the verified release manifest.
+# Infrastructure remains built from the selected source tag.
+services:
+  gateway:
+    image: ${RELEASE_GATEWAY_IMAGE:?Set the selected release Gateway digest}
+    build: !reset null
+  migrate:
+    image: ${RELEASE_GATEWAY_IMAGE:?Set the selected release Gateway digest}
+    build: !reset null
+  agent:
+    image: ${RELEASE_AGENT_IMAGE:?Set the selected release Agent digest}
+    build: !reset null

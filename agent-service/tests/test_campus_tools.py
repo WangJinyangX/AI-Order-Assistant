@@ -3,7 +3,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from app.agent.campus import CampusRequest, execute, MODELS, run, _history, _conversation
+from app.agent.campus.runner import CampusRequest, execute, MODELS, run, _history, _conversation
 from types import SimpleNamespace
 
 
@@ -15,9 +15,9 @@ class CampusToolsTest(unittest.TestCase):
             id="cart", function=SimpleNamespace(name="get_campus_cart", arguments="{}")
         )
         with patch.object(settings, "max_iterations", 1), patch(
-            "app.agent.campus.chat_with_tools",
+            "app.agent.campus.runner.chat_with_tools",
             return_value=SimpleNamespace(content="", tool_calls=[tool]),
-        ) as model, patch("app.agent.campus.JavaClient") as client:
+        ) as model, patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.get.return_value = []
             result = run(self.request())
         model.assert_called_once()
@@ -36,9 +36,9 @@ class CampusToolsTest(unittest.TestCase):
                     SimpleNamespace(content="", tool_calls=[tool]),
                     SimpleNamespace(content="参数无效，请重新说明。", tool_calls=[]),
                 ]
-                with patch("app.agent.campus._conversation", return_value=[]), patch(
-                    "app.agent.campus.chat_with_tools", side_effect=responses
-                ) as model, patch("app.agent.campus.JavaClient") as client:
+                with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+                    "app.agent.campus.runner.chat_with_tools", side_effect=responses
+                ) as model, patch("app.agent.campus.runner.JavaClient") as client:
                     result = run(self.request())
                 self.assertEqual("degraded", result["outcome"])
                 self.assertEqual("invalid_tool_arguments", result["errorCategory"])
@@ -86,14 +86,14 @@ class CampusToolsTest(unittest.TestCase):
 
     def test_transaction_delivery_and_refund_actions_are_not_exposed(self):
         for name in ("confirm_checkout", "pay", "cancel_order", "approve_refund", "assign_rider"):
-            with patch("app.agent.campus.JavaClient") as client:
+            with patch("app.agent.campus.runner.JavaClient") as client:
                 self.assertFalse(execute(self.request(), name, "{}")["ok"])
                 client.assert_not_called()
         self.assertEqual(7, len(MODELS))
 
     def test_model_cannot_override_campus_or_identity(self):
         for key in ("campusId", "userId", "jwtToken", "addressId", "merchantId"):
-            with patch("app.agent.campus.JavaClient") as client:
+            with patch("app.agent.campus.runner.JavaClient") as client:
                 result = execute(
                     self.request(), "search_campus_menu", json.dumps({"keyword": "奶茶", key: 999})
                 )
@@ -101,7 +101,7 @@ class CampusToolsTest(unittest.TestCase):
                 client.assert_not_called()
 
     def test_recommendation_uses_java_context_and_exact_budget(self):
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.post.return_value = {"candidates": []}
             result = execute(
                 self.request(),
@@ -135,11 +135,11 @@ class CampusToolsTest(unittest.TestCase):
             ([], "没有符合预算的组合"),
         ):
             with self.subTest(candidates=bool(candidates)), patch(
-                "app.agent.campus._conversation", return_value=[]
+                "app.agent.campus.runner._conversation", return_value=[]
             ), patch(
-                "app.agent.campus.chat_with_tools",
+                "app.agent.campus.runner.chat_with_tools",
                 return_value=SimpleNamespace(content="", tool_calls=[tool]),
-            ) as model, patch("app.agent.campus.JavaClient") as client:
+            ) as model, patch("app.agent.campus.runner.JavaClient") as client:
                 result_from_java = {"candidates": candidates, "message": message}
                 client.return_value.post.return_value = result_from_java
                 result = run(req)
@@ -165,10 +165,10 @@ class CampusToolsTest(unittest.TestCase):
                 arguments='{"productType":"SKU","productId":11,"quantity":1}',
             ),
         )
-        with patch("app.agent.campus._conversation", return_value=[]), patch(
-            "app.agent.campus.chat_with_tools",
+        with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+            "app.agent.campus.runner.chat_with_tools",
             return_value=SimpleNamespace(content="", tool_calls=[search, prepare]),
-        ), patch("app.agent.campus.JavaClient") as client:
+        ), patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.get.side_effect = [
                 [
                     {"id": 11, "type": "SKU", "merchantId": 1, "name": "奶茶 / 大杯"},
@@ -198,11 +198,11 @@ class CampusToolsTest(unittest.TestCase):
             return SimpleNamespace(content="", tool_calls=[SimpleNamespace(id=name, function=function)])
 
         for chosen in (12, 11):
-            with self.subTest(chosen=chosen), patch("app.agent.campus.chat_with_tools", side_effect=[
+            with self.subTest(chosen=chosen), patch("app.agent.campus.runner.chat_with_tools", side_effect=[
                 response("recommend_campus_meal", {"budget": 30, "keywords": ["奶茶"]}),
                 response("prepare_campus_cart", {"productType": "SKU", "productId": chosen, "quantity": 1}),
                 SimpleNamespace(content="购物车已更新。", tool_calls=[]),
-            ]), patch("app.agent.campus.JavaClient") as client:
+            ]), patch("app.agent.campus.runner.JavaClient") as client:
                 client.return_value.post.side_effect = [
                     {"candidates": [candidate], "message": "组合已核价。"}, {"cartVersion": 1},
                 ]
@@ -216,7 +216,7 @@ class CampusToolsTest(unittest.TestCase):
                     client.return_value.post.assert_called_once()
 
     def test_explicit_default_spec_resolves_same_shop_ambiguity(self):
-        from app.agent.campus import _clarify_menu_choice
+        from app.agent.campus.runner import _clarify_menu_choice
 
         searched = {
             ("SKU", 11): {"id": 11, "name": "奶茶 / 默认规格", "merchantName": "一食堂"},
@@ -232,14 +232,14 @@ class CampusToolsTest(unittest.TestCase):
             {"productType": "SKU", "productId": 1, "quantity": 1, "expectedVersion": -1},
             {"productType": "RAW_SQL", "productId": 1, "quantity": 1},
         ):
-            with patch("app.agent.campus.JavaClient") as client:
+            with patch("app.agent.campus.runner.JavaClient") as client:
                 self.assertFalse(
                     execute(self.request(), "prepare_campus_cart", json.dumps(payload))["ok"]
                 )
                 client.assert_not_called()
 
     def test_order_query_does_not_fetch_recipient_or_verification_code(self):
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.get.return_value = []
             self.assertTrue(execute(self.request(), "query_campus_orders", "{}")["ok"])
             self.assertEqual("/checkouts", client.return_value.get.call_args.args[0])
@@ -247,7 +247,7 @@ class CampusToolsTest(unittest.TestCase):
     def test_model_failure_preserves_manual_ordering_fallback(self):
         from app.agent.llm import LLMError
 
-        with patch("app.agent.campus.chat_with_tools", side_effect=LLMError("model_unavailable")):
+        with patch("app.agent.campus.runner.chat_with_tools", side_effect=LLMError("model_unavailable")):
             result = run(self.request())
             self.assertEqual("degraded", result["outcome"])
             self.assertIn("菜单", result["reply"])
@@ -268,7 +268,7 @@ class CampusToolsTest(unittest.TestCase):
             "解释加入购物车按钮",
         ):
             request = self.request().model_copy(update={"message": message})
-            with patch("app.agent.campus.JavaClient") as client:
+            with patch("app.agent.campus.runner.JavaClient") as client:
                 self.assertFalse(execute(request, "prepare_campus_cart", payload)["ok"])
                 client.return_value.post.assert_not_called()
 
@@ -276,7 +276,7 @@ class CampusToolsTest(unittest.TestCase):
         request = self.request().model_copy(
             update={"message": "就按刚才推荐加入购物车，不要下单支付"}
         )
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.post.return_value = 42
             self.assertTrue(
                 execute(
@@ -293,7 +293,7 @@ class CampusToolsTest(unittest.TestCase):
 
     def test_unrelated_payment_negation_does_not_block_explicit_cart_authorization(self):
         request = self.request().model_copy(update={"message": "不要下单支付，只加入购物车"})
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.post.return_value = 42
             self.assertTrue(
                 execute(
@@ -307,7 +307,7 @@ class CampusToolsTest(unittest.TestCase):
         from app.gateway.java_client import JavaApiError
 
         request = self.request().model_copy(update={"message": "加入购物车"})
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.post.side_effect = JavaApiError("购物车版本已变化，请刷新")
             result = execute(
                 request,
@@ -325,14 +325,14 @@ class CampusToolsTest(unittest.TestCase):
             def __str__(self):
                 return "private stack frame and backend hostname"
 
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.get.side_effect = DiagnosticError("服务暂不可用", "java_network_error")
             result = execute(self.request(), "get_campus_cart", "{}")
         self.assertEqual("服务暂不可用", result["message"])
         self.assertEqual("java_network_error", result["errorCategory"])
 
     def test_search_adds_actual_merchant_name_for_same_name_disambiguation(self):
-        with patch("app.agent.campus.JavaClient") as client:
+        with patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.get.side_effect = [
                 [{"merchantId": 7, "id": 12, "name": "米饭"}],
                 [{"id": 7, "name": "饭店"}],
@@ -363,7 +363,7 @@ class CampusToolsTest(unittest.TestCase):
                 _conversation(request, messages)
             self.assertEqual(6, len(_conversation(request)))
             with patch(
-                "app.agent.campus.chat_with_tools",
+                "app.agent.campus.runner.chat_with_tools",
                 return_value=SimpleNamespace(content="已查询", tool_calls=[]),
             ) as model:
                 result = run(request.model_copy(update={"message": "就按刚才那个"}))
@@ -373,8 +373,8 @@ class CampusToolsTest(unittest.TestCase):
     def test_context_outage_fails_before_model_and_preserves_completed_tool_results(self):
         import redis
 
-        with patch("app.agent.campus._conversation", side_effect=redis.ConnectionError), patch(
-            "app.agent.campus.chat_with_tools"
+        with patch("app.agent.campus.runner._conversation", side_effect=redis.ConnectionError), patch(
+            "app.agent.campus.runner.chat_with_tools"
         ) as model:
             self.assertEqual("context_unavailable", run(self.request())["errorCategory"])
             model.assert_not_called()
@@ -387,9 +387,9 @@ class CampusToolsTest(unittest.TestCase):
             SimpleNamespace(content="报价完成", tool_calls=[]),
         ]
         with patch(
-            "app.agent.campus._conversation", side_effect=[[], redis.ConnectionError]
-        ), patch("app.agent.campus.chat_with_tools", side_effect=responses), patch(
-            "app.agent.campus.execute",
+            "app.agent.campus.runner._conversation", side_effect=[[], redis.ConnectionError]
+        ), patch("app.agent.campus.runner.chat_with_tools", side_effect=responses), patch(
+            "app.agent.campus.runner.execute",
             return_value={"ok": True, "data": {"id": "real-quote", "total": 12}},
         ):
             result = run(self.request())

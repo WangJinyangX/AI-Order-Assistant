@@ -1,6 +1,6 @@
 import unittest
 
-from app.agent.campus import _confirmed_cart_reply
+from app.agent.campus.runner import _confirmed_cart_reply
 
 
 class ConfirmedCartCompletionTest(unittest.TestCase):

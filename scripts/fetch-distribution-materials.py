@@ -120,9 +120,14 @@ def acquire(item, root):
                         raise OSError("Truncated source response")
                 verify_file(partial, item)
                 break
-            except (urllib.error.URLError, OSError):
+            except (urllib.error.URLError, OSError) as error:
                 if attempt == 3:
-                    raise
+                    public_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
+                    detail = (f"HTTP {error.code}" if isinstance(error, urllib.error.HTTPError)
+                              else type(error).__name__)
+                    raise RuntimeError(
+                        f"Source download failed for {item['localPath']} at {public_url}: {detail}"
+                    ) from None
     result = verify_file(partial, item)
     partial.rename(target)
     return result

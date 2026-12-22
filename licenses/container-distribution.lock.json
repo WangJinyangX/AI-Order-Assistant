@@ -637,7 +637,9 @@
     "b9ded44156f801ce2134590afd601d4683dbb8aedd50deb1c7e40de6b46edc57",
     "887a9eb04bea7ae726cbd2dd27bdac610e1034b307b8d2921384d76cc4d84e88",
     "ad111dc0c79c810c56cd483cfc1a027c98ec548754f2f89c75a2ac277d6b2a89",
-    "25a14de0bed020af55ee91698c1c44d540e1163d378b35837399f3c6d3d76a0a"
+    "25a14de0bed020af55ee91698c1c44d540e1163d378b35837399f3c6d3d76a0a",
+    "11cb5890f12a07ebd4fa6c71939e9a3384654e928ba86b026d8215f8c707a976",
+    "637efc3e2b0c59f6b30b12a4162bede546c2df4dcda071b3ba0db9770fc2927b"
   ],
   "approvedOsDatabases": [
     {
@@ -734,52 +736,67 @@
         "caddy-apk-tools-3.0.13",
         "caddy-busybox-1.37.0-r34"
       ]
+    },
+    {
+      "path": "lib/apk/db/installed",
+      "sha256": "d7bb5e4113a88473006704711d8465bcda43e0f04e2fdd7cafd62a705fc309a6",
+      "bundles": [
+        "os",
+        "caddy-alpine-20261125",
+        "caddy-alpine-20261202",
+        "caddy-openssl-20261202",
+        "caddy-apk-tools-3.0.14",
+        "caddy-busybox-1.37.0-r34"
+      ]
     }
   ],
   "buildInputDirectories": {
-    "deploy/caddy": [
-      "deploy/caddy/.dockerignore",
-      "deploy/caddy/Dockerfile",
-      "deploy/caddy/go.mod",
-      "deploy/caddy/go.sum",
-      "deploy/caddy/main.go"
+    "deploy/docker/caddy": [
+      "deploy/docker/caddy/.dockerignore",
+      "deploy/docker/caddy/Dockerfile",
+      "deploy/docker/caddy/go.mod",
+      "deploy/docker/caddy/go.sum",
+      "deploy/docker/caddy/main.go"
     ],
-    "deploy/prometheus": [
-      "deploy/prometheus/Dockerfile"
+    "deploy/docker/prometheus": [
+      "deploy/docker/prometheus/Dockerfile"
     ],
-    "deploy/alertmanager": [
-      "deploy/alertmanager/Dockerfile"
+    "deploy/docker/alertmanager": [
+      "deploy/docker/alertmanager/Dockerfile"
     ],
-    "deploy/mysql": [
-      "deploy/mysql/.dockerignore",
-      "deploy/mysql/Dockerfile",
-      "deploy/mysql/go.mod",
-      "deploy/mysql/go.sum",
-      "deploy/mysql/init-users.sh",
-      "deploy/mysql/provision-users.sql"
+    "deploy/docker/mysql": [
+      "deploy/docker/mysql/.dockerignore",
+      "deploy/docker/mysql/Dockerfile",
+      "deploy/docker/mysql/go.mod",
+      "deploy/docker/mysql/go.sum",
+      "deploy/docker/mysql/init-users.sh",
+      "deploy/docker/mysql/provision-users.sql"
     ]
   },
   "buildInputs": {
-    "deploy/caddy/.dockerignore": "968671aff002076ef6d16a66c2dac09493ef05d454a5aae781ffd87df6b470a2",
-    "deploy/caddy/Dockerfile": "86634aea2fe162eda416d899c2ac13f8a574edb7a40485a54a0dc32be74a8208",
-    "deploy/caddy/go.mod": "0cb77408dbac10fbe0bdc34752100730046793c84d8d0797fc6cde792130e831",
-    "deploy/caddy/go.sum": "f5c626355d8b85ef5df6f1c18737fada894237dd8adcaf5dc8f2edc6bf8acb6d",
-    "deploy/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
-    "deploy/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
-    "deploy/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
-    "deploy/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
-    "deploy/mysql/Dockerfile": "96131eb378ef8576a57353188a538541283f03a5cc3c02ced7de3b79a16c601f",
-    "deploy/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
-    "deploy/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
-    "deploy/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
-    "deploy/mysql/provision-users.sql": "5553d64eec7076ebc911c425675bb8d2edef22dff5afa5ab84f58657e23cbaaa",
+    "deploy/docker/caddy/.dockerignore": "968671aff002076ef6d16a66c2dac09493ef05d454a5aae781ffd87df6b470a2",
+    "deploy/docker/caddy/Dockerfile": "86634aea2fe162eda416d899c2ac13f8a574edb7a40485a54a0dc32be74a8208",
+    "deploy/docker/caddy/go.mod": "0cb77408dbac10fbe0bdc34752100730046793c84d8d0797fc6cde792130e831",
+    "deploy/docker/caddy/go.sum": "f5c626355d8b85ef5df6f1c18737fada894237dd8adcaf5dc8f2edc6bf8acb6d",
+    "deploy/docker/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
+    "deploy/docker/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
+    "deploy/docker/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
+    "deploy/docker/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
+    "deploy/docker/mysql/Dockerfile": "4ab6731fad2f7ac3b51c0296cfa379607f597aed51c057d2362d42f7f8d30d72",
+    "deploy/docker/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
+    "deploy/docker/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
+    "deploy/docker/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
+    "deploy/docker/mysql/provision-users.sql": "5553d64eec7076ebc911c425675bb8d2edef22dff5afa5ab84f58657e23cbaaa",
     "licenses/runtime-source-20261210.json": "9d5ccbcc43dbc349b6687930c1c7a6d3a2a640b6453730746545ea4316d0132a",
     "licenses/compress-1.20.2-source.json": "7d69d0c0ac26741e3afc361b8bbe818f65fb4cbc6bfd825396038825a1a486d7",
     "licenses/prometheus-3.16.0-source.json": "0cdc3dab85fd915530eb3ff965ca09f9c635023fd84840f74c02dc4e25218ab5",
     "licenses/caddy-apk-tools-3.0.12-source.json": "be9364555cabf251f2004168d64b53b5c6762a441d76c6fa74e044f814723ecf",
     "licenses/caddy-busybox-1.37.0-r33-source.json": "2c8ff05b07655cca742b4201867a35b930107f98cad932147802bfc14fc5e5bb",
     "licenses/caddy-busybox-1.37.0-r34-source.json": "fd34d73a1e1182ed7289673b268b59d96f3dc62a5f8558d45664d9de55601b38",
-    "licenses/caddy-apk-tools-3.0.13-source.json": "9383d9b9cc76d74558f86e86bd28c44ed06be7516c262a607b203cc67aa6ddfa"
+    "licenses/caddy-apk-tools-3.0.13-source.json": "9383d9b9cc76d74558f86e86bd28c44ed06be7516c262a607b203cc67aa6ddfa",
+    "licenses/mysql-gnutls-3.8.10-10.el9_9-source.json": "eea231a827ec04f3a8d7d5b87736becdf65ed2d636840dbdfdd85b87099cfa44",
+    "scripts/verify-mysql-gnutls-source.py": "8a904edc95a335791f71f589be85feda77e2feaf43ac499d5d60a74ef2ec8ac2",
+    "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda"
   },
   "bundles": [
     {
@@ -20555,6 +20572,13 @@
       "noticeMembers": [
         "alpine-sources/apk-tools-3.0.13-r0/LICENSE"
       ]
+    },
+    {
+      "id": "caddy-apk-tools-3.0.14",
+      "upstreamInputLock": "licenses/caddy-apk-tools-3.0.14-source.json",
+      "noticeMembers": [
+        "alpine-sources/apk-tools-3.0.14-r0/LICENSE"
+      ]
     }
   ],
   "compiledGoPaths": [
@@ -26381,6 +26405,37 @@
         }
       },
       "bundle": "caddy-apk-tools-3.0.13"
+    },
+    "caddyApkTools20261222": {
+      "osDatabaseSHA256": "d7bb5e4113a88473006704711d8465bcda43e0f04e2fdd7cafd62a705fc309a6",
+      "osDatabaseBytes": 31830,
+      "layerDiffId": "sha256:8611c45a7956118a1a1385551c442aae662f2423c29a9e8eddab11229744f17b",
+      "layerArchiveSHA256": "cf28fa9b5cebcc84d0fc5dee1b0d902b717474abe7322f22a6beb2b3a813d86c",
+      "packageCount": 32,
+      "previousReviewedDatabaseSHA256": "0e06c7af2e31416130318d5aab845e453f4b14819fff83163060577c4c565a9b",
+      "unchangedPackageCount": 30,
+      "diagnosticArtifactId": 17544804316,
+      "diagnosticArtifactSHA256": "e0678e37026c4a62d3ffea8e7cd509c5c198cf25a27c43f589ad555bd2b4e5b8",
+      "previousScanArtifactId": 17350471345,
+      "packages": {
+        "apk-tools": {
+          "version": "3.0.14-r0",
+          "aportsCommit": "45902a673633ff9d3bfb3cc5bf4f839bc995d97d",
+          "apkSHA256": "1dfd07c66f3bdb8a7f796ed18145c415c6d176b439fb766ae72bd46c736a6a6a",
+          "files": {
+            "sbin/apk": "11cb5890f12a07ebd4fa6c71939e9a3384654e928ba86b026d8215f8c707a976"
+          }
+        },
+        "libapk": {
+          "version": "3.0.14-r0",
+          "aportsCommit": "45902a673633ff9d3bfb3cc5bf4f839bc995d97d",
+          "apkSHA256": "f515fa3c2d5056af03f3cda3cd9b7be882bd5d310cda0cced60e169de348fe93",
+          "files": {
+            "usr/lib/libapk.so.3.0.0": "637efc3e2b0c59f6b30b12a4162bede546c2df4dcda071b3ba0db9770fc2927b"
+          }
+        }
+      },
+      "bundle": "caddy-apk-tools-3.0.14"
     }
   },
   "schemaVersion": 1,

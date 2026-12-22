@@ -11,6 +11,8 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+import urllib.error
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location("container_distribution", Path(__file__).resolve().parents[1] / "verify-container-distribution.py")
 gate = importlib.util.module_from_spec(SPEC)
@@ -134,13 +136,13 @@ class ContainerDistributionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             gate.verify_bundle(definition, self.output, self.repository)
 
-    def verify(self, layers=None):
+    def verify(self, layers=None, repo_tags=None):
         layers = layers if layers is not None else [self.base_layer, tar_bytes({"bin/server": self.binary})]
         config = json.dumps({"os": "linux", "architecture": "amd64", "config": {},
                              "rootfs": {"type": "layers", "diff_ids": ["sha256:" + digest(layer) for layer in layers]}}).encode()
         config_name = "blobs/sha256/" + digest(config)
         layer_names = ["blobs/sha256/" + digest(layer) for layer in layers]
-        manifest = [{"Config": config_name, "RepoTags": ["isolated-fixture:test"], "Layers": layer_names}]
+        manifest = [{"Config": config_name, "RepoTags": repo_tags or ["isolated-fixture:test"], "Layers": layer_names}]
         payload = {"manifest.json": json.dumps(manifest).encode(), config_name: config}
         payload.update(dict(zip(layer_names, layers)))
         archive = self.root / "images.tar.gz"
@@ -148,6 +150,37 @@ class ContainerDistributionTest(unittest.TestCase):
         lock = self.root / "lock.json"
         lock.write_text(json.dumps(self.lock), encoding="utf-8")
         return gate.verify_archive(archive, lock, self.output, self.repository)
+
+    def test_failed_source_download_still_leaves_actual_candidate_diagnostics(self):
+        source = {"materials": [{"localPath": "component/LICENSE",
+                                "sourceURL": "https://example.invalid/component/LICENSE",
+                                "sha256": digest(b"original notice"), "bytes": 15}]}
+        source_lock = self.repository / "failed-upstream.json"
+        source_lock.write_text(json.dumps(source), encoding="utf-8")
+        self.lock["buildInputs"]["failed-upstream.json"] = digest(source_lock.read_bytes())
+        self.lock["bundles"].append({"id": "failed-upstream",
+                                     "upstreamInputLock": "failed-upstream.json",
+                                     "noticeMembers": ["component/LICENSE"]})
+        error = urllib.error.HTTPError(source["materials"][0]["sourceURL"], 418, "denied", {}, None)
+        with patch.object(gate.fetcher.urllib.request, "urlopen", side_effect=error):
+            with self.assertRaisesRegex(RuntimeError,
+                                        r"component/LICENSE at https://example.invalid/component/LICENSE: HTTP 418"):
+                self.verify(repo_tags=["ai-order-assistant-proxy:latest"])
+        self.assertFalse((self.output / "verification.json").exists())
+        spec = importlib.util.spec_from_file_location(
+            "failure_diagnostics", Path(__file__).resolve().parents[1] / "inspect-distribution-failure.py")
+        diagnostics = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(diagnostics)
+        destination = self.root / "diagnostics"
+        diagnostics.collect(self.output / "inspection", destination)
+        inventory = json.loads((destination / "inventory.json").read_text(encoding="utf-8"))
+        self.assertFalse(inventory["verified"])
+        image = inventory["images"][0]
+        self.assertEqual(image["repoTags"], ["ai-order-assistant-proxy:latest"])
+        layer = image["layers"][0]
+        self.assertEqual(layer["diffId"], "sha256:" + digest(self.base_layer))
+        self.assertEqual((destination / (digest(self.database) + ".apk-installed")).read_bytes(), self.database)
+        self.assertEqual(layer["elf"][0]["sha256"], digest(self.native))
 
     def test_valid_real_go_binary_and_reviewed_base_pass(self):
         result = self.verify()

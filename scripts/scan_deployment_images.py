@@ -77,7 +77,7 @@ def compose_inventory(project: str, env_file: Path, include_public: bool) -> lis
                 "-p",
                 project,
                 "-f",
-                str(ROOT / "docker-compose.yml"),
+                str(ROOT / "compose.yaml"),
                 *overlay,
                 "--profile",
                 "manual-backup",
@@ -405,7 +405,7 @@ def scan_deployment(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-name", default="ai-order-assistant")
-    parser.add_argument("--env-file", type=Path, default=ROOT / ".github/compose-ci.env")
+    parser.add_argument("--env-file", type=Path, default=ROOT / "deploy/compose/ci/compose.env")
     parser.add_argument("--output-directory", type=Path, default=ROOT / ".local/security")
     parser.add_argument("--skip-public", action="store_true")
     parser.add_argument("--no-pull-missing", action="store_true")

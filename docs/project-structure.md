@@ -1,6 +1,6 @@
 # 项目结构与阅读顺序
 
-先按 [README](../README.md#快速开始) 启动并完成一笔自提订单，再沿着页面、接口、业务服务阅读源码。日常启动只需根目录的 `start.ps1` 或 `docker-compose.yml`。
+先按 [README](../README.md#快速开始) 启动并完成一笔自提订单，再沿着页面、接口、业务服务阅读源码。日常启动只需根目录的 `start.ps1` 或 `compose.yaml`。
 
 ## 目录职责
 
@@ -8,8 +8,10 @@
 |---|---|---|
 | `java-gateway/` | Java 应用、静态页面、迁移、Java 测试 | 业务规则与数据写入的最终执行方 |
 | `agent-service/` | FastAPI、Agent 编排、工具、FAQ、Python 测试与评测 | 理解需求、调用 Java，不直接修改业务数据库 |
-| `deploy/` | 场景覆盖配置、Caddy、Prometheus、告警规则、自动备份 | 完整部署配置在根目录，按需叠加覆盖文件 |
-| `scripts/` | 初始化、备份恢复、巡检、安全扫描与系统验证 | 按 [脚本索引](../scripts/README.md) 选择，不必全部执行 |
+| `compose.yaml` | 唯一默认 Compose 入口 | 日常启动与维护基线 |
+| `deploy/docker/` | MySQL、Redis、Caddy、Prometheus、Alertmanager 构建上下文 | 各自 Dockerfile 及独立构建输入 |
+| `deploy/compose/` | 场景覆盖（含正式镜像启动）、运行绑定配置、备份脚本和 CI 夹具 | 与根入口按需叠加；服务专属 Dockerfile 位于服务目录 |
+| `scripts/` | 初始化、备份恢复及巡检归 `operations/`，安全扫描与静态检查；`acceptance/` 为系统验收和校园评测，`browser/` 为浏览器测试 | 按 [脚本索引](../scripts/README.md) 选择，不必全部执行 |
 | `load/` | k6 普通业务与 AI 压测场景 | 需要性能验证时再读；不是启动依赖 |
 | `docs/` | 业务说明、运维、阅读指南、截图与历史入口 | 先读当前说明，按需追溯历史 |
 | `.github/` | CI、安全扫描和手动模型评测 | 最终提交的自动化检查 |
@@ -53,7 +55,7 @@
 | 履约 | 从 `service/CommerceFulfillmentService` 看订单履约，从 `service/MerchantDeliveryService` 看商家配送配置 |
 | 账号与权限 | 从 `controller/AuthController` 和 `AdminAuthController` 看登录，从 `security/AuthenticationFilter` 看后续请求的身份校验 |
 | 事件通知 | 从 `service/OrderStatusEventBroker` 看事件订阅，再到同包的 `EventDispatch`、`EventSession` 看派发和会话 |
-| 支付与对账 | `controller/ProviderPaymentController`、`WechatOAuthController`；`service/ProviderPaymentService`负责状态与任务，`WechatPaymentProvider`负责官方SDK协议，`PaymentReconciliationService`负责账单核验 |
+| 支付与对账 | `controller/ProviderPaymentController`、`WechatOAuthController`；`service/ProviderPaymentService`负责状态与任务，`WechatPaymentProvider`负责官方SDK协议，`PaymentReconciliationService`负责账单调度与差异落库，`PaymentBillParser`负责纯账单解析与格式核验；PaymentAdministrationService 管理平台后台付款、绑定与合作商家参与，WechatOAuthService 管理 OAuth 状态事务和身份关联 |
 
 商品、券、售后、履约、收藏反馈及事件订阅分别由 `CampusCatalogController`、`CommerceCouponController`、`CommerceAftersaleController`、`CommerceFulfillmentController`、`CommerceExperienceController` 和 `CommerceEventController` 处理。`CheckoutQueries` 负责结算查询，`ProviderPaymentMaintenance` 负责渠道任务调度。
 
@@ -68,14 +70,14 @@
 先读 [Agent 说明](../agent-service/README.md)，再按以下顺序看源码：
 
 1. [app/main.py](../agent-service/app/main.py)：FastAPI 入口、内部认证、请求准入与两个聊天协议。
-2. [app/agent/campus/__init__.py](../agent-service/app/agent/campus/__init__.py)：校园对话与跨店工具编排。`schemas.py` 定义工具参数，`authorization.py` 校验加购指令，`history.py` 管理上下文，`model_view.py` 控制模型可见字段，`responses.py` 生成回复。对照 Java 的 [CampusAssistantController.java](../java-gateway/src/main/java/com/ai/assistant/controller/CampusAssistantController.java)。
+2. [app/agent/campus/runner.py](../agent-service/app/agent/campus/runner.py)：校园对话与跨店工具编排。`schemas.py` 定义工具参数，`authorization.py` 校验加购指令，`history.py` 管理上下文，`model_view.py` 控制模型可见字段，`responses.py` 生成回复。对照 Java 的 [CampusAssistantController.java](../java-gateway/src/main/java/com/ai/assistant/controller/CampusAssistantController.java)。
 3. [app/gateway/java_client.py](../agent-service/app/gateway/java_client.py)：工具如何回调 Java；权限、价格、库存和交易仍由 Java 校验。
-4. [app/agent/graph.py](../agent-service/app/agent/graph.py)、`tools.py`、`cart_router.py` 和 `app/rag/`：原单店编排、工具、确定性购物车路由与 FAQ。
-5. `app/config.py`、`redis_client.py`、`budget.py`、`metrics.py`、`backup_metrics.py`：配置、共享 Redis 连接、额度、日志指标和备份健康指标。
+4. [app/agent/graph.py](../agent-service/app/agent/graph.py)、`tools.py`、`cart_router.py` 和 `app/rag/`：原单店编排、工具注册与预算调度、确定性购物车路由与 FAQ。工具参数与模型可见 schema 由同目录的 tool_contracts.py 定义，tool_handlers.py 实现业务调用并维护请求工具上下文。
+5. `app/config.py`、`redis_client.py`、`budget.py`、`request_audit.py`、`metrics.py`、`backup_metrics.py`：配置、共享 Redis 连接、额度、请求级审计聚合、日志指标和备份健康指标。两个聊天入口共用请求级审计上下文；指标写入仍由 metrics.py 管理。
 
 普通页面操作通过 Java 完成。AI 对话经 Java 调用 Python，Python 按需回调 Java 工具。AI 可以准备购物车或草稿，确认下单、取消和支付仍需顾客在页面操作。模型与第三方支付网络调用不放进数据库事务内；支付、退款和通知任务保存在 MySQL，重启后继续查询或处理，渠道结果未知时保留待查询状态。FAQ 的运行时能力约束见 `app/rag/runtime_policy.py`。
 
-`agent-service/tests/` 提供确定性回归。`agent-service/evals/` 提供离线 FAQ 评测和原单店真实模型评测。校园 12 场景评测从 [run-campus-eval.py](../scripts/run-campus-eval.py) 进入，生成场景结果和用量报告。真实提供商调用需显式配置且可能收费。`requirements.txt` 与 `requirements.lock.txt` 一起安装，`environment.yml` 与 `run-*.bat/sh` 是可选 Conda 开发入口。
+`agent-service/tests/` 提供确定性回归。`agent-service/evals/` 提供离线 FAQ 评测和原单店真实模型评测。校园 12 场景评测从 [run-campus-eval.py](../scripts/acceptance/run-campus-eval.py) 进入，生成场景结果和用量报告。真实提供商调用需显式配置且可能收费。`requirements.txt` 与 `requirements.lock.txt` 一起安装，`environment.yml` 是可选 Conda 环境定义，使用同一 Python 命令。
 
 ## 配置与本地产物
 

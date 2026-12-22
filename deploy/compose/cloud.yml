@@ -1,4 +1,4 @@
-# Apply after docker-compose.yml; provision cloud accounts before starting this profile.
+# Apply after compose.yaml; provision cloud accounts before starting this profile.
 services:
   mysql:
     profiles: [local-data]

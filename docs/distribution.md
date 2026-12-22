@@ -1,8 +1,86 @@
 # 应用分发
 
-应用通过 Gateway、Agent 两张 Docker/OCI 镜像交付。Maven 用于 Java 源码构建和测试。 [v0.3.1 应用镜像与许可](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1)
+应用通过 Gateway、Agent 两张 Docker/OCI 镜像交付。Maven 用于 Java 源码构建和测试。从 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定已发布标签，以该发布说明提供的同版源码、Compose、镜像摘要、校验清单和许可证材料部署。下文历史部分的命令及固定摘要记录 v0.3.1，不能与其他版本的源码或镜像混用。历史标签的根入口仍是其原始 docker-compose.yml，历史章节中的旧路径只适用于该标签；当前主线唯一默认入口为 compose.yaml，场景与共享构建分别位于 deploy/compose 和 deploy/docker，后续发布须按同版说明执行。 [v0.3.1 应用镜像与许可](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1)
 
-## 当前部署版本 v0.3.1
+旧版候选清单及重复的早期来源输入不再复制到当前工作树。需要追溯时，从 v0.3.1 的固定提交取回 [早期来源清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/container-source-inputs.json)、[v0.2.0 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.0-ghcr-candidates.json) 和 [v0.2.1 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.1-ghcr-candidates.json)。当前分发门禁、必要的许可证来源锁及原正式发布附件仍独立保留。
+
+
+## 当前布局的正式镜像启动
+
+本节适用于包含 deploy/compose/published.yml 的正式标签。从该版本的 Release 获取**两张实际公开仓库摘要（repoDigest）**，不要把配置摘要、imageId、其他版本的 digest 或源码标签当成仓库摘要。归档候选清单在准备时仅固定源码和候选ID；最终仓库摘要以同版 Release 确认的 Registry 发布、实际拉取回执为准。若当前源码尚无对应正式版本，就不要执行镜像启动，改选已发布版本或使用源码构建。
+
+镜像启动仍需要选定标签的源码（配套服务构建文件），以及支持 Compose 覆盖标签 !reset 的 Docker Compose；不需要宿主 Java/Python 构建应用。只在空业务卷、没有同名日常部署的新环境执行下方步骤。已有数据使用后文当前升级流程，不能复用下面的首次启动直接切换。
+
+### Windows
+
+在已检出的同版源码根目录运行，初始化私有 .env 并按实际需要配置：
+
+~~~powershell
+.\scripts\operations\initialize-env.ps1 -EnvPath .env
+if ($LASTEXITCODE -ne 0) { throw 'Configuration initialization failed' }
+$env:APP_REVISION = (git rev-parse HEAD).Trim()
+$env:RELEASE_GATEWAY_IMAGE = Read-Host '复制选定 Release 的 Gateway 完整 repoDigest'
+$env:RELEASE_AGENT_IMAGE = Read-Host '复制选定 Release 的 Agent 完整 repoDigest'
+if ($env:RELEASE_GATEWAY_IMAGE -cnotmatch '^ghcr\.io/wangjinyangx/ai-order-assistant-gateway@sha256:[0-9a-f]{64}$' -or
+    $env:RELEASE_AGENT_IMAGE -cnotmatch '^ghcr\.io/wangjinyangx/ai-order-assistant-agent@sha256:[0-9a-f]{64}$') {
+    throw '请填写选定版本的两个完整仓库摘要'
+}
+$compose = @('compose', '--env-file', '.env', '-p', 'ai-order-assistant',
+             '-f', 'compose.yaml', '-f', 'deploy/compose/published.yml')
+docker @compose config --quiet
+if ($LASTEXITCODE -ne 0) { throw 'Invalid deployment configuration' }
+docker @compose pull gateway agent
+if ($LASTEXITCODE -ne 0) { throw 'Application image pull failed' }
+docker @compose build mysql redis prometheus
+if ($LASTEXITCODE -ne 0) { throw 'Infrastructure build failed' }
+docker @compose up -d --wait --no-build --pull never
+if ($LASTEXITCODE -ne 0) { throw 'Startup failed; inspect Compose logs' }
+docker @compose ps
+~~~
+
+### Linux
+
+在同版源码根目录准备私有配置（已有文件不覆盖），按 README 的 .env 说明替换所有密码与认证密钥，保留本地模拟支付。确保使用 Bash：
+
+~~~bash
+test -e .env || cp .env.example .env
+# 先编辑 .env，确认所有必要配置已经替换
+(
+  set -e
+  export APP_REVISION="$(git rev-parse HEAD)"
+  read -r -p '复制选定 Release 的 Gateway 完整 repoDigest: ' RELEASE_GATEWAY_IMAGE
+  read -r -p '复制选定 Release 的 Agent 完整 repoDigest: ' RELEASE_AGENT_IMAGE
+  [[ "$RELEASE_GATEWAY_IMAGE" =~ ^ghcr\.io/wangjinyangx/ai-order-assistant-gateway@sha256:[0-9a-f]{64}$ &&
+     "$RELEASE_AGENT_IMAGE" =~ ^ghcr\.io/wangjinyangx/ai-order-assistant-agent@sha256:[0-9a-f]{64}$ ]] ||
+    { echo '请填写选定版本的两个完整仓库摘要'; exit 1; }
+  export RELEASE_GATEWAY_IMAGE RELEASE_AGENT_IMAGE
+  docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/published.yml config --quiet
+  docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/published.yml pull gateway agent
+  docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/published.yml build mysql redis prometheus
+  docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/published.yml up -d --wait --no-build --pull never
+  docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/published.yml ps
+)
+~~~
+
+发布覆盖禁止 Gateway、Agent、migrate 重新构建，migrate 使用同一个 Gateway 仓库摘要；仅 MySQL、Redis 和 Prometheus 配套镜像从同版源码构建。按实际发布的平台说明使用镜像，Linux amd64 之外不自动假定兼容。启动后按 [README](../README.md#4-访问并登录)检查就绪和多角色界面。后续操作请保留同一项目名与覆盖文件，将两张已验证的摘要保存在本次部署的私有环境配置或再次导入；停止和日志检查使用同一 Compose 参数，不删除业务卷。
+
+## 当前布局的已有数据升级
+
+从已选正式版本的发布说明核对应用和实际配套运行时镜像身份、版本差异及迁移兼容性。旧布局升级前须止住业务写入、核实旧环境实际数据库卷和恢复条件；不可直接启动已失效宿主挂载的旧容器。保留原环境配置和备份停用策略，如需一次性快照使用新的独立私有输出目录。参见[备份恢复](operations.md#备份恢复与清理)。
+
+当前升级入口位于 scripts/operations/release.py，要求匹配实际快照的独立恢复报告；如存在媒体数据还要求对应媒体报告。先构建选定源码的配套镜像，并用新 MySQL 的完整已核 ID 独立恢复、与原源库指纹逐项比较。必须确认备份、恢复与切换条件才能部署；原有业务卷、新旧合法回退材料保留至验收。使用正式 Release 实际两个 repoDigest，不用本地 latest 猜测版本：
+
+~~~powershell
+$gatewayImage = Read-Host '选定 Release 的 Gateway 完整 repoDigest'
+$agentImage = Read-Host '选定 Release 的 Agent 完整 repoDigest'
+python scripts/operations/release.py prepare --project ai-order-assistant --env-file .env --gateway-image $gatewayImage --agent-image $agentImage
+# 只在实际备份、独立恢复和兼容性核对通过后替换下方路径并执行
+python scripts/operations/release.py deploy --project ai-order-assistant --env-file .env --gateway-image $gatewayImage --agent-image $agentImage --backup-file 实际备份.sql --restore-report 实际独立恢复报告.json
+~~~
+
+涉及媒体资产时追加与恢复数据库清单匹配的 --media-restore-report，部署后核对真实服务、版本与数据指纹。此升级维护入口需要宿主 Python；它不替代正式发布前空库安装与业务回归。具体公网、云和告警覆盖及回退约束见[接入指南](integrations.md#9-固定镜像发布与回滚)。不要把 v0.3.1 的固定镜像和旧路径与当前布局混用。
+
+## 已发布版本记录：v0.3.1
 
 本版更新 Agent 的序列化依赖，并同步 Gateway 版本。相较 v0.3.0，交易流程和数据库结构保持不变。MySQL 与备份镜像使用签名的 OpenSSL 3.5.10-1.0.1.el9_9 软件包，数据库使用 Flyway V11。已有数据库先准备备份并独立恢复，再按升级步骤切换。 [已有数据的升级](#已有数据的升级)
 
@@ -113,7 +191,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Release deployment failed' }
 
 存在媒体记录时还需匹配的 `--media-restore-report`。`prepare` 只准备和检查配置。`deploy` 校验备份时效与指纹，复用既有业务卷，执行迁移并启动服务。
 
-本机已有经验证的候选镜像时，也可传入完整 `sha256:<64位镜像ID>`。发布脚本会直接使用本地镜像。仓库镜像使用 `仓库@sha256:<摘要>`，部署时按摘要拉取。两条路径都要求有效备份和独立恢复报告。公网、云配置和回滚见[固定镜像发布与回滚](integrations.md#9-固定镜像发布与回滚)及[配套镜像维护](../deploy/security-runtimes.md)。
+本机已有经验证的候选镜像时，也可传入完整 `sha256:<64位镜像ID>`。发布脚本会直接使用本地镜像。仓库镜像使用 `仓库@sha256:<摘要>`，部署时按摘要拉取。两条路径都要求有效备份和独立恢复报告。公网、云配置和回滚见[固定镜像发布与回滚](integrations.md#9-固定镜像发布与回滚)及[配套镜像维护](security-runtimes.md)。
 
 部署后核对全部服务、业务入口及 MySQL、Redis、Prometheus 的实际镜像 ID。MySQL 的 `io.ai-order.gosu.go-version` 应为 `1.27.5`，Prometheus 的 `com.ai-order.security.compress` 应为 `v1.20.3`。如继续用 `start.ps1` 日常启动，验收通过后将已验证的 `$gatewayImage` 和 `$agentImage` 分别以 `docker tag` 同步到 `ai-order-assistant-gateway:latest` 和 `ai-order-assistant-agent:latest`。原环境处于停止状态时，验收结束后恢复停止。 [检查与停止](#检查与停止)
 

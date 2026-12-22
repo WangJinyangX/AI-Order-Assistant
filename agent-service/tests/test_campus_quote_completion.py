@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import redis
 from app import budget
-from app.agent.campus import CampusRequest, _quoted_cart_reply, run
+from app.agent.campus.runner import CampusRequest, _quoted_cart_reply, run
 
 
 class CampusQuoteCompletionTest(unittest.TestCase):
@@ -111,10 +111,10 @@ class CampusQuoteCompletionTest(unittest.TestCase):
         before = deepcopy(self.quote)
         with patch.object(budget.settings, "rate_limit_backend", "memory"), patch.object(
             budget.settings, "request_token_budget", 48000
-        ), patch("app.agent.campus._conversation", return_value=[]) as history, patch(
-            "app.agent.campus.chat_with_tools", side_effect=model
+        ), patch("app.agent.campus.runner._conversation", return_value=[]) as history, patch(
+            "app.agent.campus.runner.chat_with_tools", side_effect=model
         ), patch(
-            "app.agent.campus.execute", side_effect=execute
+            "app.agent.campus.runner.execute", side_effect=execute
         ):
             with budget.admission(0, time.time() + 35, campus_user_id=1):
                 result = run(self.req)
@@ -181,9 +181,9 @@ class CampusQuoteCompletionTest(unittest.TestCase):
                 )
 
     def test_history_failure_does_not_hide_real_completed_quote(self):
-        from app.agent.campus import _completed_reply
+        from app.agent.campus.runner import _completed_reply
 
-        with patch("app.agent.campus._conversation", side_effect=redis.ConnectionError):
+        with patch("app.agent.campus.runner._conversation", side_effect=redis.ConnectionError):
             result = _completed_reply(self.req, [], self.calls, self.quote, "已报价", "java_quote")
         self.assertEqual("completed", result["outcome"])
         self.assertFalse(result["contextSaved"])
@@ -202,11 +202,11 @@ class CampusQuoteCompletionTest(unittest.TestCase):
         )
         from app.agent.llm import LLMError
 
-        with patch("app.agent.campus._conversation", return_value=[]), patch(
-            "app.agent.campus.chat_with_tools",
+        with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+            "app.agent.campus.runner.chat_with_tools",
             side_effect=[response, LLMError("agent_token_budget")],
         ), patch(
-            "app.agent.campus.execute",
+            "app.agent.campus.runner.execute",
             side_effect=[{"ok": True, "data": self.quote}, {"ok": True, "data": 1}],
         ):
             result = run(self.req)

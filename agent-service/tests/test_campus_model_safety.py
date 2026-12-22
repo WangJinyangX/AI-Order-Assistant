@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from app.agent.campus import CampusRequest, run
+from app.agent.campus.runner import CampusRequest, run
 
 
 class CampusModelSafetyTest(unittest.TestCase):
@@ -40,9 +40,9 @@ class CampusModelSafetyTest(unittest.TestCase):
             calls.append(deepcopy(messages))
             return SimpleNamespace(content="已查询", tool_calls=requested if len(calls) == 1 else [])
 
-        with patch("app.agent.campus._conversation", return_value=[]), patch(
-            "app.agent.campus.chat_with_tools", side_effect=model
-        ), patch("app.agent.campus.execute", side_effect=results):
+        with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+            "app.agent.campus.runner.chat_with_tools", side_effect=model
+        ), patch("app.agent.campus.runner.execute", side_effect=results):
             result = run(self.request())
         return result, json.loads(calls[-1][-1]["content"])["data"]
 

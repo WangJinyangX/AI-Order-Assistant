@@ -10,9 +10,9 @@
 
 | 文件 | 使用场景 |
 |---|---|
-| `docker-compose.yml` | Java、Agent、MySQL、Redis、Prometheus 五个常驻服务，加一次性 `migrate`；后台备份按需启用 |
+| `compose.yaml` | Java、Agent、MySQL、Redis、Prometheus 五个常驻服务，加一次性 `migrate`；后台备份按需启用 |
 | `deploy/compose/isolated.yml` | 四个常驻服务加一次性迁移，19090 端口，清空模型密钥 |
-| `deploy/compose/demo.yml` | 接在隔离覆盖后使用，独立演示 19092 端口，由 `scripts/start-demo.ps1` 管理私有配置与 API 初始化 |
+| `deploy/compose/demo.yml` | 接在隔离覆盖后使用，独立演示 19092 端口，由 `scripts/operations/start-demo.ps1` 管理私有配置与 API 初始化 |
 | `deploy/compose/public.yml` | 日常部署增加 Caddy，六个常驻服务加一次性迁移，关闭网关直连并启用 HTTPS Cookie |
 | `deploy/compose/model-eval.yml` | 在隔离配置后显式启用真实提供商，仅用于付费验收 |
 
@@ -23,10 +23,10 @@ Windows 构建前先运行 `$env:APP_REVISION = git rev-parse HEAD`，再使用 
 Linux 或 CI 可复制 `.env.example`，填写随机密钥后启动：
 
 ```bash
-APP_REVISION="$(git rev-parse HEAD)" docker compose -p ai-order-assistant -f docker-compose.yml up --build -d --wait
+APP_REVISION="$(git rev-parse HEAD)" docker compose -p ai-order-assistant -f compose.yaml up --build -d --wait
 ```
 
-全新数据库由 MySQL 容器创建应用与迁移账号；已有卷升级必须在启动新版网关前执行 [provision-db-user.ps1](../scripts/provision-db-user.ps1)，Windows 的 `start.ps1` 已包含该步骤。Linux 升级需将两份密码以 UTF-8 十六进制设置为 `@application_password`、`@migration_password`，再以数据库管理员执行 [provision-users.sql](../deploy/mysql/provision-users.sql)，不要直接执行未设置变量的 SQL。应用账号只有业务库 DML 权限，独立迁移账号按需拥有该库 DDL；迁移完成即退出，网关不接收迁移密码。需要恢复保障时先备份；没有本机停用标记时，Linux 部署需手动生成一次有效备份后再进行完整运维巡检。不要对来源未知的旧结构直接开启 Flyway baseline。
+全新数据库由 MySQL 容器创建应用与迁移账号；已有卷升级必须在启动新版网关前执行 [provision-db-user.ps1](../scripts/operations/provision-db-user.ps1)，Windows 的 `start.ps1` 已包含该步骤。Linux 升级需将两份密码以 UTF-8 十六进制设置为 `@application_password`、`@migration_password`，再以数据库管理员执行 [provision-users.sql](../deploy/docker/mysql/provision-users.sql)，不要直接执行未设置变量的 SQL。应用账号只有业务库 DML 权限，独立迁移账号按需拥有该库 DDL；迁移完成即退出，网关不接收迁移密码。需要恢复保障时先备份；没有本机停用标记时，Linux 部署需手动生成一次有效备份后再进行完整运维巡检。不要对来源未知的旧结构直接开启 Flyway baseline。
 
 | 配置 | 用途 |
 |---|---|
@@ -46,9 +46,9 @@ APP_REVISION="$(git rev-parse HEAD)" docker compose -p ai-order-assistant -f doc
 使用相同项目名及配置文件查看服务、日志或停止服务：
 
 ```powershell
-docker compose -p ai-order-assistant -f docker-compose.yml ps
-docker compose -p ai-order-assistant -f docker-compose.yml logs --tail 100 gateway agent
-docker compose -p ai-order-assistant -f docker-compose.yml stop
+docker compose -p ai-order-assistant -f compose.yaml ps
+docker compose -p ai-order-assistant -f compose.yaml logs --tail 100 gateway agent
+docker compose -p ai-order-assistant -f compose.yaml stop
 ```
 
 ## 宿主源码开发
@@ -59,15 +59,15 @@ docker compose -p ai-order-assistant -f docker-compose.yml stop
 
 ```powershell
 New-Item -ItemType Directory -Force .local/development | Out-Null
-.\scripts\initialize-env.ps1 -EnvPath .local/development/.env
+.\scripts\operations\initialize-env.ps1 -EnvPath .local/development/.env
 @'
 services:
   mysql:
     ports: ["127.0.0.1:13306:3306"]
 '@ | Set-Content .local/development/ports.yml -Encoding utf8
 $env:APP_REVISION = git rev-parse HEAD
-docker compose --env-file .local/development/.env -p ai-order-development -f docker-compose.yml -f .local/development/ports.yml build mysql
-docker compose --env-file .local/development/.env -p ai-order-development -f docker-compose.yml -f .local/development/ports.yml up -d --wait mysql
+docker compose --env-file .local/development/.env -p ai-order-development -f compose.yaml -f .local/development/ports.yml build mysql
+docker compose --env-file .local/development/.env -p ai-order-development -f compose.yaml -f .local/development/ports.yml up -d --wait mysql
 ```
 
 MySQL 首次初始化生成业务账号和独立迁移账号。将这份**私有开发配置**导入当前 PowerShell 进程（不导入 MySQL root 密码），构建并运行仓库已有的一次性迁移入口：
@@ -81,7 +81,10 @@ Get-Content .local/development/.env | ForEach-Object {
 $env:DB_URL = 'jdbc:mysql://127.0.0.1:13306/ai_order_assistant?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true'
 mvn -B -ntp -DskipTests package -f java-gateway/pom.xml
 if ($LASTEXITCODE -ne 0) { throw 'Java build failed' }
-java "-Dloader.main=com.ai.assistant.config.DatabaseMigration" -cp java-gateway/target/assistant-gateway-0.3.1.jar org.springframework.boot.loader.launch.PropertiesLauncher
+$pom = [xml](Get-Content -LiteralPath java-gateway/pom.xml -Raw)
+$gatewayJar = Join-Path java-gateway/target ("{0}-{1}.jar" -f $pom.project.artifactId, $pom.project.version)
+if (-not (Test-Path -LiteralPath $gatewayJar)) { throw "Missing current application JAR" }
+java "-Dloader.main=com.ai.assistant.config.DatabaseMigration" -cp $gatewayJar org.springframework.boot.loader.launch.PropertiesLauncher
 if ($LASTEXITCODE -ne 0) { throw 'Database migration failed' }
 $env:DB_USERNAME = 'ai_order_app'
 $env:DB_PASSWORD = $env:DB_APP_PASSWORD
@@ -94,7 +97,7 @@ $env:AI_ADMISSION_REDIS_ENABLED = 'false'
 mvn -f java-gateway/pom.xml spring-boot:run
 ```
 
-上面的 `-DskipTests` 只服务宿主开发构建，相关测试见 [CONTRIBUTING](../CONTRIBUTING.md)。Java 进程使用上述显式导入的配置。迁移凭据只给一次性进程，HTTP 应用使用 DML 账号。JAR 文件名对应 v0.3.1 源码，修改应用版本时同步核对构建名称。
+上面的 `-DskipTests` 只服务宿主开发构建，相关测试见 [CONTRIBUTING](../CONTRIBUTING.md)。Java 进程使用上述显式导入的配置。迁移凭据只给一次性进程，HTTP 应用使用 DML 账号。JAR 文件名取自当前源码的 Maven 项目坐标，避免使用上次构建遗留产物。
 
 在另一个 PowerShell 窗口、同一开发副本根目录为 Agent 准备专属 Python 3.13 环境。仅从同一私有开发配置设置内部认证及监控密钥，不复制日常`.env`：
 
@@ -125,7 +128,7 @@ Agent的AGENT_INTERNAL_API_KEY必须与Java的AI_INTERNAL_API_KEY相同，MONITO
 
 ```powershell
 # 在本地 .env 设置 APP_DOMAIN、DEMO_SEED_ENABLED=false、COOKIE_SECURE=true
-docker compose -p ai-order-assistant -f docker-compose.yml -f deploy/compose/public.yml up --build -d --wait
+docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml up --build -d --wait
 ```
 
 Caddy 自动申请证书，在日常五个服务之外增加代理，公网默认共六服务；备份仍需显式启用。公网配置移除网关的直接端口映射；Agent、MySQL、Redis 不单独暴露公网端口，Prometheus 仍仅绑定本机。实际域名的 TLS 与证书签发须另行验证。
@@ -136,9 +139,9 @@ Caddy 自动申请证书，在日常五个服务之外增加代理，公网默�
 
 JWT 校验 HS256、签发方、受众、`exp/iat/nbf/jti`、账号状态和 token 版本。退出持久失效当前凭证，改密码及停用账户失效该账户旧凭证。Cookie 写请求和登录注册均受 CSRF 保护，登录注册还受数据库限流保护。
 
-默认 MySQL 与备份共用 `deploy/mysql` 构建的 8.4.13.1-security1 镜像。构建固定官方基础摘要，卸载 MySQL Shell，用签名 RPM 更新 openssl 和 openssl-libs 至 3.5.10-1.0.1.el9_9，将 glibc、glibc-common 和 glibc-minimal-langpack 同步至 2.34-290.0.1.el9_9.3，libxml2 至 2.9.13-18.el9_9.2。另更新 glib2、gnupg2、zstd、libzstd、rpm 和 rpm-libs，用 Go 1.27.5 重编译 gosu。MySQL 的补丁版本以 `rpm -qf /usr/sbin/mysqld` 为准，该 RPM 的版本为 `8.4.13.1-1.el9`，二进制版本字符串为 `8.4.13`。Redis 使用 `deploy/redis` 的 8.10.5 Alpine 修补镜像。Agent 使用固定 Python 3.13 Alpine 基础及更新后的运行包。公网 Caddy 使用 2.11.9 标准模块、上游 go-jose/v4 4.1.9 及关联证书库修复。编译器留在构建阶段。
+默认 MySQL 与备份共用 `deploy/docker/mysql` 构建的 8.4.13.1-security1 镜像。构建固定官方基础摘要，卸载 MySQL Shell，用签名 RPM 更新 openssl 和 openssl-libs 至 3.5.10-1.0.1.el9_9，将 glibc、glibc-common 和 glibc-minimal-langpack 同步至 2.34-290.0.1.el9_9.3，libxml2 至 2.9.13-18.el9_9.2。另更新 glib2、gnupg2、zstd、libzstd、rpm 和 rpm-libs，GnuTLS 固定为 3.8.10-10.el9_9，并用 Go 1.27.5 重编译 gosu。安全 CI 必须实际获取并验证匹配 GnuTLS 源码 RPM 的摘要、签名和已构建镜像中的包身份，普通镜像构建无需额外下载源包。MySQL 的补丁版本以 `rpm -qf /usr/sbin/mysqld` 为准，该 RPM 的版本为 `8.4.13.1-1.el9`，二进制版本字符串为 `8.4.13`。Redis 使用 `deploy/docker/redis` 的 8.10.5 Alpine 修补镜像。Agent 使用固定 Python 3.13 Alpine 基础及更新后的运行包。公网 Caddy 使用 2.11.9 标准模块、上游 go-jose/v4 4.1.9 及关联证书库修复。编译器留在构建阶段。
 
-Caddy、Prometheus 3.16.0 和 Alertmanager 0.34.2 使用 Go 1.27.5、`x/net v0.64.0` 和 `x/crypto v0.60.0`。Prometheus 和 promtool 同时使用 `compress v1.20.3`。监控服务从固定上游提交及同版页面资源构建，并执行 HTML 解析及 bcrypt 测试。 [安全镜像说明](../deploy/security-runtimes.md)
+Caddy、Prometheus 3.16.0 和 Alertmanager 0.34.2 使用 Go 1.27.5、`x/net v0.64.0` 和 `x/crypto v0.60.0`。Prometheus 和 promtool 同时使用 `compress v1.20.3`。监控服务从固定上游提交及同版页面资源构建，并执行 HTML 解析及 bcrypt 测试。 [安全镜像说明](security-runtimes.md)
 
 扫描脚本从根配置、公网配置和 operations 覆盖提取实际镜像，按image ID去重，并额外扫描Java构建SBOM。Alertmanager 即使未在本机启动也纳入默认扫描；本地维护镜像须先构建，缺失的第三方运行镜像按既有策略拉取，不启动业务服务。每轮写入新的报告子目录与manifest，包含服务、配置镜像、实际ID/RepoDigests、原始发现及错误；缺镜像、扫描失败、报告损坏或SBOM缺失均使门禁失败。PowerShell可指定 `-ProjectName`、`-OutputDirectory`、`-EnvPath`；显式 `-SkipPublic` 只排除公网代理，仍保留 operations 镜像覆盖。未发布修复的告警保留在扫描报告中。
 
@@ -184,16 +187,16 @@ Caddy、Prometheus 3.16.0 和 Alertmanager 0.34.2 使用 Go 1.27.5、`x/net v0.6
 python -m pip install -r agent-service/requirements.txt -r agent-service/requirements.lock.txt
 ```
 
-下列验收会创建账号、商户和订单，应使用独立项目与数据卷；`.github/compose-ci.env` 是公开测试配置，不能用于正式部署：
+下列验收会创建账号、商户和订单，应使用独立项目与数据卷；`deploy/compose/ci/compose.env` 是公开测试配置，不能用于正式部署：
 
 ```powershell
-docker compose --env-file .github/compose-ci.env -p ai-order-clean -f docker-compose.yml -f deploy/compose/isolated.yml up --build -d --wait
-python scripts/test-functional-concurrency.py --base-url http://127.0.0.1:19090
-python scripts/test-roles-and-isolation.py --base-url http://127.0.0.1:19090
+docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml up --build -d --wait
+python scripts/acceptance/test-functional-concurrency.py --base-url http://127.0.0.1:19090
+python scripts/acceptance/test-roles-and-isolation.py --base-url http://127.0.0.1:19090
 $playwrightModule = '替换为实际Playwright模块目录'
 $browserPath = '替换为实际Chromium可执行文件'
 node scripts/browser/test-browser.cjs --base-url http://127.0.0.1:19090 --playwright-module $playwrightModule --browser-path $browserPath
-python scripts/test-agent-faults.py --project ai-order-clean --base-url http://127.0.0.1:19090
+python scripts/acceptance/test-agent-faults.py --project ai-order-clean --base-url http://127.0.0.1:19090
 ```
 
 上面的浏览器检查依赖 Playwright 1.62.1 和 Chromium 或 Edge，CI 自动安装浏览器。全流程、校园业务和校园安全脚本允许本机隔离端口 19090、19092、19093，真实模型脚本允许 19090 和 19092。提供商故障脚本使用模拟响应。`smoke-compose.ps1 -LeaveRunning` 会启动默认部署并创建测试账户和订单，仅在接受写入该环境时使用。
@@ -216,11 +219,11 @@ python scripts/test-agent-faults.py --project ai-order-clean --base-url http://1
 
 ```powershell
 $env:APP_REVISION = git rev-parse HEAD
-docker compose --env-file .local/live-eval.env -p ai-order-eval -f docker-compose.yml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml up --build -d --wait
-python scripts/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env --model gpt-6-luna --configuration standalone --run-id my-eval --runs 1 --output .local/live-eval/standalone
+docker compose --env-file .local/live-eval.env -p ai-order-eval -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/model-eval.yml up --build -d --wait
+python scripts/acceptance/run-campus-eval.py --project ai-order-eval --env-file .local/live-eval.env --model gpt-6-luna --configuration standalone --run-id my-eval --runs 1 --output .local/live-eval/standalone
 ```
 
-上例运行一轮全部场景。`--runs` 可选 1、2 或 3，`--group` 可指定 [用例集](../scripts/campus-eval-cases.json) 中的一组。脚本在 `--run-id` 后追加轮次和组名，每批使用隔离 Redis 中的持久账本。每次提供商请求发送前，原子扣计请求次数及“序列化请求 UTF-8 字节数 + 预留输出额度”，失败请求和网络重试也计入，已扣额度不返还。
+上例运行一轮全部场景。`--runs` 可选 1、2 或 3，`--group` 可指定 [用例集](../scripts/acceptance/campus-eval-cases.json) 中的一组。脚本在 `--run-id` 后追加轮次和组名，每批使用隔离 Redis 中的持久账本。每次提供商请求发送前，原子扣计请求次数及“序列化请求 UTF-8 字节数 + 预留输出额度”，失败请求和网络重试也计入，已扣额度不返还。
 
 每批上限为 60 次请求和 150,000 预算单位。账本没有过期时间，已有上限只能降低。修复后复跑同一批时保留原 `--run-id`、轮次、组名和 Redis 数据卷，用新的 `--output` 保存结果。普通应用未配置 `AGENT_EVALUATION_RUN_ID` 时使用常规额度。真实调用按当次授权的范围和预算执行。
 
@@ -229,7 +232,7 @@ python scripts/run-campus-eval.py --project ai-order-eval --env-file .local/live
 做实现或模型对照时，先检出并构建各自的待评测版本。保持用例集、模型参数和重复次数一致，分别给原版 Luna、优化版 Luna 和选定实现上的 Sol 使用 `baseline`、`optimized`、`sol` 标签。先汇总前两组确定选定实现，再在同一源码版本切换 Sol。选取每批不带时间戳的报告，带时间戳副本用于追溯。
 
 ```text
-python scripts/campus_eval_report.py --pricing scripts/campus-eval-openai-prices.json --output .local/live-eval/comparison.json --repeats 3 <各批次报告路径>
+python scripts/acceptance/campus_eval_report.py --pricing scripts/acceptance/campus-eval-openai-prices.json --output .local/live-eval/comparison.json --repeats 3 <各批次报告路径>
 ```
 
 价格文件记录每百万 Token 的公开美元费率及其日期。缓存输入属于输入总量，按缓存价单独计算。缺失用量保留为未知。费用估算与实际账单、Redis 预算单位分别记录。调用失败和未完成试次同样保留，以免评估成本与单轮成功率偏高。
@@ -239,7 +242,7 @@ python scripts/campus_eval_report.py --pricing scripts/campus-eval-openai-prices
 日常默认不启动后台备份。需要自动备份时，先确认本机没有停用标记，再显式启用 `manual-backup` profile：
 
 ```powershell
-docker compose -p ai-order-assistant -f docker-compose.yml --profile manual-backup up -d --wait backup
+docker compose -p ai-order-assistant -f compose.yaml --profile manual-backup up -d --wait backup
 ```
 
 该命令启动后台备份服务及其 MySQL 依赖；使用同一 profile 启动完整日常部署时为六个常驻服务，加一次性迁移。隔离测试继续使用 `operations` profile，其备份目录是专属卷。
@@ -249,9 +252,9 @@ docker compose -p ai-order-assistant -f docker-compose.yml --profile manual-back
 显式启用后，自动备份每次最多等待数据库就绪 120 秒，探测同时检查 DNS、连接、认证和目标库。Docker 引擎重启不会重新执行 Compose 的依赖启动顺序，因此不能只依赖 `depends_on`。就绪超时或导出失败后保留失败状态，由同一容器按 30、60、120、300 秒顺序退避，之后每 300 秒重试；成功后等待 86400 秒。整个循环只运行一个备份子进程，退出时终止并等待该子进程。巡检仅在备份容器存在且未停用时要求其 `healthy`，仅有进程运行不算通过。
 
 ```powershell
-.\scripts\backup-db.ps1
+.\scripts\operations\backup-db.ps1
 # 恢复到独立临时 MySQL，不覆盖正式数据库
-.\scripts\restore-db.ps1 -BackupFile .\backups\orders-时间戳.sql -IntegrationSchema
+.\scripts\operations\restore-db.ps1 -BackupFile .\backups\orders-时间戳.sql -IntegrationSchema
 ```
 
 后台服务启用后的默认周期为每日一次，通常保留最近七份；未通过校验的旧备份保留供人工检查。成功导出将SQL、`.sha256`和`.metadata.json`作为同一备份集，额外副本同步复制并校验元数据。metadata绑定SQL摘要和UTC原始创建时间，不能用复制／下载后的文件时间判断快照年龄。
@@ -276,7 +279,7 @@ docker compose -p ai-order-assistant -f docker-compose.yml --profile manual-back
 
 ## 监控
 
-Prometheus 仅绑定 `127.0.0.1:19091`，内部鉴权密钥在运行时注入。监控覆盖网关连接池、HTTP、Agent 指标和基础告警。采集与告警定义分别见 [prometheus.yml](../deploy/prometheus.yml) 和 [alerts.yml](../deploy/alerts.yml)。
+Prometheus 仅绑定 `127.0.0.1:19091`，内部鉴权密钥在运行时注入。监控覆盖网关连接池、HTTP、Agent 指标和基础告警。采集与告警定义分别见 [prometheus.yml](../deploy/compose/config/prometheus/prometheus.yml) 和 [alerts.yml](../deploy/compose/config/prometheus/alerts.yml)。
 
 备份另写 `backups/health/backup.prom`，仅含 `ai_order_backup_last_success_timestamp_seconds` 和 `ai_order_backup_last_attempt_success`。Linux 下 SQL 和主状态保持私有，`health` 目录为 0755、指标为 0644；Windows 下由宿主目录 ACL 控制访问。备份容器只将健康文件写到 `/health`，Agent 的 `BACKUP_HEALTH_DIRECTORY` 仅挂载 `health` 元数据目录并只读访问，不挂载业务 SQL。Agent 汇出备份状态和该文件系统剩余空间；当前主备份与 health 位于同一宿主文件系统，若人为改为分盘挂载，空间指标就不再代表备份盘，需同时调整监控。
 
@@ -287,11 +290,11 @@ Prometheus 仅绑定 `127.0.0.1:19091`，内部鉴权密钥在运行时注入。
 只读巡检可直接运行或交给 Windows 任务计划：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-operations.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operations\check-operations.ps1
 # 仅显式指定时写JSON报告；可按自己的备份周期调整30小时阈值
-.\scripts\check-operations.ps1 -MaxBackupAgeHours 30 -ReportPath .\.local\operations-check.json
+.\scripts\operations\check-operations.ps1 -MaxBackupAgeHours 30 -ReportPath .\.local\operations-check.json
 # 仅在已配置公网代理、域名与可信 TLS 后启用；不携带账号或密钥
-.\scripts\check-operations.ps1 -PublicBaseUrl 'https://orders.example.com'
+.\scripts\operations\check-operations.ps1 -PublicBaseUrl 'https://orders.example.com'
 ```
 
 巡检始终要求五个核心服务存在：MySQL、Redis、gateway、agent 须 running 且 healthy，Prometheus 须 running。备份容器只有存在且未被本机标记停用时才要求 running/healthy；未启用后台备份容器不会被当作缺失核心服务。

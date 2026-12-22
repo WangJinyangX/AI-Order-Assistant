@@ -5,7 +5,7 @@ from pathlib import Path
 
 p = argparse.ArgumentParser()
 p.add_argument("--project", default="ai-order-perf")
-p.add_argument("--env-file", default=".github/compose-ci.env")
+p.add_argument("--env-file", default="deploy/compose/ci/compose.env")
 p.add_argument("--output", default="load/results/stock-invariants.json")
 a = p.parse_args()
 if a.project not in {
@@ -40,7 +40,7 @@ cmd = [
     "-p",
     a.project,
     "-f",
-    "docker-compose.yml",
+    "compose.yaml",
     "exec",
     "-T",
     "mysql",
