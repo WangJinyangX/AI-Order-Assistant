@@ -83,6 +83,8 @@ class DistributionMaterialTest(unittest.TestCase):
             ("archive.ubuntu.com", "curl", "8.18.0-1ubuntu2.8"),
             ("archive.ubuntu.com", "perl", "5.40.1-7ubuntu0.3"),
             ("security.ubuntu.com", "glibc", "2.43-2ubuntu2.4"),
+            ("archive.ubuntu.com", "rust-coreutils", "0.10.0-1ubuntu2~26.04.1"),
+            ("archive.ubuntu.com", "tar", "1.35+dfsg-4ubuntu0.4"),
         ):
             for suffix in ("debian.tar.xz", "dsc"):
                 filename = f"{package}_{version}.{suffix}"

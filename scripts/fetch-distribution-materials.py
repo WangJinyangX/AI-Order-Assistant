@@ -29,6 +29,14 @@ SOURCE_URL_RELOCATIONS = {
         "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/glibc/2.43-2ubuntu2.4/glibc_2.43-2ubuntu2.4.debian.tar.xz",
     "https://security.ubuntu.com/ubuntu/pool/main/g/glibc/glibc_2.43-2ubuntu2.4.dsc":
         "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/glibc/2.43-2ubuntu2.4/glibc_2.43-2ubuntu2.4.dsc",
+    "https://archive.ubuntu.com/ubuntu/pool/main/r/rust-coreutils/rust-coreutils_0.10.0-1ubuntu2~26.04.1.debian.tar.xz":
+        "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/rust-coreutils/0.10.0-1ubuntu2~26.04.1/rust-coreutils_0.10.0-1ubuntu2~26.04.1.debian.tar.xz",
+    "https://archive.ubuntu.com/ubuntu/pool/main/r/rust-coreutils/rust-coreutils_0.10.0-1ubuntu2~26.04.1.dsc":
+        "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/rust-coreutils/0.10.0-1ubuntu2~26.04.1/rust-coreutils_0.10.0-1ubuntu2~26.04.1.dsc",
+    "https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg-4ubuntu0.4.debian.tar.xz":
+        "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/tar/1.35+dfsg-4ubuntu0.4/tar_1.35+dfsg-4ubuntu0.4.debian.tar.xz",
+    "https://archive.ubuntu.com/ubuntu/pool/main/t/tar/tar_1.35+dfsg-4ubuntu0.4.dsc":
+        "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/tar/1.35+dfsg-4ubuntu0.4/tar_1.35+dfsg-4ubuntu0.4.dsc",
 }
 
 
