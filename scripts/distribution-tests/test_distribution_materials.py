@@ -80,6 +80,7 @@ class DistributionMaterialTest(unittest.TestCase):
 
     def test_relocated_ubuntu_packaging_uses_fixed_launchpad_sources(self):
         for host, package, version in (
+            ("archive.ubuntu.com", "curl", "8.18.0-1ubuntu2.8"),
             ("archive.ubuntu.com", "perl", "5.40.1-7ubuntu0.3"),
             ("security.ubuntu.com", "glibc", "2.43-2ubuntu2.4"),
         ):

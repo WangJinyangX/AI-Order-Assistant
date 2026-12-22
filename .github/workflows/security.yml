@@ -31,13 +31,13 @@ jobs:
         run: |
           image=$(APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml --profile manual-backup config --format json | jq -er '.services.mysql.image')
           image_id=$(docker image inspect "$image" --format '{{.Id}}')
-          python -B scripts/verify-mysql-gnutls-source.py --image-id "$image_id"
+          python -B scripts/verify-mysql-runtime-source.py --image-id "$image_id"
       - name: Preserve corresponding source verification
         if: steps.mysql_source.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mysql-source-verification-${{ github.sha }}
-          path: .local/mysql-gnutls-source/verification.json
+          path: .local/mysql-runtime-source/verification.json
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
@@ -46,7 +46,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mysql-corresponding-source-${{ github.sha }}
-          path: .local/mysql-gnutls-source/gnutls-3.8.10-10.el9_9.src.rpm
+          path: |
+            .local/mysql-runtime-source/gnutls-3.8.10-10.el9_9.src.rpm
+            .local/mysql-runtime-source/sqlite-3.34.1-13.el9_9.src.rpm
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error

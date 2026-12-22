@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "scope": "Verified local Agent runtime source archive only; Gateway actual candidate and complete v0.4.0 release are not yet approved or published.",
+  "version": "0.4.0",
+  "sourceRevision": "079df3eb1c10fb1dafd365b033606c674626fd56",
+  "lock": {
+    "path": "licenses/runtime-source-20261222.json",
+    "sha256": "de92e450c0c71ebda0a40da3992e24f8c62344ed17944efc9ccf6dba8a479f55"
+  },
+  "asset": {
+    "name": "AI-Order-Assistant-0.4.0-alpine-runtime-sources.tar.gz",
+    "bytes": 20994788,
+    "sha256": "d4dfb1e0294d23ac64efc1f523520f956c97510110e0c67d5d3e6fdbb0705b75"
+  },
+  "manifest": {
+    "name": "AI-Order-Assistant-0.4.0-alpine-runtime-sources.tar.gz.manifest.json",
+    "bytes": 22088,
+    "sha256": "ae9a3cc6c489608606834a26eac37390dc135a08d2e2e6637762264af133df2b",
+    "lineEndings": "CRLF"
+  }
+}

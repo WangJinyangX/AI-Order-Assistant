@@ -17,6 +17,10 @@ import zipfile
 # Ubuntu removed these superseded packaging files from its pool. The fixed
 # Launchpad copies match the historical source lock; keep that lock unchanged.
 SOURCE_URL_RELOCATIONS = {
+    "https://archive.ubuntu.com/ubuntu/pool/main/c/curl/curl_8.18.0-1ubuntu2.8.debian.tar.xz":
+        "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/curl/8.18.0-1ubuntu2.8/curl_8.18.0-1ubuntu2.8.debian.tar.xz",
+    "https://archive.ubuntu.com/ubuntu/pool/main/c/curl/curl_8.18.0-1ubuntu2.8.dsc":
+        "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/curl/8.18.0-1ubuntu2.8/curl_8.18.0-1ubuntu2.8.dsc",
     "https://archive.ubuntu.com/ubuntu/pool/main/p/perl/perl_5.40.1-7ubuntu0.3.debian.tar.xz":
         "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/perl/5.40.1-7ubuntu0.3/perl_5.40.1-7ubuntu0.3.debian.tar.xz",
     "https://archive.ubuntu.com/ubuntu/pool/main/p/perl/perl_5.40.1-7ubuntu0.3.dsc":

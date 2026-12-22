@@ -11,5 +11,8 @@
 *.patch text eol=lf -whitespace
 Dockerfile text eol=lf
 deploy/docker/caddy/** text eol=lf
+deploy/docker/mysql/** text eol=lf
 licenses/*.json text eol=lf
+# Preserve the already-verified source archive's exact embedded lock bytes (CRLF).
+licenses/runtime-source-20261222.json -text whitespace=cr-at-eol
 *.png binary

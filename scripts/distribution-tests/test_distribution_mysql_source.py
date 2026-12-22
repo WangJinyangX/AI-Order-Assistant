@@ -3,73 +3,148 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
-    "mysql_source", ROOT / "scripts/verify-mysql-gnutls-source.py"
+    "mysql_source", ROOT / "scripts/verify-mysql-runtime-source.py"
 )
 SOURCE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SOURCE)
 
 
+def signed_output(manifest, source_package):
+    # Synthetic parser fixture; actual signatures are checked in CI against downloaded source RPMs.
+    return (
+        "    Header V4 RSA/SHA256 Signature, key ID 8d8b756f: OK\n"
+        f"binary={manifest['binary']['filename'].removesuffix('.rpm')}\n"
+        f"source_rpm={manifest['binary']['sourceRPM']}\n"
+        f"source={source_package}-{manifest['version']}\n"
+        "source_package=1\n"
+    )
+
+
 class MysqlSourceVerificationTest(unittest.TestCase):
     def setUp(self):
-        self.manifest = json.loads(SOURCE.LOCK.read_text(encoding="utf-8"))
-        self.source = SOURCE.validate_manifest(self.manifest)
+        self.reviewed = [
+            (binary, source, json.loads(lock.read_text(encoding="utf-8")))
+            for binary, source, lock in SOURCE.PACKAGES
+        ]
 
-    def test_manifest_matches_the_pinned_runtime_and_source_identity(self):
-        binary = self.manifest["binary"]
+    def test_manifests_match_each_pinned_runtime_and_source_identity(self):
+        self.assertEqual({(b, s) for b, s, _ in self.reviewed}, {("gnutls", "gnutls"), ("sqlite-libs", "sqlite")})
         dockerfile = (ROOT / "deploy/docker/mysql/Dockerfile").read_text(encoding="utf-8")
-        self.assertIn(
-            f"ADD --checksum=sha256:{binary['sha256']} {binary['sourceURL']} ",
-            dockerfile,
-        )
-        self.assertEqual(binary["sourceRPM"], self.source["localPath"])
+        for binary_package, source_package, manifest in self.reviewed:
+            with self.subTest(package=binary_package):
+                source = SOURCE.validate_manifest(manifest, binary_package, source_package)
+                binary = manifest["binary"]
+                self.assertIn(f"ADD --checksum=sha256:{binary['sha256']} {binary['sourceURL']} ", dockerfile)
+                self.assertEqual(binary["sourceRPM"], source["localPath"])
+                self.assertIn(f"rpm -q --queryformat '%{{VERSION}}-%{{RELEASE}}.%{{ARCH}}' {binary_package}", dockerfile)
         self.assertIn("rpm --checksig --verbose /runtime-rpms/*.rpm", dockerfile)
         self.assertIn("rpm -Uvh --test /runtime-rpms/*.rpm", dockerfile)
 
+    def test_repository_distribution_lock_binds_runtime_source_inputs(self):
+        spec = importlib.util.spec_from_file_location(
+            "container_distribution", ROOT / "scripts/verify-container-distribution.py"
+        )
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        lock = json.loads((ROOT / "licenses/container-distribution.lock.json").read_text(encoding="utf-8"))
+        reviewed_paths = {item["path"] for item in verifier.verify_build_inputs(lock, ROOT)}
+        self.assertIn("deploy/docker/mysql/Dockerfile", reviewed_paths)
+        self.assertIn("scripts/verify-mysql-runtime-source.py", reviewed_paths)
+        for _, _, source_lock in SOURCE.PACKAGES:
+            self.assertIn(source_lock.relative_to(ROOT).as_posix(), reviewed_paths)
+
     def test_manifest_cannot_change_to_an_unrelated_download_or_mismatched_source(self):
-        other = copy.deepcopy(self.manifest)
-        other["materials"][0]["sourceURL"] = "https://example.invalid/not-corresponding.rpm"
-        with self.assertRaises(ValueError):
-            SOURCE.validate_manifest(other)
-        other = copy.deepcopy(self.manifest)
-        other["binary"]["sourceRPM"] = "different.src.rpm"
-        with self.assertRaises(ValueError):
-            SOURCE.validate_manifest(other)
+        for binary_package, source_package, manifest in self.reviewed:
+            with self.subTest(package=binary_package):
+                other = copy.deepcopy(manifest)
+                other["materials"][0]["sourceURL"] = "https://example.invalid/not-corresponding.rpm"
+                with self.assertRaises(ValueError):
+                    SOURCE.validate_manifest(other, binary_package, source_package)
+                other = copy.deepcopy(manifest)
+                other["binary"]["sourceRPM"] = "different.src.rpm"
+                with self.assertRaises(ValueError):
+                    SOURCE.validate_manifest(other, binary_package, source_package)
 
     def test_full_file_digest_and_receipt_size_must_match(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / self.source["localPath"]
-            body = b"synthetic source download fixture"
-            path.write_bytes(body)
-            digest = hashlib.sha256(body).hexdigest()
-            source = dict(self.source, sha256=digest)
-            record = {"path": path.name, "sha256": digest, "bytes": len(body)}
-            self.assertEqual(len(body), SOURCE.verify_download(path, source, record)["bytes"])
-            with self.assertRaisesRegex(ValueError, "receipt mismatch"):
-                SOURCE.verify_download(path, source, dict(record, bytes=1))
-            path.write_bytes(b"incomplete")
-            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
-                SOURCE.verify_download(path, source, record)
+        for binary_package, source_package, manifest in self.reviewed:
+            source = SOURCE.validate_manifest(manifest, binary_package, source_package)
+            with self.subTest(package=binary_package), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / source["localPath"]
+                body = b"synthetic source download fixture"
+                path.write_bytes(body)
+                digest = hashlib.sha256(body).hexdigest()
+                source = dict(source, sha256=digest, bytes=len(body))
+                record = {"path": path.name, "sha256": digest, "bytes": len(body)}
+                self.assertEqual(len(body), SOURCE.verify_download(path, source, record)["bytes"])
+                with self.assertRaisesRegex(ValueError, "receipt mismatch"):
+                    SOURCE.verify_download(path, source, dict(record, bytes=1))
+                with self.assertRaisesRegex(ValueError, "receipt mismatch"):
+                    SOURCE.verify_download(path, dict(source, bytes=1), record)
+                path.write_bytes(b"incomplete")
+                with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                    SOURCE.verify_download(path, source, record)
 
     def test_rpm_output_requires_signed_matching_source_and_installed_binary(self):
-        # Textual fixture for the parser only; real RPM signature verification is mandatory in CI.
-        output = (
-            "    Header V4 RSA/SHA256 Signature, key ID 8d8b756f: OK\n"
-            "binary=gnutls-3.8.10-10.el9_9.x86_64\n"
-            "source_rpm=gnutls-3.8.10-10.el9_9.src.rpm\n"
-            "source=gnutls-3.8.10-10.el9_9\n"
-            "source_package=1\n"
-        )
-        self.assertEqual("1", SOURCE.verify_rpm_output(output, self.manifest)["identities"]["source_package"])
-        for changed in (
-            output.replace("Signature, key ID 8d8b756f: OK", "digest: OK"),
-            output.replace("source_package=1", "source_package=(none)"),
-            output.replace("source_rpm=gnutls-3.8.10-10.el9_9.src.rpm", "source_rpm=other.src.rpm"),
-            output.replace("binary=gnutls-3.8.10-10.el9_9.x86_64", "binary=gnutls-3.8.10-9.el9_8.x86_64"),
-        ):
-            with self.subTest(output=changed), self.assertRaises(ValueError):
-                SOURCE.verify_rpm_output(changed, self.manifest)
+        for binary_package, source_package, manifest in self.reviewed:
+            output = signed_output(manifest, source_package)
+            with self.subTest(package=binary_package):
+                self.assertEqual("1", SOURCE.verify_rpm_output(output, manifest, source_package)["identities"]["source_package"])
+                for changed in (
+                    output.replace("Signature, key ID 8d8b756f: OK", "digest: OK"),
+                    output.replace("source_package=1", "source_package=(none)"),
+                    output.replace(f"source_rpm={manifest['binary']['sourceRPM']}", "source_rpm=other.src.rpm"),
+                    output.replace(f"binary={manifest['binary']['filename'].removesuffix('.rpm')}", "binary=other.x86_64"),
+                ):
+                    with self.subTest(output=changed), self.assertRaises(ValueError):
+                        SOURCE.verify_rpm_output(changed, manifest, source_package)
+
+    def test_both_packages_are_required_before_writing_success_receipt(self):
+        for valid in (True, False):
+            with self.subTest(both_verified=valid), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                output = root / "output"
+                packages = []
+                fixtures = {}
+                replies = []
+                for binary, source, manifest in self.reviewed:
+                    manifest = copy.deepcopy(manifest)
+                    body = ("fixture " + binary).encode()
+                    manifest["materials"][0].update(sha256=hashlib.sha256(body).hexdigest(), bytes=len(body))
+                    lock = root / (binary + ".json")
+                    lock.write_text(json.dumps(manifest), encoding="utf-8")
+                    packages.append((binary, source, lock))
+                    fixtures[manifest["materials"][0]["localPath"]] = body
+                    reply = signed_output(manifest, source)
+                    if not valid and binary == "sqlite-libs":
+                        reply = reply.replace("source_package=1", "source_package=(none)")
+                    replies.append(subprocess.CompletedProcess([], 0, reply, ""))
+
+                def fake_downloads(lock, target):
+                    receipts = []
+                    for item in lock["materials"]:
+                        body = fixtures[item["localPath"]]
+                        (target / item["localPath"]).write_bytes(body)
+                        receipts.append({"path": item["localPath"], "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()})
+                    return receipts
+
+                with patch.object(SOURCE, "PACKAGES", tuple(packages)), patch.object(SOURCE, "OUTPUT", output), \
+                        patch.object(SOURCE.MATERIALS, "fetch_all", side_effect=fake_downloads), \
+                        patch.object(SOURCE.subprocess, "run", side_effect=replies) as run:
+                    if valid:
+                        SOURCE.run("sha256:" + "a" * 64)
+                        receipt = json.loads((output / "verification.json").read_bytes())
+                        self.assertTrue(receipt["sourceVerified"])
+                        self.assertEqual([x["package"] for x in receipt["packages"]], ["gnutls", "sqlite-libs"])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Unexpected source_package"):
+                            SOURCE.run("sha256:" + "a" * 64)
+                        self.assertFalse((output / "verification.json").exists())
+                    self.assertEqual(run.call_count, 2)
