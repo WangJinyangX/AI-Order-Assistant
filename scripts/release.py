@@ -188,7 +188,7 @@ def main():
         release_directory.mkdir(parents=True, exist_ok=False)
         override_path = release_directory / "compose.yml"
         override_path.write_text(override(images), encoding="utf-8", newline="\n")
-        command = ["docker", "compose", "--env-file", str(args.env_file.resolve()), "-p", args.project, "-f", str(ROOT / "docker-compose.yml")]
+        command = ["docker", "compose", "--env-file", str(args.env_file.resolve()), "-p", args.project, "-f", str(ROOT / "compose.yaml")]
         for enabled, filename in ((args.cloud, "cloud.yml"), (args.public, "public.yml"), (args.operations, "operations.yml")):
             if enabled:
                 command.extend(["-f", str(ROOT / "deploy/compose" / filename)])

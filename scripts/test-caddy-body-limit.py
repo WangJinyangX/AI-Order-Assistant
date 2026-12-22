@@ -149,7 +149,7 @@ class CaddyBodyLimitTest(unittest.TestCase):
             for image in (CADDY_IMAGE, UPSTREAM_IMAGE):
                 if docker("image", "inspect", image, check=False).returncode:
                     docker("pull", image)
-            config_mount = f"{ROOT / 'deploy/Caddyfile'}:/etc/caddy/Caddyfile:ro"
+            config_mount = f"{ROOT / 'deploy/compose/config/caddy/Caddyfile'}:/etc/caddy/Caddyfile:ro"
             docker(
                 "run",
                 "--rm",

@@ -6,9 +6,9 @@ Prometheus 使用 `github.com/klauspost/compress v1.20.3`，Caddy 和 Alertmanag
 
 | 组件 | 版本与构建入口 | 上游来源 |
 |---|---|---|
-| Caddy | 2.11.9，[Dockerfile](caddy/Dockerfile) | [标准模块](caddy/main.go)及 [Go依赖锁](caddy/go.mod)，使用上游go-jose/v4 4.1.9及关联证书库修复，不再携带旧v3回移补丁 |
-| Prometheus / promtool | 3.16.0，[Dockerfile](prometheus/Dockerfile) | [固定提交 e2e28ade](https://github.com/prometheus/prometheus/tree/e2e28adeee2c5883d000fc82aca6008cfbf7e96d)、同版官方 Web UI 及[源码和通知锁](../licenses/prometheus-3.16.0-source.json) |
-| Alertmanager / amtool | 0.34.2，[Dockerfile](alertmanager/Dockerfile) | [固定提交 e8349048](https://github.com/prometheus/alertmanager/tree/e8349048265ccc0871c3d0d668b05eacc68baf50)及同版官方 Web UI |
+| Caddy | 2.11.9，[Dockerfile](../deploy/docker/caddy/Dockerfile) | [标准模块](../deploy/docker/caddy/main.go)及 [Go依赖锁](../deploy/docker/caddy/go.mod)，使用上游go-jose/v4 4.1.9及关联证书库修复，不再携带旧v3回移补丁 |
+| Prometheus / promtool | 3.16.0，[Dockerfile](../deploy/docker/prometheus/Dockerfile) | [固定提交 e2e28ade](https://github.com/prometheus/prometheus/tree/e2e28adeee2c5883d000fc82aca6008cfbf7e96d)、同版官方 Web UI 及[源码和通知锁](../licenses/prometheus-3.16.0-source.json) |
+| Alertmanager / amtool | 0.34.2，[Dockerfile](../deploy/docker/alertmanager/Dockerfile) | [固定提交 e8349048](https://github.com/prometheus/alertmanager/tree/e8349048265ccc0871c3d0d668b05eacc68baf50)及同版官方 Web UI |
 
 Prometheus和Alertmanager固定源码提交、归档SHA-256、同版官方Web UI、Go工具链和运行基础摘要。通过Go模块工具更新 `x/net`、`x/crypto` 及必要传递依赖，校验模块并运行上游HTML解析和bcrypt测试。Prometheus先运行 `scripts/compress_assets.sh` 再启用 `builtinassets`；两个服务均嵌入真实页面资源。最终替换服务和配套命令两个二进制，继承官方用户、入口、配置、存储路径及原始许可证。
 
@@ -19,7 +19,7 @@ $env:APP_REVISION = git rev-parse HEAD
 $env:APP_DOMAIN = 'example.invalid' # 仅用于构建时解析公网覆盖
 $env:OPERATIONS_UID = '1000'
 $env:OPERATIONS_GID = '1000'
-docker compose --env-file .env -p ai-order-assistant -f docker-compose.yml -f deploy/compose/public.yml -f deploy/compose/operations.yml build proxy prometheus alertmanager
+docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build proxy prometheus alertmanager
 ```
 
 默认产物为 `ai-order-assistant-proxy:latest`、`ai-order-assistant-prometheus:3.16.0-security1`、`ai-order-assistant-alertmanager:0.34.2-security1`。更换项目名时镜像前缀随之变化。通过 `org.opencontainers.image.revision` 和 `com.ai-order.security.compress` 识别修补构建，实际依赖版本以二进制模块信息和运行镜像扫描为准。
@@ -33,7 +33,7 @@ python scripts/scan_deployment_images.py --env-file .env --output-directory secu
 
 告警测试需要已构建的默认 Agent 镜像作为独立收件器，并验证 Prometheus/Alertmanager 页面、JavaScript 资源、PromQL、两份告警规则及 SMTP/Webhook 的 firing/resolved 收件。其他项目名通过 `--receiver-image`、`--prometheus-image`、`--alertmanager-image` 指定；测试使用独立内部网络，不读取业务卷或调用模型。完整部署扫描还要求相应网关、Agent 和 MySQL 镜像已构建。
 
-CI构建并验证这些镜像；安全工作流同时加载根、公网和operations配置，覆盖实际服务镜像及Java SBOM。门槛包含UNKNOWN、LOW、MEDIUM、HIGH、CRITICAL，任一未解决发现或扫描错误均失败，不使用ignore-unfixed隐藏问题。扫描器不会为缺失的本地维护镜像退回官方旧版。默认MySQL与Redis也使用[项目修补镜像](../docs/operations.md#公网与认证)，不是另外公开发布的GHCR包。
+CI构建并验证这些镜像；安全工作流同时加载根、公网和operations配置，覆盖实际服务镜像及Java SBOM。门槛包含UNKNOWN、LOW、MEDIUM、HIGH、CRITICAL，任一未解决发现或扫描错误均失败，不使用ignore-unfixed隐藏问题。扫描器不会为缺失的本地维护镜像退回官方旧版。默认MySQL与Redis也使用[项目修补镜像](operations.md#公网与认证)，不是另外公开发布的GHCR包。
 
 `infrastructure-images-<完整提交SHA>` 是可下载的二进制分发，保留期为 1 天。安全工作流先扫描实际镜像，再用 [verify-container-distribution.py](../scripts/verify-container-distribution.py)核验实际归档与[分发锁](../licenses/container-distribution.lock.json)；两项都通过才上传 `infrastructure-images.tar.gz`、`NOTICES.txt`、`source-materials.json` 和 `verification.json`。缺失或未覆盖的层、Go 模块、OS 库存、原始通知及对应源码会阻止导出；扫描全绿不代替这项门禁。
 

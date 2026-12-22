@@ -40,11 +40,11 @@ def config(overrides=(), *, profiles=(), model=False, missing_model=None):
         "docker",
         "compose",
         "--env-file",
-        str(ROOT / ".github/compose-ci.env"),
+        str(ROOT / "deploy/compose/ci/compose.env"),
         "-p",
         "ai-order-config",
         "-f",
-        str(ROOT / "docker-compose.yml"),
+        str(ROOT / "compose.yaml"),
     ]
     for override in overrides:
         command += ["-f", str(ROOT / "deploy/compose" / override)]
@@ -112,7 +112,7 @@ def main():
     for name in ("gateway", "agent"):
         assert default[name]["logging"]["options"] == {"max-size": "10m", "max-file": "3"}
     assert default["gateway"]["environment"]["SPRING_FLYWAY_ENABLED"] == "false"
-    assert Path(default["prometheus"]["build"]["context"]).resolve() == ROOT / "deploy/prometheus"
+    assert Path(default["prometheus"]["build"]["context"]).resolve() == ROOT / "deploy/docker/prometheus"
     assert "DB_MIGRATION_PASSWORD" not in default["gateway"]["environment"]
     assert set(default["prometheus"]["networks"]) == {"monitoring"}
     assert set(default["mysql"]["networks"]) == {"database"}
@@ -131,7 +131,7 @@ def main():
     assert set(manual_backup) == BASE | OPERATIONS
     assert manual_backup["backup"]["profiles"] == ["manual-backup"]
     root_bind(manual_backup["backup"], "/backups", "backups")
-    root_bind(manual_backup["backup"], "/backup.sh", "deploy/backup.sh")
+    root_bind(manual_backup["backup"], "/backup.sh", "deploy/compose/config/backup/backup.sh")
     assert manual_backup["backup"]["logging"]["options"] == {"max-size": "10m", "max-file": "3"}
     print("PASS manual-backup: 7 services, explicitly enabled backup retains root paths")
 
@@ -180,7 +180,7 @@ def main():
     ports(public["gateway"], set())
     assert public["gateway"]["environment"]["COOKIE_SECURE"] == "true"
     assert public["gateway"]["environment"]["DEMO_SEED_ENABLED"] == "false"
-    root_bind(public["proxy"], "/etc/caddy/Caddyfile", "deploy/Caddyfile")
+    root_bind(public["proxy"], "/etc/caddy/Caddyfile", "deploy/compose/config/caddy/Caddyfile")
     print("PASS public: 7 services, backup opt-in, HTTPS cookie, no direct gateway port")
 
     files = ("isolated.yml", "model-eval.yml")

@@ -1,7 +1,7 @@
 param(
     [string]$ProjectName = 'ai-order-assistant',
     [string]$OutputDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) '.local/security'),
-    [string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.github/compose-ci.env'),
+    [string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy/compose/ci/compose.env'),
     [switch]$SkipPublic
 )
 $ErrorActionPreference = 'Stop'

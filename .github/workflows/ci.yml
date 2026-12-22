@@ -51,7 +51,7 @@ jobs:
           python -B -m unittest discover -s scripts -p test_live_integrations.py -v
           python -B -m unittest discover -s scripts -p test_recovery_artifacts.py -v
       - name: Build patched infrastructure runtimes
-        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file .github/compose-ci.env -p ai-order-assistant -f docker-compose.yml -f deploy/compose/public.yml -f deploy/compose/operations.yml build mysql redis proxy prometheus alertmanager
+        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build mysql redis proxy prometheus alertmanager
       - name: Verify backup shell supervision
         shell: bash
         run: |
@@ -68,8 +68,8 @@ jobs:
         run: CADDY_TEST_IMAGE=ai-order-assistant-proxy:latest python scripts/test-caddy-body-limit.py 2>&1 | tee load/results/caddy-body-limit.log
       - name: Validate operational alert rules
         run: |
-          image=$(docker compose --env-file .github/compose-ci.env -p ai-order-assistant -f docker-compose.yml config --format json | jq -er '.services.prometheus.image')
-          docker run --rm --network none --entrypoint /bin/promtool -v "$PWD/deploy/alerts.yml:/alerts.yml:ro" "$image" check rules /alerts.yml
+          image=$(docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml config --format json | jq -er '.services.prometheus.image')
+          docker run --rm --network none --entrypoint /bin/promtool -v "$PWD/deploy/compose/config/prometheus/alerts.yml:/alerts.yml:ro" "$image" check rules /alerts.yml
       - name: Require Docker for integration tests
         run: docker info
       - id: maven
@@ -132,7 +132,7 @@ jobs:
       - name: Verify budget accounting against disposable Redis
         working-directory: agent-service
         run: |
-          image=$(docker compose --env-file ../.github/compose-ci.env -p ai-order-assistant -f ../docker-compose.yml config --format json | jq -er '.services.redis.image')
+          image=$(docker compose --env-file ../deploy/compose/ci/compose.env -p ai-order-assistant -f ../compose.yaml config --format json | jq -er '.services.redis.image')
           docker run -d --name ai-order-budget-ci --memory 64m --cpus 0.25 -p 127.0.0.1:16379:6379 "$image"
           trap 'docker rm -f ai-order-budget-ci >/dev/null' EXIT
           for i in {1..30}; do
@@ -143,7 +143,7 @@ jobs:
           AGENT_TEST_REDIS_URL=redis://127.0.0.1:16379/0 python -m unittest discover -s tests -p test_evaluation_budget.py -k EvaluationRedisTest -v
       - name: Build clean disposable deployment and verify HTTP contracts
         run: |
-          docker compose --env-file .github/compose-ci.env -p ai-order-clean -f docker-compose.yml -f deploy/compose/isolated.yml -f .github/compose-maven-mirror.yml up --build -d --wait --wait-timeout 180
+          docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/ci/maven-mirror.yml up --build -d --wait --wait-timeout 180
           python scripts/check-agent-security.py --project ai-order-clean
           python scripts/check-security-boundaries.py --project ai-order-clean
           python scripts/test-functional-concurrency.py --base-url http://127.0.0.1:19090 --report load/results/functional-concurrency.json
@@ -175,9 +175,9 @@ jobs:
           CAMPUS_EVAL_FIXTURE_IMAGE: ai-order-clean-agent
         run: |
           mkdir -p .local
-          cp .github/compose-ci.env .local/campus-fixture.env
+          cp deploy/compose/ci/compose.env .local/campus-fixture.env
           printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" >> .local/campus-fixture.env
-          images=$(docker compose --env-file .github/compose-ci.env -p ai-order-clean -f docker-compose.yml -f deploy/compose/isolated.yml config --format json | jq -ce '.services | {mysql: .mysql.image, redis: .redis.image}')
+          images=$(docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml config --format json | jq -ce '.services | {mysql: .mysql.image, redis: .redis.image}')
           mysql_image=$(jq -er '.mysql' <<< "$images")
           redis_image=$(jq -er '.redis' <<< "$images")
           cat > .local/campus-fixture-images.yml <<YAML
@@ -195,7 +195,7 @@ jobs:
               image: ai-order-clean-agent
           YAML
           docker compose --env-file .local/campus-fixture.env -p ai-order-eval-ci \
-            -f docker-compose.yml -f deploy/compose/isolated.yml -f .local/campus-fixture-images.yml \
+            -f compose.yaml -f deploy/compose/isolated.yml -f .local/campus-fixture-images.yml \
             up --no-build --pull never -d --wait --wait-timeout 180 gateway
           python scripts/run-campus-eval.py --fixture-provider --project ai-order-eval-ci \
             --base-url http://127.0.0.1:19092 --override .local/campus-fixture-images.yml \
@@ -203,7 +203,7 @@ jobs:
             --run-id "ci-fixture-$GITHUB_RUN_ID" --runs 1 --output load/results/campus-eval
       - name: Show deployment failure details
         if: failure()
-        run: docker compose --env-file .github/compose-ci.env -p ai-order-clean -f docker-compose.yml -f deploy/compose/isolated.yml logs --tail 100 gateway agent
+        run: docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml logs --tail 100 gateway agent
       - name: Preserve verification reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -237,9 +237,9 @@ jobs:
       - name: Remove disposable CI volumes
         if: always()
         run: |
-          docker compose --env-file .github/compose-ci.env -p ai-order-clean -f docker-compose.yml -f deploy/compose/isolated.yml down -v
+          docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml down -v
           if [ -f .local/campus-fixture-images.yml ]; then
             docker compose --env-file .local/campus-fixture.env -p ai-order-eval-ci \
-              -f docker-compose.yml -f deploy/compose/isolated.yml -f .local/campus-fixture-images.yml \
+              -f compose.yaml -f deploy/compose/isolated.yml -f .local/campus-fixture-images.yml \
               down -v --remove-orphans
           fi

@@ -18,7 +18,7 @@ if (
 const { chromium } = require(options["playwright-module"] || "playwright");
 const env = Object.fromEntries(
   fs
-    .readFileSync(options["env-file"] || ".github/compose-ci.env", "utf8")
+    .readFileSync(options["env-file"] || "deploy/compose/ci/compose.env", "utf8")
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .filter((l) => l && !l.startsWith("#") && l.includes("="))

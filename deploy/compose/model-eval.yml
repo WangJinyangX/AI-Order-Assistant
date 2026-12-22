@@ -1,5 +1,5 @@
 # Explicit opt-in for paid provider acceptance on a disposable deployment.
-# Use after root docker-compose.yml and deploy/compose/isolated.yml.
+# Use after root compose.yaml and deploy/compose/isolated.yml.
 # Never put provider credentials in this file.
 services:
   agent:

@@ -24,7 +24,7 @@ def main():
     )
     cases = (("cloud.yml",), ("operations.yml",), ("cloud.yml", "public.yml", "operations.yml"))
     for overrides in cases:
-        command = ["docker", "compose", "--env-file", str(ROOT / ".github/compose-ci.env"), "-p", "ai-order-configuration", "-f", str(ROOT / "docker-compose.yml")]
+        command = ["docker", "compose", "--env-file", str(ROOT / "deploy/compose/ci/compose.env"), "-p", "ai-order-configuration", "-f", str(ROOT / "compose.yaml")]
         for override in overrides:
             command += ["-f", str(ROOT / "deploy/compose" / override)]
         result = subprocess.run(command + ["config", "--format", "json"], env=environment, capture_output=True, text=True, encoding="utf-8", timeout=30)
@@ -43,7 +43,7 @@ def main():
         if "operations.yml" in overrides:
             alertmanager = services["alertmanager"]
             assert not alertmanager.get("ports"), "Operations interfaces must not expose a host port"
-            assert Path(alertmanager["build"]["context"]).resolve() == ROOT / "deploy/alertmanager"
+            assert Path(alertmanager["build"]["context"]).resolve() == ROOT / "deploy/docker/alertmanager"
             assert alertmanager["read_only"] and alertmanager["cap_drop"] == ["ALL"]
             assert set(alertmanager["networks"]) == {"monitoring", "egress"}
             mounts = {item["target"]: item for item in services["prometheus"]["volumes"]}

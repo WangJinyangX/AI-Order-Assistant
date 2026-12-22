@@ -8,4 +8,4 @@ services:
 
 secrets:
   maven_settings:
-    file: ./.github/maven-central-mirror.xml
+    file: ./deploy/compose/ci/maven-central-mirror.xml

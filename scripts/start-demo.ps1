@@ -39,7 +39,7 @@ else {
 & (Join-Path $PSScriptRoot 'initialize-env.ps1') -EnvPath $envPath
 $config = @{}
 foreach ($line in [IO.File]::ReadAllLines($envPath)) { if ($line -match '^([A-Z_]+)=(.*)$') { $config[$matches[1]] = $matches[2] } }
-$compose = @('compose', '--env-file', $envPath, '-p', 'ai-order-demo', '-f', (Join-Path $root 'docker-compose.yml'), '-f', (Join-Path $root 'deploy/compose/isolated.yml'), '-f', (Join-Path $root 'deploy/compose/demo.yml'))
+$compose = @('compose', '--env-file', $envPath, '-p', 'ai-order-demo', '-f', (Join-Path $root 'compose.yaml'), '-f', (Join-Path $root 'deploy/compose/isolated.yml'), '-f', (Join-Path $root 'deploy/compose/demo.yml'))
 & docker @compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Invalid demo Compose configuration.' }
 $up = @('up', '-d', '--wait', '--wait-timeout', '240')

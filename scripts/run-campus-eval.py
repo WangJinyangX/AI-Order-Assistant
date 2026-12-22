@@ -35,7 +35,7 @@ def main():
     # Include the explicit paid override last so other deployment overrides cannot
     # silently redirect the run to a fixture model or disable its ledger.
     compose = ["docker", "compose", "--env-file", args.env_file, "-p", args.project]
-    for path in ["docker-compose.yml", "deploy/compose/isolated.yml", *args.override,
+    for path in ["compose.yaml", "deploy/compose/isolated.yml", *args.override,
                  "deploy/compose/model-eval.yml"]:
         compose.extend(["-f", path])
     if args.fixture_provider:

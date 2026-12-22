@@ -94,7 +94,7 @@ exec /usr/bin/sleep "$@"
 
     def run_script(self, **overrides):
         return subprocess.run(
-            [SHELL, (ROOT / "deploy/backup.sh").as_posix()],
+            [SHELL, (ROOT / "deploy/compose/config/backup/backup.sh").as_posix()],
             env=dict(self.env, **overrides),
             capture_output=True,
             text=True,
@@ -129,7 +129,7 @@ exec /usr/bin/sleep "$@"
             "forbidden-backup", '#!/bin/sh\nprintf called > "$FAKE_LOOP_COUNT_FILE"\n'
         )
         result = subprocess.run(
-            [SHELL, (ROOT / "deploy/backup-loop.sh").as_posix(), worker.as_posix()],
+            [SHELL, (ROOT / "deploy/compose/config/backup/backup-loop.sh").as_posix(), worker.as_posix()],
             env=dict(
                 self.env,
                 FAKE_LOOP_COUNT_FILE=counter.as_posix(),
@@ -432,8 +432,8 @@ while :; do printf x >> "$FAKE_WORKER_TRACE"; /usr/bin/sleep 0.05; done
         process = subprocess.Popen(
             [
                 SHELL,
-                (ROOT / "deploy/backup-loop.sh").as_posix(),
-                (ROOT / "deploy/backup.sh").as_posix(),
+                (ROOT / "deploy/compose/config/backup/backup-loop.sh").as_posix(),
+                (ROOT / "deploy/compose/config/backup/backup.sh").as_posix(),
             ],
             env=dict(
                 self.env,
@@ -476,7 +476,7 @@ printf '%s' "$count" > "$FAKE_LOOP_COUNT_FILE"
 """,
         )
         result = subprocess.run(
-            [SHELL, (ROOT / "deploy/backup-loop.sh").as_posix(), fake_backup.as_posix()],
+            [SHELL, (ROOT / "deploy/compose/config/backup/backup-loop.sh").as_posix(), fake_backup.as_posix()],
             env=dict(
                 self.env,
                 FAKE_LOOP_COUNT_FILE=counter.as_posix(),

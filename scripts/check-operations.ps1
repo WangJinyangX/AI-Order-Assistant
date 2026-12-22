@@ -31,7 +31,7 @@ function Assert-OrdinaryPath([string]$Path) {
 try {
     if ($MaxBackupAgeHours -le 0 -or [double]::IsNaN($MaxBackupAgeHours) -or [double]::IsInfinity($MaxBackupAgeHours)) { throw 'Invalid maximum backup age' }
     # ps exposes only selected state below; never emit Compose config or environment.
-    $raw = & docker compose --env-file $EnvPath -p $ProjectName -f (Join-Path $root 'docker-compose.yml') ps --all --format json 2>$null
+    $raw = & docker compose --env-file $EnvPath -p $ProjectName -f (Join-Path $root 'compose.yaml') ps --all --format json 2>$null
     if ($LASTEXITCODE -ne 0) { throw 'Container state unavailable' }
     $containers = @()
     $joined = ($raw -join "`n").Trim()

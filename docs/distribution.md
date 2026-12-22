@@ -1,6 +1,6 @@
 # 应用分发
 
-应用通过 Gateway、Agent 两张 Docker/OCI 镜像交付。Maven 用于 Java 源码构建和测试。从 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定已发布标签，以该发布说明提供的同版源码、Compose、镜像摘要、校验清单和许可证材料部署。以下命令及固定摘要记录历史 v0.3.1，不能与其他版本的源码或镜像混用。 [v0.3.1 应用镜像与许可](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1)
+应用通过 Gateway、Agent 两张 Docker/OCI 镜像交付。Maven 用于 Java 源码构建和测试。从 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定已发布标签，以该发布说明提供的同版源码、Compose、镜像摘要、校验清单和许可证材料部署。以下命令及固定摘要记录历史 v0.3.1，不能与其他版本的源码或镜像混用。历史标签的根入口仍是其原始 docker-compose.yml，以下旧路径只适用于该标签；当前主线唯一默认入口为 compose.yaml，场景与共享构建分别位于 deploy/compose 和 deploy/docker，后续发布须按同版说明执行。 [v0.3.1 应用镜像与许可](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1)
 
 ## 已发布版本记录：v0.3.1
 
@@ -113,7 +113,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Release deployment failed' }
 
 存在媒体记录时还需匹配的 `--media-restore-report`。`prepare` 只准备和检查配置。`deploy` 校验备份时效与指纹，复用既有业务卷，执行迁移并启动服务。
 
-本机已有经验证的候选镜像时，也可传入完整 `sha256:<64位镜像ID>`。发布脚本会直接使用本地镜像。仓库镜像使用 `仓库@sha256:<摘要>`，部署时按摘要拉取。两条路径都要求有效备份和独立恢复报告。公网、云配置和回滚见[固定镜像发布与回滚](integrations.md#9-固定镜像发布与回滚)及[配套镜像维护](../deploy/security-runtimes.md)。
+本机已有经验证的候选镜像时，也可传入完整 `sha256:<64位镜像ID>`。发布脚本会直接使用本地镜像。仓库镜像使用 `仓库@sha256:<摘要>`，部署时按摘要拉取。两条路径都要求有效备份和独立恢复报告。公网、云配置和回滚见[固定镜像发布与回滚](integrations.md#9-固定镜像发布与回滚)及[配套镜像维护](security-runtimes.md)。
 
 部署后核对全部服务、业务入口及 MySQL、Redis、Prometheus 的实际镜像 ID。MySQL 的 `io.ai-order.gosu.go-version` 应为 `1.27.5`，Prometheus 的 `com.ai-order.security.compress` 应为 `v1.20.3`。如继续用 `start.ps1` 日常启动，验收通过后将已验证的 `$gatewayImage` 和 `$agentImage` 分别以 `docker tag` 同步到 `ai-order-assistant-gateway:latest` 和 `ai-order-assistant-agent:latest`。原环境处于停止状态时，验收结束后恢复停止。 [检查与停止](#检查与停止)
 

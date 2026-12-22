@@ -1,6 +1,6 @@
 # 项目结构与阅读顺序
 
-先按 [README](../README.md#快速开始) 启动并完成一笔自提订单，再沿着页面、接口、业务服务阅读源码。日常启动只需根目录的 `start.ps1` 或 `docker-compose.yml`。
+先按 [README](../README.md#快速开始) 启动并完成一笔自提订单，再沿着页面、接口、业务服务阅读源码。日常启动只需根目录的 `start.ps1` 或 `compose.yaml`。
 
 ## 目录职责
 
@@ -8,7 +8,9 @@
 |---|---|---|
 | `java-gateway/` | Java 应用、静态页面、迁移、Java 测试 | 业务规则与数据写入的最终执行方 |
 | `agent-service/` | FastAPI、Agent 编排、工具、FAQ、Python 测试与评测 | 理解需求、调用 Java，不直接修改业务数据库 |
-| `deploy/` | 场景覆盖配置、Caddy、Prometheus、告警规则、自动备份 | 完整部署配置在根目录，按需叠加覆盖文件 |
+| `compose.yaml` | 唯一默认 Compose 入口 | 日常启动与维护基线 |
+| `deploy/docker/` | MySQL、Redis、Caddy、Prometheus、Alertmanager 构建上下文 | 各自 Dockerfile 及独立构建输入 |
+| `deploy/compose/` | 场景覆盖、运行绑定配置、备份脚本和 CI 夹具 | 与根入口按需叠加；服务专属 Dockerfile 位于服务目录 |
 | `scripts/` | 初始化、备份恢复、巡检、安全扫描与系统验证 | 按 [脚本索引](../scripts/README.md) 选择，不必全部执行 |
 | `load/` | k6 普通业务与 AI 压测场景 | 需要性能验证时再读；不是启动依赖 |
 | `docs/` | 业务说明、运维、阅读指南、截图与历史入口 | 先读当前说明，按需追溯历史 |

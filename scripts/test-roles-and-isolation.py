@@ -16,7 +16,7 @@ from http_contract import Session
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://127.0.0.1:19092")
-    parser.add_argument("--env-file", default=".github/compose-ci.env")
+    parser.add_argument("--env-file", default="deploy/compose/ci/compose.env")
     parser.add_argument("--report", default="load/results/roles-and-isolation.json")
     args = parser.parse_args()
     values = dict(

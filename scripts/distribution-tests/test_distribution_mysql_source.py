@@ -21,7 +21,7 @@ class MysqlSourceVerificationTest(unittest.TestCase):
 
     def test_manifest_matches_the_pinned_runtime_and_source_identity(self):
         binary = self.manifest["binary"]
-        dockerfile = (ROOT / "deploy/mysql/Dockerfile").read_text(encoding="utf-8")
+        dockerfile = (ROOT / "deploy/docker/mysql/Dockerfile").read_text(encoding="utf-8")
         self.assertIn(
             f"ADD --checksum=sha256:{binary['sha256']} {binary['sourceURL']} ",
             dockerfile,

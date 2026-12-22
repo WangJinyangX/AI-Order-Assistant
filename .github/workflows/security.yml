@@ -24,12 +24,12 @@ jobs:
       - name: Verify deployment scanner coverage and failure gates
         run: python -B -m unittest discover -s scripts -p test_scan_deployment_images.py -v
       - name: Build clean runtime images
-        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file .github/compose-ci.env -p ai-order-assistant -f docker-compose.yml -f deploy/compose/public.yml -f deploy/compose/operations.yml --profile manual-backup build
+        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml --profile manual-backup build
       - name: Verify signed corresponding MySQL runtime source
         id: mysql_source
         shell: bash
         run: |
-          image=$(APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file .github/compose-ci.env -p ai-order-assistant -f docker-compose.yml -f deploy/compose/public.yml -f deploy/compose/operations.yml --profile manual-backup config --format json | jq -er '.services.mysql.image')
+          image=$(APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml --profile manual-backup config --format json | jq -er '.services.mysql.image')
           image_id=$(docker image inspect "$image" --format '{{.Id}}')
           python -B scripts/verify-mysql-gnutls-source.py --image-id "$image_id"
       - name: Preserve corresponding source verification
@@ -51,7 +51,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Scan every resolved local and public deployment image
-        run: python -X utf8 -B scripts/scan_deployment_images.py --env-file .github/compose-ci.env --output-directory security-reports
+        run: python -X utf8 -B scripts/scan_deployment_images.py --env-file deploy/compose/ci/compose.env --output-directory security-reports
       - name: Export verified infrastructure images
         shell: bash
         run: |

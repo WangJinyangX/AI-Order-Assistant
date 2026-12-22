@@ -1,4 +1,4 @@
-# Use after the root docker-compose.yml with a disposable project name.
+# Use after the root compose.yaml with a disposable project name.
 services:
   gateway:
     ports: !override ["127.0.0.1:19090:9090"]

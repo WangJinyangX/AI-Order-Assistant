@@ -74,7 +74,7 @@ try {
     }
     $stage = 'source_comparison'
     if ($SourceProject) {
-        $SourceContainer = (& docker compose --env-file $EnvPath -p $SourceProject -f (Join-Path $root 'docker-compose.yml') ps -q mysql).Trim()
+        $SourceContainer = (& docker compose --env-file $EnvPath -p $SourceProject -f (Join-Path $root 'compose.yaml') ps -q mysql).Trim()
         if ($LASTEXITCODE -ne 0 -or -not $SourceContainer) { throw 'Source database not available' }
     }
     if ($SourceContainer) {

@@ -32,7 +32,7 @@ if (fixture && !fixture.ownerUsername)
   fixture.ownerUsername = fixture.stores?.[0]?.ownerUsername;
 const env = Object.fromEntries(
   fs
-    .readFileSync(options["env-file"] || ".github/compose-ci.env", "utf8")
+    .readFileSync(options["env-file"] || "deploy/compose/ci/compose.env", "utf8")
     .split(/\r?\n/)
     .filter((line) => line && !line.startsWith("#") && line.includes("="))
     .map((line) => [

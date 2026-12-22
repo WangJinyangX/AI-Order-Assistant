@@ -737,42 +737,42 @@
     }
   ],
   "buildInputDirectories": {
-    "deploy/caddy": [
-      "deploy/caddy/.dockerignore",
-      "deploy/caddy/Dockerfile",
-      "deploy/caddy/go.mod",
-      "deploy/caddy/go.sum",
-      "deploy/caddy/main.go"
+    "deploy/docker/caddy": [
+      "deploy/docker/caddy/.dockerignore",
+      "deploy/docker/caddy/Dockerfile",
+      "deploy/docker/caddy/go.mod",
+      "deploy/docker/caddy/go.sum",
+      "deploy/docker/caddy/main.go"
     ],
-    "deploy/prometheus": [
-      "deploy/prometheus/Dockerfile"
+    "deploy/docker/prometheus": [
+      "deploy/docker/prometheus/Dockerfile"
     ],
-    "deploy/alertmanager": [
-      "deploy/alertmanager/Dockerfile"
+    "deploy/docker/alertmanager": [
+      "deploy/docker/alertmanager/Dockerfile"
     ],
-    "deploy/mysql": [
-      "deploy/mysql/.dockerignore",
-      "deploy/mysql/Dockerfile",
-      "deploy/mysql/go.mod",
-      "deploy/mysql/go.sum",
-      "deploy/mysql/init-users.sh",
-      "deploy/mysql/provision-users.sql"
+    "deploy/docker/mysql": [
+      "deploy/docker/mysql/.dockerignore",
+      "deploy/docker/mysql/Dockerfile",
+      "deploy/docker/mysql/go.mod",
+      "deploy/docker/mysql/go.sum",
+      "deploy/docker/mysql/init-users.sh",
+      "deploy/docker/mysql/provision-users.sql"
     ]
   },
   "buildInputs": {
-    "deploy/caddy/.dockerignore": "968671aff002076ef6d16a66c2dac09493ef05d454a5aae781ffd87df6b470a2",
-    "deploy/caddy/Dockerfile": "86634aea2fe162eda416d899c2ac13f8a574edb7a40485a54a0dc32be74a8208",
-    "deploy/caddy/go.mod": "0cb77408dbac10fbe0bdc34752100730046793c84d8d0797fc6cde792130e831",
-    "deploy/caddy/go.sum": "f5c626355d8b85ef5df6f1c18737fada894237dd8adcaf5dc8f2edc6bf8acb6d",
-    "deploy/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
-    "deploy/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
-    "deploy/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
-    "deploy/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
-    "deploy/mysql/Dockerfile": "4ab6731fad2f7ac3b51c0296cfa379607f597aed51c057d2362d42f7f8d30d72",
-    "deploy/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
-    "deploy/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
-    "deploy/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
-    "deploy/mysql/provision-users.sql": "5553d64eec7076ebc911c425675bb8d2edef22dff5afa5ab84f58657e23cbaaa",
+    "deploy/docker/caddy/.dockerignore": "968671aff002076ef6d16a66c2dac09493ef05d454a5aae781ffd87df6b470a2",
+    "deploy/docker/caddy/Dockerfile": "86634aea2fe162eda416d899c2ac13f8a574edb7a40485a54a0dc32be74a8208",
+    "deploy/docker/caddy/go.mod": "0cb77408dbac10fbe0bdc34752100730046793c84d8d0797fc6cde792130e831",
+    "deploy/docker/caddy/go.sum": "f5c626355d8b85ef5df6f1c18737fada894237dd8adcaf5dc8f2edc6bf8acb6d",
+    "deploy/docker/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
+    "deploy/docker/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
+    "deploy/docker/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
+    "deploy/docker/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
+    "deploy/docker/mysql/Dockerfile": "4ab6731fad2f7ac3b51c0296cfa379607f597aed51c057d2362d42f7f8d30d72",
+    "deploy/docker/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
+    "deploy/docker/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
+    "deploy/docker/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
+    "deploy/docker/mysql/provision-users.sql": "5553d64eec7076ebc911c425675bb8d2edef22dff5afa5ab84f58657e23cbaaa",
     "licenses/runtime-source-20261210.json": "9d5ccbcc43dbc349b6687930c1c7a6d3a2a640b6453730746545ea4316d0132a",
     "licenses/compress-1.20.2-source.json": "7d69d0c0ac26741e3afc361b8bbe818f65fb4cbc6bfd825396038825a1a486d7",
     "licenses/prometheus-3.16.0-source.json": "0cdc3dab85fd915530eb3ff965ca09f9c635023fd84840f74c02dc4e25218ab5",

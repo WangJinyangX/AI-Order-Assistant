@@ -7,7 +7,7 @@ from http_contract import Session
 p = argparse.ArgumentParser()
 p.add_argument("--project", default="ai-order-acceptance")
 p.add_argument("--base-url", default="http://127.0.0.1:19090")
-p.add_argument("--env-file", default=".github/compose-ci.env")
+p.add_argument("--env-file", default="deploy/compose/ci/compose.env")
 p.add_argument("--report", default=".local/agent-faults.json")
 a = p.parse_args()
 if a.project not in {"ai-order-acceptance", "ai-order-perf", "ai-order-clean", "ai-order-campus"}:

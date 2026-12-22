@@ -9,7 +9,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", default="http://127.0.0.1:19090")
     p.add_argument("--project", default="ai-order-perf")
-    p.add_argument("--env-file", default=".github/compose-ci.env")
+    p.add_argument("--env-file", default="deploy/compose/ci/compose.env")
     p.add_argument("--count", type=int, default=50)
     p.add_argument("--output", default=".local/bench-users.json")
     args = p.parse_args()
@@ -39,7 +39,7 @@ def main():
         "-p",
         args.project,
         "-f",
-        "docker-compose.yml",
+        "compose.yaml",
         "-f",
         "deploy/compose/isolated.yml",
         "exec",

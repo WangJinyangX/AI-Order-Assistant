@@ -40,7 +40,7 @@ services:
   mysql:
     image: ${COMPOSE_PROJECT_NAME:-ai-order-assistant}-mysql-runtime:8.4.13.1-security1
     build:
-      context: ./deploy/mysql
+      context: ./deploy/docker/mysql
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ai_order_assistant
@@ -61,7 +61,7 @@ services:
   redis:
     image: ${COMPOSE_PROJECT_NAME:-ai-order-assistant}-redis-runtime:8.10.5-security1
     build:
-      context: ./deploy/redis
+      context: ./deploy/docker/redis
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/redis-entrypoint.sh"]
     read_only: true
@@ -80,7 +80,7 @@ services:
       retries: 20
     volumes:
       - redis-data:/data
-      - ./deploy/redis/entrypoint.sh:/redis-entrypoint.sh:ro
+      - ./deploy/docker/redis/entrypoint.sh:/redis-entrypoint.sh:ro
     networks: [cache]
   agent:
     build:
@@ -231,7 +231,7 @@ services:
     profiles: [manual-backup]
     image: ${COMPOSE_PROJECT_NAME:-ai-order-assistant}-mysql-runtime:8.4.13.1-security1
     build:
-      context: ./deploy/mysql
+      context: ./deploy/docker/mysql
     restart: unless-stopped
     networks: [database]
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
@@ -242,8 +242,8 @@ services:
       BACKUP_COPY_TIMEOUT_SECONDS: ${BACKUP_COPY_TIMEOUT_SECONDS:-120}
     entrypoint: ["/bin/sh", "/backup-loop.sh"]
     volumes:
-      - ./deploy/backup.sh:/backup.sh:ro
-      - ./deploy/backup-loop.sh:/backup-loop.sh:ro
+      - ./deploy/compose/config/backup/backup.sh:/backup.sh:ro
+      - ./deploy/compose/config/backup/backup-loop.sh:/backup-loop.sh:ro
       - ./backups:/backups
       - ./backups/health:/health
       - type: bind
@@ -264,7 +264,7 @@ services:
   prometheus:
     image: ${COMPOSE_PROJECT_NAME:-ai-order-assistant}-prometheus:3.16.0-security1
     build:
-      context: ./deploy/prometheus
+      context: ./deploy/docker/prometheus
       args: { VCS_REF: "${APP_REVISION:-development}" }
     restart: unless-stopped
     entrypoint:
@@ -277,8 +277,8 @@ services:
       MONITORING_API_KEY: ${MONITORING_API_KEY:?required}
     networks: [monitoring]
     volumes:
-      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./deploy/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./deploy/compose/config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/compose/config/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     ports: ["127.0.0.1:19091:9090"]
     depends_on:

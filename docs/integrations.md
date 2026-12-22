@@ -6,13 +6,13 @@
 
 ## 1. 配置和启动约定
 
-先按 README 准备根目录的私有 `.env`，再把 [接入配置模板](../deploy/integrations.env.example) 中需要的条目合并进去。不要直接用模板空值启动生产服务。根 Compose 仍会解析默认本地服务使用的变量，云部署也须保留原模板中的非空本地占位配置；这些本地服务不会在云模式启动。
+先按 README 准备根目录的私有 `.env`，再把 [接入配置模板](../deploy/compose/integrations.env.example) 中需要的条目合并进去。不要直接用模板空值启动生产服务。根 Compose 仍会解析默认本地服务使用的变量，云部署也须保留原模板中的非空本地占位配置；这些本地服务不会在云模式启动。
 
 常见模式：
 
 | 模式 | Compose 文件顺序 | 作用 |
 |---|---|---|
-| 本地 | `docker-compose.yml` | 本地数据库、缓存和默认模拟支付 |
+| 本地 | `compose.yaml` | 本地数据库、缓存和默认模拟支付 |
 | 公网本地数据 | 根文件、`deploy/compose/public.yml` | Caddy HTTPS，关闭网关直接端口 |
 | 公网云数据 | 根文件、`deploy/compose/cloud.yml`、`deploy/compose/public.yml` | 外部 MySQL/Redis，保留一次性迁移 |
 | 加告警投递 | 在对应组合末尾追加 `deploy/compose/operations.yml` | Alertmanager 与 SMTP/Webhook |
@@ -124,10 +124,10 @@ MySQL 使用独立 DML 应用账号与 DDL 迁移账号，分别配置 `CLOUD_DB
 
 私有 CA 文件放到 `CLOUD_CERTS_DIRECTORY`（默认 `.local/cloud-certs`），云覆盖会将其只读挂载到 Java、Agent 和迁移容器的 `/run/cloud-certs`。Agent 使用 `REDIS_SSL_CA_CERTS=/run/cloud-certs/redis-ca.pem` 指定 Redis 的 PEM CA；云模式强制 `rediss://`。Java 的公有 CA 信任库可通过 `CLOUD_JAVA_TOOL_OPTIONS` 指向挂载的 truststore，例如 `-Djavax.net.ssl.trustStore=/run/cloud-certs/truststore.p12`；该变量同时作用于网关和一次性迁移。JVM 会打印启动选项，勿在此变量中放业务密码或私钥。
 
-Redis 为 Java 与 Agent 配置独立 ACL 身份：`CLOUD_REDIS_GATEWAY_USERNAME/PASSWORD`、`CLOUD_REDIS_AGENT_USERNAME/PASSWORD`。Java 使用 `CLOUD_REDIS_HOST/PORT`，Agent 使用无内嵌密码的 `CLOUD_REDIS_URL=rediss://主机:端口/库号`，两端均校验证书。ACL 键前缀和命令权限参照 [本地 Redis 入口](../deploy/redis/entrypoint.sh)，并覆盖新增功能实际需要的权限；不要把本地 ACL 用户名当成云平台已创建的账号。
+Redis 为 Java 与 Agent 配置独立 ACL 身份：`CLOUD_REDIS_GATEWAY_USERNAME/PASSWORD`、`CLOUD_REDIS_AGENT_USERNAME/PASSWORD`。Java 使用 `CLOUD_REDIS_HOST/PORT`，Agent 使用无内嵌密码的 `CLOUD_REDIS_URL=rediss://主机:端口/库号`，两端均校验证书。ACL 键前缀和命令权限参照 [本地 Redis 入口](../deploy/docker/redis/entrypoint.sh)，并覆盖新增功能实际需要的权限；不要把本地 ACL 用户名当成云平台已创建的账号。
 
 ```powershell
-docker compose -p ai-order-assistant -f docker-compose.yml -f deploy/compose/cloud.yml -f deploy/compose/public.yml up --build -d --wait
+docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/cloud.yml -f deploy/compose/public.yml up --build -d --wait
 ```
 
 云覆盖默认排除本地 MySQL、Redis 和本地备份容器，并解除 Agent/迁移对它们的启动依赖。网关仍等待迁移成功。不要在云组合中启用 `local-data` 或 `local-data-backup` profile。对已有数据库升级前先取得可核验恢复点；不要随意对未知结构开启 Flyway baseline。
@@ -140,14 +140,14 @@ docker compose -p ai-order-assistant -f docker-compose.yml -f deploy/compose/clo
 
 ```powershell
 python scripts/render-alertmanager.py --env-file .env
-docker compose -p ai-order-assistant -f docker-compose.yml -f deploy/compose/operations.yml up --build -d --wait
+docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/operations.yml up --build -d --wait
 ```
 
 云和公网场景在上述命令中保留各自覆盖文件，再把 operations 覆盖放在末尾。`OPERATIONS_UID/GID` 必须是生成配置和数据目录的用户 UID/GID；Linux 可用 `id -u`、`id -g` 获取，Windows 可使用模板的 1000。配置文件权限为仅所有者可读写，服务按该身份运行；配置位于 `.local/operations/`，禁止提交 Git。
 
 运维规则包括支付未知、退款积压、对账差异、通知失败、告警渠道失败和 OSS 备份过期。服务没有暴露宿主机管理端口。实际验收须触发可控测试告警，并在接收端确认 firing/resolved；规则校验成功、Alertmanager 健康或日志“发送中”都不能替代送达证据。
 
-先按[安全镜像说明](../deploy/security-runtimes.md)构建监控镜像，再运行 `python scripts/test-alert-delivery.py`。脚本使用已有 Agent 镜像中的 Python 标准库建立独立 HTTP/SMTP 收件器，锁定实际监控镜像 ID，校验两个服务的页面资源、PromQL 及 FIRING/RESOLVED 两种实际收件。脚本只创建唯一测试项目和内部网络，结束移除该项目容器及网络，原始 JSON、邮件和回执保留在 `.local/trial-20261106/alertmanager-test/`。默认测试子网为 `10.77.244.0/28`，运行前确认无占用，必要时传入 `--subnet`；它不更改 Docker 全局地址池。该测试覆盖隔离网络内的明文收件器；接入时另验证实际SMTP TLS、Webhook与收件地址。
+先按[安全镜像说明](security-runtimes.md)构建监控镜像，再运行 `python scripts/test-alert-delivery.py`。脚本使用已有 Agent 镜像中的 Python 标准库建立独立 HTTP/SMTP 收件器，锁定实际监控镜像 ID，校验两个服务的页面资源、PromQL 及 FIRING/RESOLVED 两种实际收件。脚本只创建唯一测试项目和内部网络，结束移除该项目容器及网络，原始 JSON、邮件和回执保留在 `.local/trial-20261106/alertmanager-test/`。默认测试子网为 `10.77.244.0/28`，运行前确认无占用，必要时传入 `--subnet`；它不更改 Docker 全局地址池。该测试覆盖隔离网络内的明文收件器；接入时另验证实际SMTP TLS、Webhook与收件地址。
 
 ## 8. 备份、异地副本与独立恢复
 

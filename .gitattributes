@@ -5,10 +5,11 @@
 *.mjs text eol=lf
 *.sh text eol=lf
 *.yml text eol=lf
+*.yaml text eol=lf
 *.sql text eol=lf
 # Unified diff context includes a space before the original indentation.
 *.patch text eol=lf -whitespace
 Dockerfile text eol=lf
-deploy/caddy/** text eol=lf
+deploy/docker/caddy/** text eol=lf
 licenses/*.json text eol=lf
 *.png binary

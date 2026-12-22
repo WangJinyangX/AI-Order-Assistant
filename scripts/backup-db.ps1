@@ -135,7 +135,7 @@ try {
             throw 'Extra backup directory must differ from the primary directory'
         }
     }
-    $composeArgs = @('compose', '--env-file', $EnvPath, '-p', $ProjectName, '-f', (Join-Path $root 'docker-compose.yml'))
+    $composeArgs = @('compose', '--env-file', $EnvPath, '-p', $ProjectName, '-f', (Join-Path $root 'compose.yaml'))
     $remote = '/tmp/order-backup-' + [guid]::NewGuid().ToString('N')
     $dumpCommand = 'umask 077; set -eu; ' + $gnuTimeoutSelector + 'mkdir ' + $remote + '; export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; "$timeout_command" --kill-after=5 ' + $DumpTimeoutSeconds + ' sh -c ''trap "" TERM; mysqldump -uroot --single-transaction --routines --triggers --hex-blob --no-tablespaces --set-gtid-purged=OFF ai_order_assistant > "$1/dump.sql"'' backup-dump ' + $remote + ' & p=$!; printf "%s\n" "$p" > ' + $remote + '/pid; result=0; wait "$p" || result=$?; exit "$result"'
     $null = Invoke-BackupDocker ($composeArgs + @('exec', '-T', 'mysql', 'sh', '-c', $dumpCommand)) ($DumpTimeoutSeconds + 30)

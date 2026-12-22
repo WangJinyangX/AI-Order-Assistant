@@ -73,7 +73,7 @@ def evaluation_status(project: str, env_file: str) -> dict:
             "-p",
             project,
             "-f",
-            "docker-compose.yml",
+            "compose.yaml",
             "exec",
             "-T",
             "agent",
@@ -114,7 +114,7 @@ def main(argv=None, shared_platform=None):
         help="Create a new disposable address to start with empty conversation context",
     )
     parser.add_argument("--project", default="ai-order-clean")
-    parser.add_argument("--env-file", default=".github/compose-ci.env")
+    parser.add_argument("--env-file", default="deploy/compose/ci/compose.env")
     parser.add_argument("--revision", default=os.getenv("GITHUB_SHA", ""))
     parser.add_argument("--group", choices=tuple(GROUPS), help="Run one bounded batch")
     parser.add_argument("--configuration", default="standalone")
