@@ -182,7 +182,7 @@ def main():
                 "promtool": {
                     "image": prometheus_id, "pull_policy": "never", "profiles": ["validation"],
                     "entrypoint": ["/bin/promtool"], "network_mode": "none",
-                    "volumes": [str(ROOT / "deploy") + ":/rules:ro"],
+                    "volumes": [str(ROOT / "deploy/compose/config/prometheus") + ":/rules:ro"],
                 },
                 "prometheus": {
                     "image": prometheus_id, "pull_policy": "never", "read_only": True,
