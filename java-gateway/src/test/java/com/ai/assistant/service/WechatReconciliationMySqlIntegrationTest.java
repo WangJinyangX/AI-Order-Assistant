@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.alibaba.fastjson2.JSONObject;
 import com.sun.net.httpserver.HttpServer;
 import com.wechat.pay.java.core.RSAPublicKeyConfig;
-import com.wechat.pay.java.core.http.DefaultHttpClientBuilder;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -170,12 +169,7 @@ class WechatReconciliationMySqlIntegrationTest {
                           .build());
                 })
             .build();
-    var client =
-        new DefaultHttpClientBuilder()
-            .config(config)
-            .okHttpClient(network)
-            .disableRetryOnConnectionFailure()
-            .build();
+
     var settings =
         new MockEnvironment()
             .withProperty("payment.mode", "WECHAT_PARTNER")
@@ -191,7 +185,7 @@ class WechatReconciliationMySqlIntegrationTest {
     service =
         new PaymentReconciliationService(
             db,
-            new WechatPaymentProvider(config, client),
+            new WechatPaymentProvider(config, network),
             new PaymentSettings(settings),
             new TransactionTemplate(new DataSourceTransactionManager(source)));
   }

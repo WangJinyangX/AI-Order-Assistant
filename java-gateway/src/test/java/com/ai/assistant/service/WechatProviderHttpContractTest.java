@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.alibaba.fastjson2.*;
 import com.sun.net.httpserver.HttpServer;
 import com.wechat.pay.java.core.RSAPublicKeyConfig;
-import com.wechat.pay.java.core.http.DefaultHttpClientBuilder;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.time.Instant;
@@ -81,6 +80,23 @@ class WechatProviderHttpContractTest {
             exchange.close();
           }
         });
+    var followed = new java.util.concurrent.atomic.AtomicInteger();
+    byte[] fixtureBill = "test bill".getBytes(StandardCharsets.UTF_8);
+    server.createContext("/fixture-bill", exchange -> {
+      exchange.sendResponseHeaders(200, fixtureBill.length);
+      exchange.getResponseBody().write(fixtureBill);
+      exchange.close();
+    });
+    server.createContext("/fixture-redirect", exchange -> {
+      exchange.getResponseHeaders().set("Location", "/fixture-followed");
+      exchange.sendResponseHeaders(302, -1);
+      exchange.close();
+    });
+    server.createContext("/fixture-followed", exchange -> {
+      followed.incrementAndGet();
+      exchange.sendResponseHeaders(204, -1);
+      exchange.close();
+    });
     server.start();
     try {
       var network =
@@ -100,13 +116,14 @@ class WechatProviderHttpContractTest {
                     return chain.proceed(original.newBuilder().url(url).build());
                   })
               .build();
-      var client =
-          new DefaultHttpClientBuilder()
-              .config(config)
-              .okHttpClient(network)
-              .disableRetryOnConnectionFailure()
-              .build();
-      var provider = new WechatPaymentProvider(config, client);
+
+      var provider = new WechatPaymentProvider(config, network);
+      assertArrayEquals(fixtureBill,
+          provider.download("https://api.mch.weixin.qq.com/fixture-bill"));
+      assertThrows(com.wechat.pay.java.core.exception.ServiceException.class,
+          () -> provider.download("https://api.mch.weixin.qq.com/fixture-redirect"));
+      assertEquals(0, followed.get(), "Bill downloads do not follow redirects");
+
       assertEquals(
           "weixin://wxpay/test",
           provider

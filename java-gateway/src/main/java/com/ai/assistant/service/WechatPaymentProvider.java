@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class WechatPaymentProvider implements PaymentProvider {
   private final RSAPublicKeyConfig config;
   private final HttpClient client;
+  private final HttpClient downloadClient;
   private final NotificationParser parser;
 
   @org.springframework.beans.factory.annotation.Autowired
@@ -24,6 +25,7 @@ public class WechatPaymentProvider implements PaymentProvider {
     if (!settings.real()) {
       config = null;
       client = null;
+      downloadClient = null;
       parser = null;
       return;
     }
@@ -36,30 +38,46 @@ public class WechatPaymentProvider implements PaymentProvider {
             .publicKeyId(settings.publicKeyId)
             .apiV3Key(settings.apiV3Key)
             .build();
-    client =
-        new DefaultHttpClientBuilder()
-            .config(config)
-            .okHttpClient(
-                new okhttp3.OkHttpClient.Builder()
-                    .connectTimeout(java.time.Duration.ofSeconds(3))
-                    .readTimeout(java.time.Duration.ofSeconds(10))
-                    .writeTimeout(java.time.Duration.ofSeconds(10))
-                    .callTimeout(java.time.Duration.ofSeconds(30))
-                    .retryOnConnectionFailure(false)
-                    .addInterceptor(responseHeaders())
-                    .build())
-            .connectTimeoutMs(3000)
-            .readTimeoutMs(10000)
-            .writeTimeoutMs(10000)
-            .disableRetryOnConnectionFailure()
+    var network =
+        new okhttp3.OkHttpClient.Builder()
+            .connectTimeout(java.time.Duration.ofSeconds(3))
+            .readTimeout(java.time.Duration.ofSeconds(10))
+            .writeTimeout(java.time.Duration.ofSeconds(10))
+            .callTimeout(java.time.Duration.ofSeconds(30))
+            .retryOnConnectionFailure(false)
+            .addInterceptor(responseHeaders())
             .build();
+    client = sdkClient(config, network);
+    downloadClient = billDownloadClient(config, network);
     parser = new NotificationParser(config);
   }
 
-  WechatPaymentProvider(RSAPublicKeyConfig config, HttpClient client) {
+  WechatPaymentProvider(RSAPublicKeyConfig config, okhttp3.OkHttpClient network) {
     this.config = config;
-    this.client = client;
+    this.client = sdkClient(config, network);
+    this.downloadClient = billDownloadClient(config, network);
     this.parser = new NotificationParser(config);
+  }
+
+  private static HttpClient sdkClient(RSAPublicKeyConfig config, okhttp3.OkHttpClient network) {
+    return new DefaultHttpClientBuilder()
+        .config(config)
+        .okHttpClient(network)
+        .connectTimeoutMs(3000)
+        .readTimeoutMs(10000)
+        .writeTimeoutMs(10000)
+        .disableRetryOnConnectionFailure()
+        .build();
+  }
+
+  private static HttpClient billDownloadClient(
+      RSAPublicKeyConfig config, okhttp3.OkHttpClient network) {
+    // Bill metadata supplies the official download URL. Unlike signed JSON responses,
+    // the downloaded bytes have no signature header, so retain the verified URL boundary.
+    return sdkClient(config, network.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build());
   }
 
   static okhttp3.Interceptor responseHeaders() {
@@ -135,7 +153,7 @@ public class WechatPaymentProvider implements PaymentProvider {
         || uri.getUserInfo() != null
         || (uri.getPort() != -1 && uri.getPort() != 443))
       throw new IllegalArgumentException("账单下载地址无效");
-    try (var stream = client.download(url)) {
+    try (var stream = downloadClient.download(url)) {
       byte[] bytes = stream.readNBytes(20 * 1024 * 1024 + 1);
       if (bytes.length > 20 * 1024 * 1024) throw new IllegalArgumentException("账单超过20MiB限制");
       return bytes;
