@@ -15,7 +15,7 @@ import uuid
 from integration_settings import read_settings, required, secret, write_private_json
 from backup_metadata import ensure_metadata, read_metadata
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def sha256(path):
@@ -222,7 +222,7 @@ def main():
                 executable = shutil.which("pwsh")
                 if not executable:
                     raise ValueError("PowerShell 7 is required by the existing independent restore verifier")
-                run([executable, "-NoProfile", "-File", str(ROOT / "scripts/restore-db.ps1"), "-BackupFile", str(path), "-EnvPath", str(args.env_file), "-SchemaMode", args.schema_mode, "-ReportPath", str(path.parent / "restore-report.json")], os.environ.copy(), timeout=1200)
+                run([executable, "-NoProfile", "-File", str(ROOT / "scripts/operations/restore-db.ps1"), "-BackupFile", str(path), "-EnvPath", str(args.env_file), "-SchemaMode", args.schema_mode, "-ReportPath", str(path.parent / "restore-report.json")], os.environ.copy(), timeout=1200)
             metadata = read_metadata(path)
             print(json.dumps({"passed": True, "sha256": checksum(path), "restored": args.action == "restore-check", "schemaMode": args.schema_mode, "metadataVerified": metadata is not None, "backupCreatedAt": metadata["createdAt"] if metadata else None}))
         return 0

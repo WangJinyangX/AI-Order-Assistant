@@ -1,14 +1,14 @@
 param(
     [string]$ProjectName = 'ai-order-assistant',
-    [string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.env'),
-    [string]$OutputDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'backups'),
+    [string]$EnvPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.env'),
+    [string]$OutputDirectory = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'backups'),
     [string]$ExtraBackupDirectory = $env:BACKUP_EXTRA_DIRECTORY,
     [int]$DumpTimeoutSeconds = 300,
     [int]$CopyTimeoutSeconds = 120,
     [Parameter(DontShow)][scriptblock]$ProcessRunner
 )
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath (Join-Path $OutputDirectory '.backup-disabled')) {
     Write-Host 'Database backup disabled by local policy; no export or backup copy was started.'

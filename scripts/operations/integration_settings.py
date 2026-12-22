@@ -30,7 +30,7 @@ def secret(settings, name):
     if filename:
         path = Path(filename)
         if not path.is_file() and filename.replace("\\", "/").startswith("/run/integration-secrets/"):
-            root = Path(__file__).resolve().parents[1]
+            root = Path(__file__).resolve().parents[2]
             path = Path(settings.get("INTEGRATION_SECRETS_DIRECTORY", str(root / ".local/integration-secrets"))) / path.name
         return path.read_text(encoding="utf-8").strip()
     return settings.get(name, "").strip()

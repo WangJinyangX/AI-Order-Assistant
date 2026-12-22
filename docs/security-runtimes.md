@@ -27,7 +27,7 @@ docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/c
 ```powershell
 $env:CADDY_TEST_IMAGE = 'ai-order-assistant-proxy:latest'
 python scripts/test-caddy-body-limit.py
-python scripts/test-alert-delivery.py
+python scripts/operations/test-alert-delivery.py
 python scripts/scan_deployment_images.py --env-file .env --output-directory security-reports
 ```
 
@@ -51,4 +51,4 @@ python -B scripts/verify-container-distribution.py --archive .local/infrastructu
 
 该命令会从固定 Release 资产下载相应源码材料并逐项验摘要，输出完整原始通知和源码入口；只读取归档，不重新构建另一份镜像。
 
-已有部署只更新实际启用且已经验收的服务，保留全部数据卷；本地监控、公网和独立告警分别涉及 Prometheus、proxy、alertmanager。先核对要部署的不可变摘要、配置与数据兼容性，再按约定迁移和恢复策略操作，完成后恢复原有运行或停止状态。应用 Gateway/Agent 的 GHCR 获取、候选身份和 `scripts/release.py` 备份/独立恢复门禁见[应用分发](../docs/distribution.md#已有数据的升级)及[接入指南](../docs/integrations.md#9-固定镜像发布与回滚)，不通过覆盖日常 `latest` 标签绕过升级流程。
+已有部署只更新实际启用且已经验收的服务，保留全部数据卷；本地监控、公网和独立告警分别涉及 Prometheus、proxy、alertmanager。先核对要部署的不可变摘要、配置与数据兼容性，再按约定迁移和恢复策略操作，完成后恢复原有运行或停止状态。应用 Gateway/Agent 的 GHCR 获取、候选身份和 `scripts/operations/release.py` 备份/独立恢复门禁见[应用分发](../docs/distribution.md#已有数据的升级)及[接入指南](../docs/integrations.md#9-固定镜像发布与回滚)，不通过覆盖日常 `latest` 标签绕过升级流程。

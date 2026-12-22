@@ -1,6 +1,6 @@
-param([string]$ProjectName = 'ai-order-assistant', [string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.env'))
+param([string]$ProjectName = 'ai-order-assistant', [string]$EnvPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.env'))
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $values = @{}
 foreach ($line in [IO.File]::ReadAllLines($EnvPath)) { if ($line -match '^([A-Z_]+)=(.*)$') { $values[$matches[1]] = $matches[2] } }
 foreach ($key in @('DB_APP_PASSWORD', 'DB_MIGRATION_PASSWORD')) {

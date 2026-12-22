@@ -12,7 +12,7 @@
 |---|---|
 | `compose.yaml` | Java、Agent、MySQL、Redis、Prometheus 五个常驻服务，加一次性 `migrate`；后台备份按需启用 |
 | `deploy/compose/isolated.yml` | 四个常驻服务加一次性迁移，19090 端口，清空模型密钥 |
-| `deploy/compose/demo.yml` | 接在隔离覆盖后使用，独立演示 19092 端口，由 `scripts/start-demo.ps1` 管理私有配置与 API 初始化 |
+| `deploy/compose/demo.yml` | 接在隔离覆盖后使用，独立演示 19092 端口，由 `scripts/operations/start-demo.ps1` 管理私有配置与 API 初始化 |
 | `deploy/compose/public.yml` | 日常部署增加 Caddy，六个常驻服务加一次性迁移，关闭网关直连并启用 HTTPS Cookie |
 | `deploy/compose/model-eval.yml` | 在隔离配置后显式启用真实提供商，仅用于付费验收 |
 
@@ -26,7 +26,7 @@ Linux 或 CI 可复制 `.env.example`，填写随机密钥后启动：
 APP_REVISION="$(git rev-parse HEAD)" docker compose -p ai-order-assistant -f compose.yaml up --build -d --wait
 ```
 
-全新数据库由 MySQL 容器创建应用与迁移账号；已有卷升级必须在启动新版网关前执行 [provision-db-user.ps1](../scripts/provision-db-user.ps1)，Windows 的 `start.ps1` 已包含该步骤。Linux 升级需将两份密码以 UTF-8 十六进制设置为 `@application_password`、`@migration_password`，再以数据库管理员执行 [provision-users.sql](../deploy/docker/mysql/provision-users.sql)，不要直接执行未设置变量的 SQL。应用账号只有业务库 DML 权限，独立迁移账号按需拥有该库 DDL；迁移完成即退出，网关不接收迁移密码。需要恢复保障时先备份；没有本机停用标记时，Linux 部署需手动生成一次有效备份后再进行完整运维巡检。不要对来源未知的旧结构直接开启 Flyway baseline。
+全新数据库由 MySQL 容器创建应用与迁移账号；已有卷升级必须在启动新版网关前执行 [provision-db-user.ps1](../scripts/operations/provision-db-user.ps1)，Windows 的 `start.ps1` 已包含该步骤。Linux 升级需将两份密码以 UTF-8 十六进制设置为 `@application_password`、`@migration_password`，再以数据库管理员执行 [provision-users.sql](../deploy/docker/mysql/provision-users.sql)，不要直接执行未设置变量的 SQL。应用账号只有业务库 DML 权限，独立迁移账号按需拥有该库 DDL；迁移完成即退出，网关不接收迁移密码。需要恢复保障时先备份；没有本机停用标记时，Linux 部署需手动生成一次有效备份后再进行完整运维巡检。不要对来源未知的旧结构直接开启 Flyway baseline。
 
 | 配置 | 用途 |
 |---|---|

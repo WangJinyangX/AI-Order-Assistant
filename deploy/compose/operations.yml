@@ -1,4 +1,4 @@
-# Run scripts/render-alertmanager.py before enabling this override.
+# Run scripts/operations/render-alertmanager.py before enabling this override.
 services:
   agent:
     volumes:

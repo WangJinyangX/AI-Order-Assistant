@@ -1,13 +1,13 @@
 param(
     [string]$ProjectName = 'ai-order-assistant',
-    [string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.env'),
-    [string]$BackupDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'backups'),
+    [string]$EnvPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.env'),
+    [string]$BackupDirectory = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'backups'),
     [double]$MaxBackupAgeHours = 30,
     [string]$PublicBaseUrl,
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $backupDisabled = Test-Path -LiteralPath (Join-Path $BackupDirectory '.backup-disabled')
 $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $issues = [Collections.Generic.List[string]]::new()

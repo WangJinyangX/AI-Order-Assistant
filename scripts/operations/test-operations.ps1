@@ -1,7 +1,7 @@
 # No real Docker calls: fixtures and backups live only in a unique temporary folder.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'backup-process.ps1')
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ('ai-order-ops-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temporary | Out-Null
 $primary = Join-Path $temporary 'primary'
@@ -109,7 +109,7 @@ try {
     # Stage the actual scripts under a different root with its own disabled
     # default directory. An explicitly selected, enabled output must still run.
     $policyRoot = Join-Path $temporary 'policy-root'
-    $policyScripts = Join-Path $policyRoot 'scripts'
+    $policyScripts = Join-Path $policyRoot 'scripts/operations'
     New-Item -ItemType Directory -Path $policyScripts, (Join-Path $policyRoot 'backups') | Out-Null
     [IO.File]::WriteAllText((Join-Path $policyRoot 'backups/.backup-disabled'), '')
     foreach ($name in @('backup-db.ps1', 'backup-process.ps1')) { [IO.File]::Copy((Join-Path $PSScriptRoot $name), (Join-Path $policyScripts $name)) }

@@ -24,10 +24,10 @@
 先执行不发送第三方请求的检查：
 
 ```powershell
-python scripts/check-integrations.py --env-file .env
+python scripts/operations/check-integrations.py --env-file .env
 python scripts/check-cloud-compose.py
 # 正式公网/云配置再检查生产要求
-python scripts/check-integrations.py --env-file .env --production --cloud
+python scripts/operations/check-integrations.py --env-file .env --production --cloud
 ```
 
 预检查核对配置和文件；`--live --base-url https://实际域名`还读取应用健康及能力接口。支付、短信、存储等业务操作使用后文对应的验收命令。
@@ -139,7 +139,7 @@ docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/cloud.yml
 配置 `ALERT_SMTP_HOST`（含端口）、`ALERT_SMTP_FROM`、`ALERT_SMTP_TO`；需要认证时提供 `ALERT_SMTP_USERNAME/PASSWORD`，默认要求 TLS。或设置 `ALERT_WEBHOOK_URL`。生成私有配置后再启动：
 
 ```powershell
-python scripts/render-alertmanager.py --env-file .env
+python scripts/operations/render-alertmanager.py --env-file .env
 docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/operations.yml up --build -d --wait
 ```
 
@@ -147,7 +147,7 @@ docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/operation
 
 运维规则包括支付未知、退款积压、对账差异、通知失败、告警渠道失败和 OSS 备份过期。服务没有暴露宿主机管理端口。实际验收须触发可控测试告警，并在接收端确认 firing/resolved；规则校验成功、Alertmanager 健康或日志“发送中”都不能替代送达证据。
 
-先按[安全镜像说明](security-runtimes.md)构建监控镜像，再运行 `python scripts/test-alert-delivery.py`。脚本使用已有 Agent 镜像中的 Python 标准库建立独立 HTTP/SMTP 收件器，锁定实际监控镜像 ID，校验两个服务的页面资源、PromQL 及 FIRING/RESOLVED 两种实际收件。脚本只创建唯一测试项目和内部网络，结束移除该项目容器及网络，原始 JSON、邮件和回执保留在 `.local/trial-20261106/alertmanager-test/`。默认测试子网为 `10.77.244.0/28`，运行前确认无占用，必要时传入 `--subnet`；它不更改 Docker 全局地址池。该测试覆盖隔离网络内的明文收件器；接入时另验证实际SMTP TLS、Webhook与收件地址。
+先按[安全镜像说明](security-runtimes.md)构建监控镜像，再运行 `python scripts/operations/test-alert-delivery.py`。脚本使用已有 Agent 镜像中的 Python 标准库建立独立 HTTP/SMTP 收件器，锁定实际监控镜像 ID，校验两个服务的页面资源、PromQL 及 FIRING/RESOLVED 两种实际收件。脚本只创建唯一测试项目和内部网络，结束移除该项目容器及网络，原始 JSON、邮件和回执保留在 `.local/trial-20261106/alertmanager-test/`。默认测试子网为 `10.77.244.0/28`，运行前确认无占用，必要时传入 `--subnet`；它不更改 Docker 全局地址池。该测试覆盖隔离网络内的明文收件器；接入时另验证实际SMTP TLS、Webhook与收件地址。
 
 ## 8. 备份、异地副本与独立恢复
 
@@ -157,11 +157,11 @@ docker compose -p ai-order-assistant -f compose.yaml -f deploy/compose/operation
 
 ```powershell
 # 云数据库一致性导出并上传；下载已上传内容，重新计算SHA-256
-python scripts/backup-oss.py backup --env-file .env --directory .local/cloud-backups
+python scripts/operations/backup-oss.py backup --env-file .env --directory .local/cloud-backups
 # 上传已有且带同名.sha256的备份
-python scripts/backup-oss.py upload --env-file .env --file .local/cloud-backups/实际备份.sql
+python scripts/operations/backup-oss.py upload --env-file .env --file .local/cloud-backups/实际备份.sql
 # 从OSS下载并复用现有独立数据库恢复验证；目录须尚无同名文件
-python scripts/backup-oss.py restore-check --env-file .env --object-name 实际备份.sql --directory .local/restore-20261106
+python scripts/operations/backup-oss.py restore-check --env-file .env --object-name 实际备份.sql --directory .local/restore-20261106
 ```
 
 OSS 配置为 `OSS_BACKUP_BUCKET/PREFIX` 和对应区域、Endpoint、身份。可用 `OSS_BACKUP_ACCESS_KEY_ID/SECRET` 配置独立备份身份；未提供时使用媒体的 `OSS_ACCESS_KEY_ID/SECRET`，因此生产应显式配置独立身份。可选的 `OSS_BACKUP_REGION/ENDPOINT` 覆盖媒体区域设置。回读文件与校验回执保留在 `.local/oss-verification/`。上传命令退出成功后仍会下载原对象和校验文件，只有重新计算的 SHA-256 一致才标记异地副本已核验。它不会删除原备份或远端对象；保留策略由专门 Bucket 生命周期管理。
@@ -174,9 +174,9 @@ SQL、`.sha256`及`.metadata.json`一同上传、回读和下载。元数据绑�
 
 ```powershell
 # 本地媒体卷示例；实际卷名用 docker volume ls 核对
-python scripts/backup-media.py backup --manifest .local/restore-20261106/restore-report.media-manifest.json --backup-directory .local/media-copy-20261106 --local-volume ai-order-assistant_media-data --env-file .env --report .local/media-backup.json
+python scripts/operations/backup-media.py backup --manifest .local/restore-20261106/restore-report.media-manifest.json --backup-directory .local/media-copy-20261106 --local-volume ai-order-assistant_media-data --env-file .env --report .local/media-backup.json
 # 向独立空目录恢复并逐对象回读；若使用命名卷，改为--local-volume 独立空卷名
-python scripts/backup-media.py restore --backup-directory .local/media-copy-20261106 --local-directory .local/media-restore-20261106 --env-file .env --report .local/media-restore.json
+python scripts/operations/backup-media.py restore --backup-directory .local/media-copy-20261106 --local-directory .local/media-restore-20261106 --env-file .env --report .local/media-restore.json
 ```
 
 清单中的本地对象从`--local-directory`或`--local-volume`读取；OSS对象使用已配置媒体身份，通过官方ossutil逐个下载并校验长度与SHA-256。OSS恢复另加`--target-bucket 独立恢复Bucket`，不能指定原媒体Bucket；身份需要目标Bucket的`oss:GetBucketVersioning`以及对象的`oss:PutObject`、`oss:GetObject`权限。目标必须尚未启用版本控制，脚本以`--forbid-overwrite true`拒绝覆盖；版本控制启用或暂停时该保护不适用，因此会明确拒绝。参数与权限见官方 [get-bucket-versioning](https://help.aliyun.com/en/oss/developer-reference/get-bucket-versioning) 和 [put-object](https://help.aliyun.com/en/oss/developer-reference/put-object)。
@@ -189,13 +189,13 @@ python scripts/backup-media.py restore --backup-directory .local/media-copy-2026
 
 ## 9. 固定镜像发布与回滚
 
-`scripts/release.py` 在 Windows 和 Linux 使用相同参数。Gateway、Agent 和公网模式的 Caddy 均须指定不可变镜像引用。仓库镜像使用 `仓库@sha256:<64位摘要>`，部署时按摘要拉取。已在目标主机验证的本地镜像可用完整 `sha256:<64位镜像ID>`，脚本不会拉取或重建该镜像。两种方式都不接受可变标签，部署和回滚都要核验备份与恢复报告。脚本不推送源码或镜像。
+`scripts/operations/release.py` 在 Windows 和 Linux 使用相同参数。Gateway、Agent 和公网模式的 Caddy 均须指定不可变镜像引用。仓库镜像使用 `仓库@sha256:<64位摘要>`，部署时按摘要拉取。已在目标主机验证的本地镜像可用完整 `sha256:<64位镜像ID>`，脚本不会拉取或重建该镜像。两种方式都不接受可变标签，部署和回滚都要核验备份与恢复报告。脚本不推送源码或镜像。
 
 ```powershell
 # 先准备并验证发布组合，不更改运行服务
-python scripts/release.py prepare --project ai-order-assistant --env-file .env --gateway-image 仓库/gateway@sha256:实际64位摘要 --agent-image 仓库/agent@sha256:实际64位摘要
+python scripts/operations/release.py prepare --project ai-order-assistant --env-file .env --gateway-image 仓库/gateway@sha256:实际64位摘要 --agent-image 仓库/agent@sha256:实际64位摘要
 # 正式发布需当前有效备份和摘要匹配的独立恢复报告
-python scripts/release.py deploy --project ai-order-assistant --env-file .env --gateway-image 仓库/gateway@sha256:实际64位摘要 --agent-image 仓库/agent@sha256:实际64位摘要 --backup-file 实际备份.sql --restore-report 实际恢复报告.json
+python scripts/operations/release.py deploy --project ai-order-assistant --env-file .env --gateway-image 仓库/gateway@sha256:实际64位摘要 --agent-image 仓库/agent@sha256:实际64位摘要 --backup-file 实际备份.sql --restore-report 实际恢复报告.json
 ```
 
 云部署加`--cloud`，公网加`--public --proxy-image 仓库/caddy@sha256:实际摘要`，已准备告警配置则加`--operations`。公网/云发布运行生产配置检查。发布要求三十小时内创建的原始快照及与其匹配的独立 integration 恢复报告，恢复结构至少为 V9，v0.3.1 使用 V11；存在媒体记录时还要加`--media-restore-report .local/media-restore.json`，数量和清单摘要必须一致。先迁移再启动应用，镜像不重新构建、不删除业务卷。发布回执位于`.local/releases/项目/时间/receipt.json`，`last-successful.json`记录最近成功发布，当前服务状态通过巡检获取。
@@ -203,7 +203,7 @@ python scripts/release.py deploy --project ai-order-assistant --env-file .env --
 回滚使用先前成功回执，同时重新提供有效备份和恢复报告，并显式确认旧应用兼容当前数据库结构：
 
 ```powershell
-python scripts/release.py rollback --project ai-order-assistant --env-file .env --receipt .local/releases/ai-order-assistant/先前时间/receipt.json --schema-compatible --backup-file 实际备份.sql --restore-report 实际恢复报告.json
+python scripts/operations/release.py rollback --project ai-order-assistant --env-file .env --receipt .local/releases/ai-order-assistant/先前时间/receipt.json --schema-compatible --backup-file 实际备份.sql --restore-report 实际恢复报告.json
 ```
 
 回滚不执行旧迁移或数据库降级。`--schema-compatible` 还要求旧应用理解当前支付、退款和后台任务状态；只支持模拟支付的历史版本不能作为启用真实渠道后的安全回滚版本。迁移不可兼容时先向前修复或制定恢复方案；发布失败时，依据报告中的迁移及服务状态选择向前修复或回滚。上线后仍需执行实际域名健康、角色登录和业务验收。
@@ -231,10 +231,10 @@ python scripts/release.py rollback --project ai-order-assistant --env-file .env 
 
 ## 11. 执行生产服务验收
 
-`scripts/verify-live-integrations.py` 通过应用真实接口完成验收，使用 Cookie、CSRF 和角色认证，不直接读取生产数据库。默认仅获取应用能力配置，不登录、不发送短信、不上传、不创建支付会话，也不调用模型；此时报告总状态为`NOT_RUN`，等待选择具体业务操作。
+`scripts/operations/verify-live-integrations.py` 通过应用真实接口完成验收，使用 Cookie、CSRF 和角色认证，不直接读取生产数据库。默认仅获取应用能力配置，不登录、不发送短信、不上传、不创建支付会话，也不调用模型；此时报告总状态为`NOT_RUN`，等待选择具体业务操作。
 
 ```powershell
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --report .local/live-capabilities.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --report .local/live-capabilities.json
 # 只对显式选择的操作登录；使用单独准备、有对应资源权限的验收账号
 $env:LIVE_VERIFY_USERNAME = '实际验收账号'
 $env:LIVE_VERIFY_ROLE = 'CUSTOMER' # OWNER / STAFF / PLATFORM_ADMIN / RIDER 走管理会话
@@ -245,30 +245,30 @@ $env:LIVE_VERIFY_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '
 
 ```powershell
 # 真实地址解析；报告仅保留候选数量，不保存地址或坐标
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --map-address '本人控制的完整测试地址' --report .local/live-geocode.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --map-address '本人控制的完整测试地址' --report .local/live-geocode.json
 # 两点均使用高德GCJ02坐标，不将浏览器原始GPS坐标直接传入
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --route-origin '实际经度,实际纬度' --route-destination '实际经度,实际纬度' --report .local/live-route.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --route-origin '实际经度,实际纬度' --route-destination '实际经度,实际纬度' --report .local/live-route.json
 # 上传会创建真实媒体记录；用已有店铺/菜品或本人售后资源，随后回读并比较SHA-256
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --upload-image .local/验收图片.png --media-purpose AFTERSALE --resource-id 实际售后申请UUID --report .local/live-media.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --upload-image .local/验收图片.png --media-purpose AFTERSALE --resource-id 实际售后申请UUID --report .local/live-media.json
 # 发送绑定验证码；受理后标为PENDING，实际收码后继续验证
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --sms-phone 本人手机号码 --account-type CUSTOMER --report .local/live-sms.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --sms-phone 本人手机号码 --account-type CUSTOMER --report .local/live-sms.json
 # 使用上一步challengeId；--code是交互开关，验证码由getpass读取且不回显，不把码值写在命令中
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --challenge-id 上一步challengeId --code --report .local/live-phone-binding.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --challenge-id 上一步challengeId --code --report .local/live-phone-binding.json
 ```
 
 只有实际输入手机收到的正确验证码、完成绑定并验证旧会话失效，才将绑定及收码项记为通过。图片回读报告包含 `provider`；OSS实联项以`provider=oss`的实际上传与回读结果验收，本地存储项单独记录。
 
 ```powershell
 # 用同一顾客账号已有的未支付结算；创建渠道会话后，本人到校园页核对并付款
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --checkout-id 实际结算UUID --scene NATIVE --poll-seconds 120 --report .local/live-payment.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --checkout-id 实际结算UUID --scene NATIVE --poll-seconds 120 --report .local/live-payment.json
 # H5使用手机浏览器，JSAPI先在微信内完成公众号授权；脚本不代为确认付款
 # 已有支付单只查询，结果未知/未付不会标为通过
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --payment-id 实际支付单ID --poll-seconds 120 --report .local/live-payment-query.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --payment-id 实际支付单ID --poll-seconds 120 --report .local/live-payment-query.json
 # 平台账号只核对已有退款结果，不发起退款；退款须先由正常售后流程产生
 $env:LIVE_VERIFY_ROLE = 'PLATFORM_ADMIN'
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --refund-id 实际退款单ID --report .local/live-refund.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --refund-id 实际退款单ID --report .local/live-refund.json
 # 账单已生成后，拉取并对账；日期采用实际业务日
-python scripts/verify-live-integrations.py --base-url https://实际应用域名 --bill-date YYYY-MM-DD --report .local/live-reconciliation.json
+python scripts/operations/verify-live-integrations.py --base-url https://实际应用域名 --bill-date YYYY-MM-DD --report .local/live-reconciliation.json
 ```
 
 切换角色时同时提供对应角色的验收账号及密码。支付会话创建后等待付款，服务端记录渠道确认的`PAID`后通过付款项。退款查询仅检查最近 200 笔平台渠道退款，未找到或仍在处理记为 `PENDING`；只有 `SUCCESS` 通过。对账须该日期存在已核验摘要的 `MATCHED` 批次，否则保留待处理状态。报告不包含验证码、Cookie、密码、完整手机号、地址、支付唤起参数或签名 URL。

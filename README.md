@@ -222,9 +222,9 @@ $env:APP_REVISION = git rev-parse HEAD
 
 已选定的接入方向为微信服务商合单支付（Native/H5/JSAPI）、阿里云短信和 OSS、高德地址与骑行路线，以及外部 MySQL/Redis。各店独立收款，平台不抽佣；平台券作为参与商户承担折扣的联合活动。
 
-从 [服务接入指南](docs/integrations.md) 开始，按 [配置模板](deploy/compose/integrations.env.example) 准备身份、资质、域名、权限和云资源。指南包含逐项配置、回调、启用命令、失败处理，以及告警、异地备份和固定镜像发布／回滚步骤。`python scripts/check-integrations.py --env-file .env` 可进行不发短信、不扣款、不调用模型的预检查。
+从 [服务接入指南](docs/integrations.md) 开始，按 [配置模板](deploy/compose/integrations.env.example) 准备身份、资质、域名、权限和云资源。指南包含逐项配置、回调、启用命令、失败处理，以及告警、异地备份和固定镜像发布／回滚步骤。`python scripts/operations/check-integrations.py --env-file .env` 可进行不发短信、不扣款、不调用模型的预检查。
 
-上述服务已实现适配、迁移、页面和运维入口。外部服务默认关闭。需要接入时，准备对应账号、权限、密钥和资源，按指南配置并运行 `scripts/verify-live-integrations.py` 等验收命令。
+上述服务已实现适配、迁移、页面和运维入口。外部服务默认关闭。需要接入时，准备对应账号、权限、密钥和资源，按指南配置并运行 `scripts/operations/verify-live-integrations.py` 等验收命令。
 
 ## 稳定性与日常维护
 

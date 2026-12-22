@@ -1,4 +1,4 @@
-param([string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.env'))
+param([string]$EnvPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.env'))
 $ErrorActionPreference = 'Stop'
 function New-Secret {
     $bytes = New-Object byte[] 48
@@ -15,7 +15,7 @@ foreach ($key in @('DB_MIGRATION_PASSWORD', 'REDIS_GATEWAY_PASSWORD', 'REDIS_AGE
 $missing = @($defaults.Keys | Where-Object { -not $values.ContainsKey($_) })
 if ($missing.Count -gt 0) {
     if (Test-Path -LiteralPath $EnvPath) {
-        $copyDir = Join-Path (Split-Path -Parent $PSScriptRoot) '.local/config-backups'
+        $copyDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.local/config-backups'
         New-Item -ItemType Directory -Force -Path $copyDir | Out-Null
         Copy-Item -LiteralPath $EnvPath -Destination (Join-Path $copyDir ((Get-Date -Format yyyyMMddHHmmss) + '.env'))
     }

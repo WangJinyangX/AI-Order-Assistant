@@ -17,8 +17,8 @@ import uuid
 from backup_metadata import ensure_metadata
 from integration_settings import write_private_json
 
-ROOT = Path(__file__).resolve().parents[1]
-MEDIA_SPEC = importlib.util.spec_from_file_location("backup_media", ROOT / "scripts/backup-media.py")
+ROOT = Path(__file__).resolve().parents[2]
+MEDIA_SPEC = importlib.util.spec_from_file_location("backup_media", ROOT / "scripts/operations/backup-media.py")
 media = importlib.util.module_from_spec(MEDIA_SPEC)
 MEDIA_SPEC.loader.exec_module(media)
 
@@ -108,7 +108,7 @@ def main():
         run(["docker", "run", "--rm", "--network", "container:" + name, "-e", "DB_URL", "-e", "DB_MIGRATION_PASSWORD", "--entrypoint", "java", args.gateway_image, "-Dloader.main=com.ai.assistant.config.DatabaseMigration", "-cp", "/app/app.jar", "org.springframework.boot.loader.launch.PropertiesLauncher"])
         image = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=")
         image_hash = hashlib.sha256(image).hexdigest()
-        fixture = (ROOT / "scripts/fixtures/recovery-v9.sql").read_text(encoding="utf-8").replace("__MEDIA_LENGTH__", str(len(image))).replace("__MEDIA_SHA256__", image_hash)
+        fixture = (ROOT / "scripts/operations/fixtures/recovery-v9.sql").read_text(encoding="utf-8").replace("__MEDIA_LENGTH__", str(len(image))).replace("__MEDIA_SHA256__", image_hash)
         receipt["stage"] = "seed-fixture"
         sql(fixture)
         sql("INSERT INTO commerce_work_note(order_id,operator_id,note) VALUES(1,1,'Recovery work note')")
@@ -122,7 +122,7 @@ def main():
         ensure_metadata(backup, digest, snapshot_time)
         report_path = directory / "restore-report.json"
         receipt["stage"] = "verify-database-restore"
-        run(["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/restore-db.ps1"), "-BackupFile", str(backup), "-SourceContainer", name, "-IntegrationSchema", "-RestoreImage", args.mysql_image, "-ReportPath", str(report_path)], timeout=900)
+        run(["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/operations/restore-db.ps1"), "-BackupFile", str(backup), "-SourceContainer", name, "-IntegrationSchema", "-RestoreImage", args.mysql_image, "-ReportPath", str(report_path)], timeout=900)
         report = json.loads(report_path.read_text(encoding="utf-8"))
         if (not report["passed"] or not report["sourceFingerprintMatched"] or report["mediaAssetCount"] != 2
                 or report["restoredSchemaVersion"] < 11 or report["tableFingerprints"]["commerce_work_note"]["rows"] != 1):
@@ -131,7 +131,7 @@ def main():
         receipt["stage"] = "reject-work-note-fingerprint-mismatch"
         sql("UPDATE commerce_work_note SET note='Different work note' WHERE order_id=1")
         mismatch_path = directory / "work-note-mismatch.json"
-        mismatch = run(["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/restore-db.ps1"), "-BackupFile", str(backup), "-SourceContainer", name, "-IntegrationSchema", "-RestoreImage", args.mysql_image, "-ReportPath", str(mismatch_path)], timeout=900, check=False)
+        mismatch = run(["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/operations/restore-db.ps1"), "-BackupFile", str(backup), "-SourceContainer", name, "-IntegrationSchema", "-RestoreImage", args.mysql_image, "-ReportPath", str(mismatch_path)], timeout=900, check=False)
         rejected = json.loads(mismatch_path.read_text(encoding="utf-8"))
         if mismatch.returncode == 0 or rejected.get("sourceFingerprintMatched") is not False:
             raise RuntimeError("Independent restore failed to detect a changed work note")
@@ -160,7 +160,7 @@ def main():
         if local_result["manifestSHA256"] != report["mediaManifestSHA256"] or volume_result["verifiedAssets"] != 2:
             raise RuntimeError("Media restoration did not match the restored database manifest")
         write_private_json(directory / "media-restore-report.json", volume_result)
-        release_spec = importlib.util.spec_from_file_location("release", ROOT / "scripts/release.py")
+        release_spec = importlib.util.spec_from_file_location("release", ROOT / "scripts/operations/release.py")
         release = importlib.util.module_from_spec(release_spec)
         release_spec.loader.exec_module(release)
         receipt["stage"] = "verify-release-gate"
@@ -180,7 +180,7 @@ def main():
             receipt["stage"] = "reject-corruption:" + key
             sql(damage)
             broken_report = directory / ("rejected-" + key + ".json")
-            response = run([sys.executable, "-B", str(ROOT / "scripts/restore-integrity.py"), "--container", name, "--schema-mode", "integration", "--report", str(broken_report)], check=False)
+            response = run([sys.executable, "-B", str(ROOT / "scripts/operations/restore-integrity.py"), "--container", name, "--schema-mode", "integration", "--report", str(broken_report)], check=False)
             rejected = json.loads(broken_report.read_text(encoding="utf-8"))
             if response.returncode == 0 or rejected.get("invariants", {}).get(key, 0) == 0:
                 raise RuntimeError("Corruption was not detected: " + key)

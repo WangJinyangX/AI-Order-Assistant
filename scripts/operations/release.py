@@ -12,7 +12,7 @@ import sys
 from backup_metadata import read_metadata
 from integration_settings import write_private_json
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 IMAGE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*@sha256:[0-9a-f]{64}")
 LOCAL_IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -171,7 +171,7 @@ def main():
             images = validated_images(args.gateway_image, args.agent_image, args.proxy_image)
         if args.public and "proxy" not in images:
             raise ValueError("Public releases also require --proxy-image with the patched Caddy digest")
-        preflight = [sys.executable, str(ROOT / "scripts/check-integrations.py"), "--env-file", str(args.env_file)]
+        preflight = [sys.executable, str(ROOT / "scripts/operations/check-integrations.py"), "--env-file", str(args.env_file)]
         if args.public or args.cloud:
             preflight.append("--production")
         if args.cloud:

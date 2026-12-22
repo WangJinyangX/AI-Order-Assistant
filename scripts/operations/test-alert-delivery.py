@@ -10,7 +10,7 @@ import subprocess
 import time
 import uuid
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ALERTMANAGER = "ai-order-assistant-alertmanager:0.34.2-security1"
 PROMETHEUS = "ai-order-assistant-prometheus:3.16.0-security1"
 
@@ -145,7 +145,7 @@ def main():
             raise ValueError("Existing receiver image ID is invalid")
         alertmanager_id = command(["docker", "image", "inspect", args.alertmanager_image, "--format", "{{.Id}}"], log).strip()
         prometheus_id = command(["docker", "image", "inspect", args.prometheus_image, "--format", "{{.Id}}"], log).strip()
-        spec = importlib.util.spec_from_file_location("render_alertmanager", ROOT / "scripts/render-alertmanager.py")
+        spec = importlib.util.spec_from_file_location("render_alertmanager", ROOT / "scripts/operations/render-alertmanager.py")
         renderer = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(renderer)
         config = renderer.build_config({

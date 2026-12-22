@@ -1,7 +1,7 @@
 # Creates business fixtures through authenticated APIs in an isolated local deployment.
 param([switch]$Build)
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $directory = Join-Path $root '.local/demo'
 $manifestPath = Join-Path $directory 'manifest.json'
 $envPath = Join-Path $directory '.env'

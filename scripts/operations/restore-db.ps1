@@ -1,16 +1,16 @@
 param(
     [Parameter(Mandatory = $true)][string]$BackupFile,
-    [string]$EnvPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.env'),
+    [string]$EnvPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.env'),
     [string]$SourceProject,
     [string]$SourceContainer,
     [switch]$CampusSchema,
     [switch]$IntegrationSchema,
     [ValidateSet('legacy', 'campus', 'integration')][string]$SchemaMode = 'integration',
     [string]$RestoreImage = 'ai-order-assistant-mysql-runtime:8.4.13.1-security1',
-    [string]$ReportPath = (Join-Path (Split-Path -Parent $PSScriptRoot) '.local/restore-report.json')
+    [string]$ReportPath = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.local/restore-report.json')
 )
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if ($SourceProject -and $SourceContainer) { throw 'Choose SourceProject or SourceContainer, not both' }
 if ($IntegrationSchema) {
     if ($PSBoundParameters.ContainsKey('SchemaMode') -and $SchemaMode -ne 'integration') { throw 'Conflicting schema modes' }

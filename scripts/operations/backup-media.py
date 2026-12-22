@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from integration_settings import read_settings, required, secret, write_private_json
 from media_manifest import load_manifest, manifest_digest, verify_object
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def safe_diagnostic(value, arguments=(), environment=None):

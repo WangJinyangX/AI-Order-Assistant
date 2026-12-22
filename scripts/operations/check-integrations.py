@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from integration_settings import read_settings, secret
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def inspect(settings, production=False, cloud=False):
