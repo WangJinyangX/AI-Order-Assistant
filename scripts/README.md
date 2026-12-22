@@ -46,6 +46,7 @@
 | `verify-container-distribution.py` | 对实际基础设施归档执行门禁；校验构建输入、每层、Go/OS组件、固定Release基础与增量材料及逐文件摘要，`--write-notices` 输出原文通知和源码入口 |
 | `fetch-distribution-materials.py` | 按 SHA-256、SHA-512 或 Go `h1` 获取锁定源码；验证多级 archiveMember 依赖后再提取通知，拒绝缺项、摘要变化及路径越界 |
 | `build-distribution-bundle.py` | 对已取得材料复验，保留源码/配方/版权/原 NOTICE，收集 PATENTS 与 JRE 法律例外；生成全文通知、内部 `MANIFEST.json`、逐文件哈希及确定性归档，完成整包回读 |
+| `reproduce-runtime-source.py` | 从已核验的应用运行时来源锁和固定候选归档身份重建同一源附件，逐项复验及整包回读；不构建镜像、不发布 |
 | `publish-source-materials.py` | 默认只验证；显式 `--publish` 才向既有Release追加三项源资产。支持历史os/go-additional和明确 `--version 0.1.3 --kind release-delta`；锁须一致，同名不同字节失败，不删除旧附件 |
 | `prepare-container-image.py` | 从完整不可变镜像ID导出文件系统，加入原始通知及源码入口；核对运行配置及`/licenses`以外路径，生成已验证的单层候选 |
 | `reproduce-container-candidates.py` | 从固定公开种子及材料精确重建候选归档；显式`--publish`在CI和应用Tag门禁后向既有Release追加同一制品，不重新编译应用 |
@@ -65,6 +66,15 @@ python -B scripts/publish-source-materials.py --input .local/license-bundles/os 
 [源码准备工作流](../.github/workflows/prepare-license-materials.yml)区分 `legacy`（历史OS/追加Go）与 `release-delta`；后者显式手动准备。手动 `publish=true` 才进入写权限任务，可用成功 `prepared_run_id` 推广同仓库、同工作流的原候选，先验来源与当前锁，不重建。它只向既有正式Release追加，不自动建版本；普通候选任务只读，写权限限发布任务。
 
 [安全工作流](../.github/workflows/security.yml)仅在全五级漏洞扫描和分发材料门禁均成功后，上传镜像归档及 `NOTICES.txt`、`source-materials.json`、`verification.json`。历史基础材料与适用增量共同按锁核对，摘要、原通知和回执持续保存，不因短期CI工件到期删除Release源资产。[历史候选重建工作流](../.github/workflows/reproduce-container-candidates.yml)支持 v0.1.2、v0.1.3 和 v0.1.4。v0.1.4 使用 Go 1.27.4 精确重放传输归档，前两版使用各自冻结的 Go 1.25.3 配方。v0.2.0 的已验证候选归档可从 [v0.2.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.2.0) 获取。[容器发布工作流](../.github/workflows/publish-containers.yml)只推广已验应用候选；日常升级仍走 `operations/release.py` 的不可变摘要、备份、独立恢复和数据保留流程。
+
+v0.4.0 Agent 的 Alpine v3.24 对应源码已单独核定；以下是**本机候选源附件**的重建入口，不代表 Gateway 制品、整版业务验收或正式发布已完成。源锁与实际候选来源身份固定，两个输出目录请独立于日常环境，首次使用新目录：
+
+```powershell
+python -B scripts/fetch-distribution-materials.py --lock licenses/runtime-source-20261222.json --output .local/runtime-source-20261222
+python -B scripts/reproduce-runtime-source.py --spec licenses/runtime-source-20261222-candidate.json --materials .local/runtime-source-20261222 --output .local/runtime-source-20261222-archive
+```
+
+第二条只接受与已核验源锁及原归档 SHA-256、字节数完全一致的结果，并生成逐成员回读记录；没有任何上传入口。正式应用制品的清单须在两个实际应用镜像及完整验收通过后另行确定。
 
 ## 配置与静态检查
 
