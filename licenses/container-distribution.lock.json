@@ -781,7 +781,8 @@
     "licenses/caddy-busybox-1.37.0-r34-source.json": "fd34d73a1e1182ed7289673b268b59d96f3dc62a5f8558d45664d9de55601b38",
     "licenses/caddy-apk-tools-3.0.13-source.json": "9383d9b9cc76d74558f86e86bd28c44ed06be7516c262a607b203cc67aa6ddfa",
     "licenses/mysql-gnutls-3.8.10-10.el9_9-source.json": "eea231a827ec04f3a8d7d5b87736becdf65ed2d636840dbdfdd85b87099cfa44",
-    "scripts/verify-mysql-gnutls-source.py": "8a904edc95a335791f71f589be85feda77e2feaf43ac499d5d60a74ef2ec8ac2"
+    "scripts/verify-mysql-gnutls-source.py": "8a904edc95a335791f71f589be85feda77e2feaf43ac499d5d60a74ef2ec8ac2",
+    "licenses/caddy-apk-tools-3.0.14-source.json": "91465939696fbeb404bdf39eabdca7fd16aff53966a8777c9541ad14a03f096e"
   },
   "bundles": [
     {
@@ -20556,6 +20557,13 @@
       "upstreamInputLock": "licenses/caddy-apk-tools-3.0.13-source.json",
       "noticeMembers": [
         "alpine-sources/apk-tools-3.0.13-r0/LICENSE"
+      ]
+    },
+    {
+      "id": "caddy-apk-tools-3.0.14",
+      "upstreamInputLock": "licenses/caddy-apk-tools-3.0.14-source.json",
+      "noticeMembers": [
+        "alpine-sources/apk-tools-3.0.14-r0/LICENSE"
       ]
     }
   ],

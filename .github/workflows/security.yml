@@ -58,7 +58,21 @@ jobs:
           mkdir -p .local
           docker image save ai-order-assistant-proxy:latest ai-order-assistant-prometheus:3.16.0-security1 ai-order-assistant-alertmanager:0.34.2-security1 | gzip -1 > .local/infrastructure-images.tar.gz
       - name: Verify every distributed layer and its complete source and notices
+        id: infrastructure_distribution
         run: python -B scripts/verify-container-distribution.py --archive .local/infrastructure-images.tar.gz --lock licenses/container-distribution.lock.json --output .local/infrastructure-distribution --write-notices
+      - name: Collect narrow source review evidence if distribution verification fails
+        if: failure() && steps.infrastructure_distribution.outcome == 'failure'
+        id: distribution_diagnostics
+        run: python -B scripts/inspect-distribution-failure.py --inspection .local/infrastructure-distribution/inspection --output .local/infrastructure-distribution/diagnostics
+      - name: Preserve failed public infrastructure review evidence
+        if: failure() && steps.distribution_diagnostics.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: infrastructure-review-evidence-${{ github.sha }}
+          path: .local/infrastructure-distribution/diagnostics/
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
       - name: Preserve verified infrastructure images for deployment
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
