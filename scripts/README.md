@@ -43,6 +43,7 @@
 | 入口 | 作用与边界 |
 |---|---|
 | `inspect-distribution-images.py` | 解析实际 Docker 归档、逐层文件/原生 ELF/Go build info/系统库存和通知；保留已覆盖的下层内容，不运行镜像程序；历史输入见 `licenses/historical-ci-images.json` |
+| `verify-mysql-runtime-source.py` | 对实际构建的 MySQL 镜像核验固定 Oracle GnuTLS 与 SQLite 对应源 RPM 的完整摘要、签名及已安装包源码身份；两者均通过才生成回执 |
 | `verify-container-distribution.py` | 对实际基础设施归档执行门禁；校验构建输入、每层、Go/OS组件、固定Release基础与增量材料及逐文件摘要，`--write-notices` 输出原文通知和源码入口 |
 | `fetch-distribution-materials.py` | 按 SHA-256、SHA-512 或 Go `h1` 获取锁定源码；验证多级 archiveMember 依赖后再提取通知，拒绝缺项、摘要变化及路径越界 |
 | `build-distribution-bundle.py` | 对已取得材料复验，保留源码/配方/版权/原 NOTICE，收集 PATENTS 与 JRE 法律例外；生成全文通知、内部 `MANIFEST.json`、逐文件哈希及确定性归档，完成整包回读 |
@@ -67,14 +68,14 @@ python -B scripts/publish-source-materials.py --input .local/license-bundles/os 
 
 [安全工作流](../.github/workflows/security.yml)仅在全五级漏洞扫描和分发材料门禁均成功后，上传镜像归档及 `NOTICES.txt`、`source-materials.json`、`verification.json`。历史基础材料与适用增量共同按锁核对，摘要、原通知和回执持续保存，不因短期CI工件到期删除Release源资产。[历史候选重建工作流](../.github/workflows/reproduce-container-candidates.yml)支持 v0.1.2、v0.1.3 和 v0.1.4。v0.1.4 使用 Go 1.27.4 精确重放传输归档，前两版使用各自冻结的 Go 1.25.3 配方。v0.2.0 的已验证候选归档可从 [v0.2.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.2.0) 获取。[容器发布工作流](../.github/workflows/publish-containers.yml)只推广已验应用候选；日常升级仍走 `operations/release.py` 的不可变摘要、备份、独立恢复和数据保留流程。
 
-v0.4.0 Agent 的 Alpine v3.24 对应源码已单独核定；以下是**本机候选源附件**的重建入口，不代表 Gateway 制品、整版业务验收或正式发布已完成。源锁与实际候选来源身份固定，两个输出目录请独立于日常环境，首次使用新目录：
+冻结源码（`079df3eb1c10fb1dafd365b033606c674626fd56`）的 v0.4.0 Agent Alpine v3.24 对应源码已单独核定；以下是该**本机候选源附件**的重建入口，不代表随后修改的源码、Gateway 制品、整版业务验收或正式发布已完成。源锁与实际候选来源身份固定，两个输出目录请独立于日常环境，首次使用新目录：
 
 ```powershell
 python -B scripts/fetch-distribution-materials.py --lock licenses/runtime-source-20261222.json --output .local/runtime-source-20261222
 python -B scripts/reproduce-runtime-source.py --spec licenses/runtime-source-20261222-candidate.json --materials .local/runtime-source-20261222 --output .local/runtime-source-20261222-archive
 ```
 
-第二条只接受与已核验源锁及原归档 SHA-256、字节数完全一致的结果，并生成逐成员回读记录；没有任何上传入口。正式应用制品的清单须在两个实际应用镜像及完整验收通过后另行确定。
+第二条只接受与已核验源锁及原归档 SHA-256、字节数完全一致的结果，并生成逐成员回读记录；没有任何上传入口。正式应用制品的清单须在最终冻结源码、两个实际应用镜像及完整验收通过后另行确定；源码修订变化时不能把这一候选清单当作新制品的身份凭据。
 
 ## 配置与静态检查
 

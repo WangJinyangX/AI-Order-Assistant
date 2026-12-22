@@ -10,18 +10,27 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = ROOT / "licenses/mysql-gnutls-3.8.10-10.el9_9-source.json"
-OUTPUT = ROOT / ".local/mysql-gnutls-source"
+PACKAGES = (
+    ("gnutls", "gnutls", ROOT / "licenses/mysql-gnutls-3.8.10-10.el9_9-source.json"),
+    ("sqlite-libs", "sqlite", ROOT / "licenses/mysql-sqlite-3.34.1-13.el9_9-source.json"),
+)
+OUTPUT = ROOT / ".local/mysql-runtime-source"
 ORACLE = "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/"
 
+SPEC = importlib.util.spec_from_file_location(
+    "distribution_materials", ROOT / "scripts/fetch-distribution-materials.py"
+)
+MATERIALS = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MATERIALS)
 
-def validate_manifest(manifest):
+
+def validate_manifest(manifest, binary_package, source_package):
     version = manifest["version"]
     if manifest["schemaVersion"] != 1 or not re.fullmatch(r"[0-9.]+-[0-9.]+\.el9_[0-9.]+", version):
         raise ValueError("Unexpected MySQL RPM source lock version")
     binary = manifest["binary"]
-    binary_name = f"gnutls-{version}.x86_64.rpm"
-    source_name = f"gnutls-{version}.src.rpm"
+    binary_name = f"{binary_package}-{version}.x86_64.rpm"
+    source_name = f"{source_package}-{version}.src.rpm"
     if len(manifest["materials"]) != 1:
         raise ValueError("Exactly one corresponding source RPM is required")
     source = manifest["materials"][0]
@@ -46,12 +55,15 @@ def verify_download(path, source, record):
     size = path.stat().st_size
     if digest != source["sha256"] or record.get("sha256") != digest:
         raise ValueError("Corresponding source RPM checksum mismatch")
-    if size <= 0 or record.get("bytes") != size or record.get("path") != source["localPath"]:
+    if (
+        size <= 0 or record.get("bytes") != size or record.get("path") != source["localPath"]
+        or (source.get("bytes") is not None and size != source["bytes"])
+    ):
         raise ValueError("Corresponding source RPM download receipt mismatch")
     return {"filename": path.name, "sha256": digest, "bytes": size}
 
 
-def verify_rpm_output(output, manifest):
+def verify_rpm_output(output, manifest, source_package):
     lines = output.splitlines()
     signatures = [
         line.strip() for line in lines
@@ -62,7 +74,7 @@ def verify_rpm_output(output, manifest):
     expected = {
         "binary": manifest["binary"]["filename"].removesuffix(".rpm"),
         "source_rpm": manifest["binary"]["sourceRPM"],
-        "source": "gnutls-" + manifest["version"],
+        "source": source_package + "-" + manifest["version"],
         "source_package": "1",
     }
     for key, value in expected.items():
@@ -75,52 +87,55 @@ def verify_rpm_output(output, manifest):
 def run(image_id):
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id):
         raise ValueError("Use the exact locally built MySQL image ID")
-    manifest = json.loads(LOCK.read_text(encoding="utf-8"))
-    source = validate_manifest(manifest)
-    # A clean output directory avoids reusing a stale validation receipt.
+    reviewed = []
+    for binary_package, source_package, lock in PACKAGES:
+        manifest = json.loads(lock.read_text(encoding="utf-8"))
+        source = validate_manifest(manifest, binary_package, source_package)
+        reviewed.append((binary_package, source_package, lock, manifest, source))
+    # A clean output directory avoids reusing stale validation receipts.
     OUTPUT.mkdir(parents=True, exist_ok=False)
-    spec = importlib.util.spec_from_file_location(
-        "distribution_materials", ROOT / "scripts/fetch-distribution-materials.py"
-    )
-    materials = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(materials)
-    records = materials.fetch_all(manifest, OUTPUT)
-    receipt = verify_download(OUTPUT / source["localPath"], source, records[0])
+    downloads = {
+        record["path"]: record
+        for record in MATERIALS.fetch_all({"materials": [item[4] for item in reviewed]}, OUTPUT)
+    }
     query = """
 set -eu
 export LC_ALL=C
 rpm --checksig --verbose "$1"
 printf 'binary='
-rpm -q --queryformat '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' gnutls
+rpm -q --queryformat '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\\n' "$2"
 printf 'source_rpm='
-rpm -q --queryformat '%{SOURCERPM}\n' gnutls
+rpm -q --queryformat '%{SOURCERPM}\\n' "$2"
 printf 'source='
-rpm -qp --queryformat '%{NAME}-%{VERSION}-%{RELEASE}\n' "$1"
+rpm -qp --queryformat '%{NAME}-%{VERSION}-%{RELEASE}\\n' "$1"
 printf 'source_package='
-rpm -qp --queryformat '%{SOURCEPACKAGE}\n' "$1"
+rpm -qp --queryformat '%{SOURCEPACKAGE}\\n' "$1"
 """
-    result = subprocess.run(
-        [
-            "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
-            "--tmpfs", "/tmp",
-            "--mount", f"type=bind,source={OUTPUT.resolve()},target=/evidence,readonly",
-            "--entrypoint", "/bin/sh", image_id, "-c", query, "rpm-source-check",
-            "/evidence/" + source["localPath"],
-        ],
-        capture_output=True, text=True, encoding="utf-8", timeout=120,
-    )
-    # The command reads RPM metadata only; no package is installed in this container.
-    if result.returncode:
-        raise RuntimeError("MySQL corresponding source RPM verification failed: " + result.stdout + result.stderr)
-    verified = verify_rpm_output(result.stdout, manifest)
-    result_data = {
-        "advisory": manifest["upstreamAdvisory"],
-        "lockSHA256": hashlib.sha256(LOCK.read_bytes()).hexdigest(),
-        "imageId": image_id,
-        "sourceVerified": True,
-        "source": receipt,
-        **verified,
-    }
+    packages = []
+    for binary_package, source_package, lock, manifest, source in reviewed:
+        receipt = verify_download(OUTPUT / source["localPath"], source, downloads[source["localPath"]])
+        result = subprocess.run(
+            [
+                "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
+                "--tmpfs", "/tmp",
+                "--mount", f"type=bind,source={OUTPUT.resolve()},target=/evidence,readonly",
+                "--entrypoint", "/bin/sh", image_id, "-c", query, "rpm-source-check",
+                "/evidence/" + source["localPath"], binary_package,
+            ],
+            capture_output=True, text=True, encoding="utf-8", timeout=120,
+        )
+        # Only reads RPM metadata; no package is installed in this container.
+        if result.returncode:
+            raise RuntimeError("MySQL corresponding source RPM verification failed: " + result.stdout + result.stderr)
+        verified = verify_rpm_output(result.stdout, manifest, source_package)
+        packages.append({
+            "package": binary_package,
+            "advisory": manifest["upstreamAdvisory"],
+            "lockSHA256": hashlib.sha256(lock.read_bytes()).hexdigest(),
+            "source": receipt,
+            **verified,
+        })
+    result_data = {"imageId": image_id, "sourceVerified": True, "packages": packages}
     (OUTPUT / "verification.json").write_text(json.dumps(result_data, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result_data))
 

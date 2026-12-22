@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scope": "Fixed corresponding-source verification inputs for the signed Oracle Linux 9 SQLite library runtime update used by the MySQL and backup images.",
+  "upstreamAdvisory": "ELSA-2026-120656",
+  "version": "3.34.1-13.el9_9",
+  "repositoryUpdateInfoSHA256": "bfba24bd962ab5d4a11ce96608f71328d3c6711c71bd66e0b6d5ea63ee18ca34",
+  "binary": {
+    "filename": "sqlite-libs-3.34.1-13.el9_9.x86_64.rpm",
+    "sourceURL": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/sqlite-libs-3.34.1-13.el9_9.x86_64.rpm",
+    "sha256": "46e49c6929cef1aeef2bb18c03b5ff91a942b31b2d244d8b3bf9b273f4e96ef7",
+    "bytes": 659875,
+    "sourceRPM": "sqlite-3.34.1-13.el9_9.src.rpm"
+  },
+  "materials": [
+    {
+      "localPath": "sqlite-3.34.1-13.el9_9.src.rpm",
+      "sourceURL": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackageSource/sqlite-3.34.1-13.el9_9.src.rpm",
+      "sha256": "b2b16bf46d56ea1f747c0aa3dab2d5731a2554660f25379c1f5c6b4a97904f74",
+      "bytes": 25163022,
+      "role": "corresponding source RPM"
+    }
+  ],
+  "repositoryUpdateInfoURL": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/repodata/bfba24bd962ab5d4a11ce96608f71328d3c6711c71bd66e0b6d5ea63ee18ca34-updateinfo.xml.gz",
+  "appstreamUpdateInfoURL": "https://yum.oracle.com/repo/OracleLinux/OL9/appstream/x86_64/repodata/be7b49df1eb3a53d14a4878d2ed9890ffc3d7e9fe7657d391e3ccbfb46b2d6c5-updateinfo.xml.gz",
+  "appstreamUpdateInfoSHA256": "be7b49df1eb3a53d14a4878d2ed9890ffc3d7e9fe7657d391e3ccbfb46b2d6c5"
+}
