@@ -7,8 +7,6 @@ import secrets
 import threading
 import time
 from collections import deque
-from contextlib import contextmanager
-from contextvars import ContextVar
 from typing import List
 
 from fastapi import FastAPI, Header, HTTPException
@@ -17,6 +15,7 @@ from fastapi.responses import PlainTextResponse
 import redis
 
 from .config import settings
+from .request_audit import complete_audit, record_chat_metrics, request_metrics
 from .redis_client import close_redis_client, get_redis_client
 from .budget import (
     admission, remaining, BudgetExceeded, CapacityExceeded, gauges, provider_usage, evaluation_trace,
@@ -138,92 +137,8 @@ def _apply_rate_limit(user_id: str) -> None:
         _allow_in_memory(key)
 
 
-_request_audit: ContextVar[dict | None] = ContextVar("request_audit", default=None)
-
-
 def _record_chat_metrics(entry: dict) -> None:
-    audit = _request_audit.get()
-    if audit is None:
-        metrics_record(entry)
-    else:
-        audit.update(entry)
-
-
-def _complete_audit(audit: dict, response) -> None:
-    data = response.model_dump() if isinstance(response, ChatResponse) else response
-    calls = data.get("toolCalls") or []
-    outcome = data.get("outcome") or "completed"
-    audit.update(
-        {
-            "outcome": outcome,
-            "success": outcome == "completed",
-            "errorCategory": data.get("errorCategory") or audit.get("errorCategory"),
-            **(data.get("modelUsage") or {}),
-        }
-    )
-    # The single-shop graph has richer internal tool metadata already recorded.
-    if audit["routing"] == "campus":
-        audit.update(
-            {
-                "toolEvents": calls,
-                "toolCalls": len(calls),
-                "toolOk": sum(c.get("status") == "ok" for c in calls),
-                "toolFailureCount": sum(c.get("status") != "ok" for c in calls),
-            }
-        )
-
-
-@contextmanager
-def _request_metrics(req, routing: str):
-    started = time.perf_counter()
-    audit = {
-        "traceId": req.requestId,
-        "model": settings.llm_model,
-        "rounds": len(getattr(req, "history", [])) + 1,
-        "graphIterations": 0,
-        "toolCalls": 0,
-        "toolOk": 0,
-        "toolEvents": [],
-        "routing": routing,
-        "success": False,
-        "outcome": "failed",
-        "toolFailureCount": 0,
-        "errorCategory": None,
-    }
-    token = _request_audit.set(audit)
-    try:
-        yield audit
-    except HTTPException as exc:
-        categories = {
-            400: "invalid_request",
-            401: "internal_auth_failed",
-            403: "internal_auth_failed",
-            429: "agent_capacity",
-            503: "agent_unavailable",
-            504: "agent_deadline",
-        }
-        audit.update(
-            {
-                "success": False,
-                "outcome": "failed",
-                "errorCategory": audit.get("errorCategory")
-                or categories.get(exc.status_code, "request_failed"),
-            }
-        )
-        raise
-    except Exception:
-        audit.update(
-            {
-                "success": False,
-                "outcome": "failed",
-                "errorCategory": audit.get("errorCategory") or "request_execution_error",
-            }
-        )
-        raise
-    finally:
-        _request_audit.reset(token)
-        audit["latencyMs"] = round((time.perf_counter() - started) * 1000, 1)
-        metrics_record(audit)
+    record_chat_metrics(entry, metrics_record)
 
 
 def _record_rate_limit_failure(category: str, request_id: str) -> None:
@@ -505,7 +420,7 @@ def chat(
     x_agent_merchant_id: str | None = Header(default=None),
     x_agent_deadline: str | None = Header(default=None),
 ):
-    with _request_metrics(req, "agent") as audit:
+    with request_metrics(req, "agent", model=settings.llm_model, record=metrics_record) as audit:
         _verify_internal_access(x_agent_internal_key)
         if x_agent_merchant_id != str(req.merchantId) or x_agent_deadline != str(
             req.deadlineEpochMs
@@ -515,7 +430,7 @@ def chat(
             with admission(req.merchantId, req.deadlineEpochMs / 1000):
                 response = _chat(req, x_agent_internal_key, x_agent_user_id)
                 response.modelUsage = provider_usage()
-                _complete_audit(audit, response)
+                complete_audit(audit, response)
                 return response
         except CapacityExceeded:
             raise HTTPException(
@@ -535,7 +450,7 @@ def campus_chat(
     x_agent_merchant_id: str | None = Header(default=None),
     x_agent_deadline: str | None = Header(default=None),
 ):
-    with _request_metrics(req, "campus") as audit:
+    with request_metrics(req, "campus", model=settings.llm_model, record=metrics_record) as audit:
         _verify_internal_request(x_agent_internal_key, x_agent_user_id, req.requestId)
         if (
             str(req.userId) != x_agent_user_id
@@ -546,7 +461,7 @@ def campus_chat(
         try:
             with admission(0, req.deadlineEpochMs / 1000, campus_user_id=req.userId):
                 response = run_campus(req)
-                _complete_audit(audit, response)
+                complete_audit(audit, response)
                 if settings.evaluation_run_id:
                     response["evaluationTrace"] = evaluation_trace()
                 return response

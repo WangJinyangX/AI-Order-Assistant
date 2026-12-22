@@ -71,7 +71,7 @@
 2. [app/agent/campus/__init__.py](../agent-service/app/agent/campus/__init__.py)：校园对话与跨店工具编排。`schemas.py` 定义工具参数，`authorization.py` 校验加购指令，`history.py` 管理上下文，`model_view.py` 控制模型可见字段，`responses.py` 生成回复。对照 Java 的 [CampusAssistantController.java](../java-gateway/src/main/java/com/ai/assistant/controller/CampusAssistantController.java)。
 3. [app/gateway/java_client.py](../agent-service/app/gateway/java_client.py)：工具如何回调 Java；权限、价格、库存和交易仍由 Java 校验。
 4. [app/agent/graph.py](../agent-service/app/agent/graph.py)、`tools.py`、`cart_router.py` 和 `app/rag/`：原单店编排、工具、确定性购物车路由与 FAQ。
-5. `app/config.py`、`redis_client.py`、`budget.py`、`metrics.py`、`backup_metrics.py`：配置、共享 Redis 连接、额度、日志指标和备份健康指标。
+5. `app/config.py`、`redis_client.py`、`budget.py`、`request_audit.py`、`metrics.py`、`backup_metrics.py`：配置、共享 Redis 连接、额度、请求级审计聚合、日志指标和备份健康指标。两个聊天入口共用请求级审计上下文；指标写入仍由 metrics.py 管理。
 
 普通页面操作通过 Java 完成。AI 对话经 Java 调用 Python，Python 按需回调 Java 工具。AI 可以准备购物车或草稿，确认下单、取消和支付仍需顾客在页面操作。模型与第三方支付网络调用不放进数据库事务内；支付、退款和通知任务保存在 MySQL，重启后继续查询或处理，渠道结果未知时保留待查询状态。FAQ 的运行时能力约束见 `app/rag/runtime_policy.py`。
 
