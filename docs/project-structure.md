@@ -10,7 +10,7 @@
 | `agent-service/` | FastAPI、Agent 编排、工具、FAQ、Python 测试与评测 | 理解需求、调用 Java，不直接修改业务数据库 |
 | `compose.yaml` | 唯一默认 Compose 入口 | 日常启动与维护基线 |
 | `deploy/docker/` | MySQL、Redis、Caddy、Prometheus、Alertmanager 构建上下文 | 各自 Dockerfile 及独立构建输入 |
-| `deploy/compose/` | 场景覆盖、运行绑定配置、备份脚本和 CI 夹具 | 与根入口按需叠加；服务专属 Dockerfile 位于服务目录 |
+| `deploy/compose/` | 场景覆盖（含正式镜像启动）、运行绑定配置、备份脚本和 CI 夹具 | 与根入口按需叠加；服务专属 Dockerfile 位于服务目录 |
 | `scripts/` | 初始化、备份恢复及巡检归 `operations/`，安全扫描与静态检查；`acceptance/` 为系统验收和校园评测，`browser/` 为浏览器测试 | 按 [脚本索引](../scripts/README.md) 选择，不必全部执行 |
 | `load/` | k6 普通业务与 AI 压测场景 | 需要性能验证时再读；不是启动依赖 |
 | `docs/` | 业务说明、运维、阅读指南、截图与历史入口 | 先读当前说明，按需追溯历史 |

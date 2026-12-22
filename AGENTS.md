@@ -7,7 +7,7 @@ AI-Order-Assistant is a Java/Spring Boot campus commerce application with a Pyth
 - `java-gateway/`: Java 21, same-origin browser pages, identity, catalog, quotes, inventory, payments, fulfillment and migration ownership.
 - `agent-service/`: Python 3.13, FastAPI, LangGraph, model and tool orchestration; business data and authoritative mutations remain in Java.
 - `compose.yaml`: the sole current default Compose entry point. `deploy/docker/` contains infrastructure build contexts; `deploy/compose/` contains scene overlays, bind-mounted configuration, and CI-only fixtures.
-- `scripts/operations/`: initialization, backup/recovery, local release and integration operations; `scripts/acceptance/` and `scripts/browser/`: isolated business and model acceptance; `scripts/`: remaining cross-project checks and distribution tools.
+- `scripts/operations/`: initialization, backup/recovery, local release and integration operations; `scripts/acceptance/` and `scripts/browser/`: isolated business and model acceptance; `scripts/`: remaining cross-cutting checks and distribution tools; load/ contains load scenarios, docs/ guides, and licenses/ corresponding source materials.
 
 Read [CONTRIBUTING](CONTRIBUTING.md), [project structure](docs/project-structure.md), [commerce workflows](docs/campus-commerce.md), [operations](docs/operations.md) and [distribution](docs/distribution.md) before modifying the corresponding areas.
 

@@ -82,7 +82,7 @@ Windows 启动脚本会生成私有 `.env` 和随机演示密码。保留 `DEMO_
 
 **Windows 使用发布镜像**
 
-按选定发布说明中的同版首次镜像启动指南，依次初始化配置、按摘要拉取 Gateway 和 Agent、构建三个配套服务，再启动应用。历史 v0.3.1 的完整示例见[首次镜像启动](docs/distribution.md#首次镜像启动)。不要加 `-Build`，否则会从源码重建应用。
+依照[当前布局的正式镜像启动](docs/distribution.md#当前布局的正式镜像启动)，复制选定发布的两张仓库完整摘要，使用 published.yml 覆盖并构建配套服务。历史 v0.3.1 使用其[历史首次镜像启动](docs/distribution.md#首次镜像启动)。不要加 `-Build`，否则会从源码重建应用。
 
 **Windows 从源码构建**
 
@@ -107,11 +107,11 @@ APP_REVISION="$(git rev-parse HEAD)" docker compose --env-file .env -p ai-order-
 
 启动前，将 `.env` 中的数据库、Redis、平台及演示账号密码和认证密钥全部替换为各自独立的随机值。账号密码至少 12 位，认证密钥至少 32 字符；完整名称见 [.env.example](.env.example)。保留 `DEMO_SEED_ENABLED=true` 以体验演示数据，模型密钥可留空。数据库结构由一次性 `migrate` 服务更新，成功退出后才启动网关；五个日常服务持续运行。
 
-Linux 使用预构建镜像时，遵循所选发布说明的同版分发指南；[v0.3.1 Linux 历史示例](docs/distribution.md#linux-首次部署)仅用于该版本。以上流程用于全新数据库；已有数据升级请先阅读选定发布的同版升级门禁；历史[ v0.3.1 升级示例](docs/distribution.md#已有数据的升级)只供该标签使用。macOS 和 arm64 未纳入本版验收。
+Linux 使用预构建镜像时，遵循所选发布说明及[当前布局的正式镜像启动](docs/distribution.md#当前布局的正式镜像启动)；[v0.3.1 Linux 历史示例](docs/distribution.md#linux-首次部署)仅用于该版本。以上流程用于全新数据库；已有数据升级请先阅读选定发布的同版升级门禁；历史[ v0.3.1 升级示例](docs/distribution.md#已有数据的升级)只供该标签使用。macOS 和 arm64 未纳入本版验收。
 
 </details>
 
-需要断点调试时，使用 JDK 21、Maven 和 Python 3.13，按[宿主源码开发](docs/operations.md#宿主源码开发)配置独立数据库、迁移与两个进程。已有数据的镜像升级请使用[升级流程](docs/distribution.md#已有数据的升级)，先备份并独立验证恢复。
+需要断点调试时，使用 JDK 21、Maven 和 Python 3.13，按[宿主源码开发](docs/operations.md#宿主源码开发)配置独立数据库、迁移与两个进程。已有数据的镜像升级请使用[当前升级流程](docs/distribution.md#当前布局的已有数据升级)，先备份并独立验证恢复；历史版本按其同版指南操作。
 
 ### 4. 访问并登录
 
@@ -200,7 +200,7 @@ LLM_MODEL=gpt-6-luna
 
 ```powershell
 $env:APP_REVISION = git rev-parse HEAD
-.\scripts\start-demo.ps1 -Build
+.\scripts\operations\start-demo.ps1 -Build
 ```
 
 打开 [独立校园演示](http://127.0.0.1:19092/campus/)。脚本启动独立的 `ai-order-demo` 项目及数据卷，新增两个校区、两家店、顾客、两位店主、店员、两位骑手、店铺券与平台券、配送规则和预约时段。日常 `9090` 环境保留，演示环境默认不调用付费模型。
@@ -228,7 +228,7 @@ $env:APP_REVISION = git rev-parse HEAD
 
 ## 稳定性与日常维护
 
-在项目根目录运行 `.\scripts\check-operations.ps1` 可检查服务和备份状态。巡检参数、备份停用标记、恢复步骤和公网检查见[部署与运维指南](docs/operations.md)。
+在项目根目录运行 `.\scripts\operations\check-operations.ps1` 可检查服务和备份状态。巡检参数、备份停用标记、恢复步骤和公网检查见[部署与运维指南](docs/operations.md)。
 
 ## 页面预览
 

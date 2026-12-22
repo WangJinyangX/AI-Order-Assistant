@@ -2,7 +2,7 @@
 
 本项目保留默认本地模拟模式，并提供微信支付服务商合单、阿里云短信与 OSS、高德地图，以及外部 MySQL/Redis 的接入入口。本文约定的是这些具体服务及协议；更换服务商、增加平台抽佣或改变资金模式属于新的开发范围。
 
-默认使用本地模式。v0.3.1 的本地演示采用模拟支付。接入真实服务后，按下文逐项完成实联验收。 [v0.3.1 发布验收](verification/2026-12-14-v0.3.1.md)
+默认使用本地模式与模拟支付；历史 v0.3.1 已完成相应验收。接入真实服务后，按下文逐项完成实联验收。 [v0.3.1 发布验收](verification/2026-12-14-v0.3.1.md)
 
 ## 1. 配置和启动约定
 
@@ -198,7 +198,7 @@ python scripts/operations/release.py prepare --project ai-order-assistant --env-
 python scripts/operations/release.py deploy --project ai-order-assistant --env-file .env --gateway-image 仓库/gateway@sha256:实际64位摘要 --agent-image 仓库/agent@sha256:实际64位摘要 --backup-file 实际备份.sql --restore-report 实际恢复报告.json
 ```
 
-云部署加`--cloud`，公网加`--public --proxy-image 仓库/caddy@sha256:实际摘要`，已准备告警配置则加`--operations`。公网/云发布运行生产配置检查。发布要求三十小时内创建的原始快照及与其匹配的独立 integration 恢复报告，恢复结构至少为 V9，v0.3.1 使用 V11；存在媒体记录时还要加`--media-restore-report .local/media-restore.json`，数量和清单摘要必须一致。先迁移再启动应用，镜像不重新构建、不删除业务卷。发布回执位于`.local/releases/项目/时间/receipt.json`，`last-successful.json`记录最近成功发布，当前服务状态通过巡检获取。
+云部署加`--cloud`，公网加`--public --proxy-image 仓库/caddy@sha256:实际摘要`，已准备告警配置则加`--operations`。公网/云发布运行生产配置检查。发布要求三十小时内创建的原始快照及与其匹配的独立 integration 恢复报告，恢复结构至少为 V9；当前源码所含迁移最高为 V11；存在媒体记录时还要加`--media-restore-report .local/media-restore.json`，数量和清单摘要必须一致。先迁移再启动应用，镜像不重新构建、不删除业务卷。发布回执位于`.local/releases/项目/时间/receipt.json`，`last-successful.json`记录最近成功发布，当前服务状态通过巡检获取。
 
 回滚使用先前成功回执，同时重新提供有效备份和恢复报告，并显式确认旧应用兼容当前数据库结构：
 

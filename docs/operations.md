@@ -59,7 +59,7 @@ docker compose -p ai-order-assistant -f compose.yaml stop
 
 ```powershell
 New-Item -ItemType Directory -Force .local/development | Out-Null
-.\scripts\initialize-env.ps1 -EnvPath .local/development/.env
+.\scripts\operations\initialize-env.ps1 -EnvPath .local/development/.env
 @'
 services:
   mysql:
@@ -81,7 +81,10 @@ Get-Content .local/development/.env | ForEach-Object {
 $env:DB_URL = 'jdbc:mysql://127.0.0.1:13306/ai_order_assistant?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true'
 mvn -B -ntp -DskipTests package -f java-gateway/pom.xml
 if ($LASTEXITCODE -ne 0) { throw 'Java build failed' }
-java "-Dloader.main=com.ai.assistant.config.DatabaseMigration" -cp java-gateway/target/assistant-gateway-0.3.1.jar org.springframework.boot.loader.launch.PropertiesLauncher
+$pom = [xml](Get-Content -LiteralPath java-gateway/pom.xml -Raw)
+$gatewayJar = Join-Path java-gateway/target ("{0}-{1}.jar" -f $pom.project.artifactId, $pom.project.version)
+if (-not (Test-Path -LiteralPath $gatewayJar)) { throw "Missing current application JAR" }
+java "-Dloader.main=com.ai.assistant.config.DatabaseMigration" -cp $gatewayJar org.springframework.boot.loader.launch.PropertiesLauncher
 if ($LASTEXITCODE -ne 0) { throw 'Database migration failed' }
 $env:DB_USERNAME = 'ai_order_app'
 $env:DB_PASSWORD = $env:DB_APP_PASSWORD
@@ -94,7 +97,7 @@ $env:AI_ADMISSION_REDIS_ENABLED = 'false'
 mvn -f java-gateway/pom.xml spring-boot:run
 ```
 
-上面的 `-DskipTests` 只服务宿主开发构建，相关测试见 [CONTRIBUTING](../CONTRIBUTING.md)。Java 进程使用上述显式导入的配置。迁移凭据只给一次性进程，HTTP 应用使用 DML 账号。JAR 文件名对应 v0.3.1 源码，修改应用版本时同步核对构建名称。
+上面的 `-DskipTests` 只服务宿主开发构建，相关测试见 [CONTRIBUTING](../CONTRIBUTING.md)。Java 进程使用上述显式导入的配置。迁移凭据只给一次性进程，HTTP 应用使用 DML 账号。JAR 文件名取自当前源码的 Maven 项目坐标，避免使用上次构建遗留产物。
 
 在另一个 PowerShell 窗口、同一开发副本根目录为 Agent 准备专属 Python 3.13 环境。仅从同一私有开发配置设置内部认证及监控密钥，不复制日常`.env`：
 
@@ -249,9 +252,9 @@ docker compose -p ai-order-assistant -f compose.yaml --profile manual-backup up 
 显式启用后，自动备份每次最多等待数据库就绪 120 秒，探测同时检查 DNS、连接、认证和目标库。Docker 引擎重启不会重新执行 Compose 的依赖启动顺序，因此不能只依赖 `depends_on`。就绪超时或导出失败后保留失败状态，由同一容器按 30、60、120、300 秒顺序退避，之后每 300 秒重试；成功后等待 86400 秒。整个循环只运行一个备份子进程，退出时终止并等待该子进程。巡检仅在备份容器存在且未停用时要求其 `healthy`，仅有进程运行不算通过。
 
 ```powershell
-.\scripts\backup-db.ps1
+.\scripts\operations\backup-db.ps1
 # 恢复到独立临时 MySQL，不覆盖正式数据库
-.\scripts\restore-db.ps1 -BackupFile .\backups\orders-时间戳.sql -IntegrationSchema
+.\scripts\operations\restore-db.ps1 -BackupFile .\backups\orders-时间戳.sql -IntegrationSchema
 ```
 
 后台服务启用后的默认周期为每日一次，通常保留最近七份；未通过校验的旧备份保留供人工检查。成功导出将SQL、`.sha256`和`.metadata.json`作为同一备份集，额外副本同步复制并校验元数据。metadata绑定SQL摘要和UTC原始创建时间，不能用复制／下载后的文件时间判断快照年龄。
@@ -287,11 +290,11 @@ Prometheus 仅绑定 `127.0.0.1:19091`，内部鉴权密钥在运行时注入。
 只读巡检可直接运行或交给 Windows 任务计划：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-operations.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\operations\check-operations.ps1
 # 仅显式指定时写JSON报告；可按自己的备份周期调整30小时阈值
-.\scripts\check-operations.ps1 -MaxBackupAgeHours 30 -ReportPath .\.local\operations-check.json
+.\scripts\operations\check-operations.ps1 -MaxBackupAgeHours 30 -ReportPath .\.local\operations-check.json
 # 仅在已配置公网代理、域名与可信 TLS 后启用；不携带账号或密钥
-.\scripts\check-operations.ps1 -PublicBaseUrl 'https://orders.example.com'
+.\scripts\operations\check-operations.ps1 -PublicBaseUrl 'https://orders.example.com'
 ```
 
 巡检始终要求五个核心服务存在：MySQL、Redis、gateway、agent 须 running 且 healthy，Prometheus 须 running。备份容器只有存在且未被本机标记停用时才要求 running/healthy；未启用后台备份容器不会被当作缺失核心服务。
