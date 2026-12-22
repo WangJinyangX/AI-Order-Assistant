@@ -12,9 +12,12 @@ import java.security.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -36,6 +39,8 @@ class WechatReconciliationMySqlIntegrationTest {
   private JdbcTemplate db;
   private PaymentReconciliationService service;
   private boolean corruptHash, corruptSignature;
+  private String hashType;
+  private final AtomicInteger downloads = new AtomicInteger();
   private byte[] bill;
 
   @BeforeAll
@@ -94,39 +99,45 @@ class WechatReconciliationMySqlIntegrationTest {
                     .getBytes(StandardCharsets.UTF_8));
             assertTrue(verifier.verify(Base64.getDecoder().decode(fields.get("signature"))));
             byte[] response;
-            if (exchange.getRequestURI().getPath().equals("/v3/bill/tradebill")) {
+            boolean metadata = exchange.getRequestURI().getPath().equals("/v3/bill/tradebill");
+            if (metadata) {
               assertTrue(exchange.getRequestURI().getRawQuery().contains("sub_mchid=190000002"));
               String hash =
-                  HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bill));
+                  HexFormat.of().formatHex(MessageDigest.getInstance(
+                      "SHA1".equals(hashType) ? "SHA-1" : "SHA-256").digest(bill));
               response =
                   JSONObject.of(
                           "download_url",
                           "https://api.mch.weixin.qq.com/fixture-bill",
                           "hash_type",
-                          "SHA256",
+                          hashType,
                           "hash_value",
-                          corruptHash ? "0".repeat(64) : hash)
+                          corruptHash ? "0".repeat(hash.length()) : hash)
                       .toJSONString()
                       .getBytes(StandardCharsets.UTF_8);
             } else {
               assertEquals("/fixture-bill", exchange.getRequestURI().getPath());
+              downloads.incrementAndGet();
               response = bill;
             }
-            String stamp = Long.toString(Instant.now().getEpochSecond()), nonce = "bill-response";
-            var signer = Signature.getInstance("SHA256withRSA");
-            signer.initSign(platform.getPrivate());
-            signer.update(
-                (stamp + "\n" + nonce + "\n" + new String(response, StandardCharsets.UTF_8) + "\n")
-                    .getBytes(StandardCharsets.UTF_8));
-            exchange.getResponseHeaders().set("Wechatpay-Timestamp", stamp);
-            exchange.getResponseHeaders().set("Wechatpay-Nonce", nonce);
-            exchange.getResponseHeaders().set("Wechatpay-Serial", "PUB_KEY_ID_TEST");
-            exchange
-                .getResponseHeaders()
-                .set(
-                    "Wechatpay-Signature",
-                    Base64.getEncoder()
-                        .encodeToString(corruptSignature ? new byte[256] : signer.sign()));
+            // Official download responses omit signature headers; only metadata is signed.
+            if (metadata) {
+              String stamp = Long.toString(Instant.now().getEpochSecond()), nonce = "bill-response";
+              var signer = Signature.getInstance("SHA256withRSA");
+              signer.initSign(platform.getPrivate());
+              signer.update(
+                  (stamp + "\n" + nonce + "\n" + new String(response, StandardCharsets.UTF_8) + "\n")
+                      .getBytes(StandardCharsets.UTF_8));
+              exchange.getResponseHeaders().set("Wechatpay-Timestamp", stamp);
+              exchange.getResponseHeaders().set("Wechatpay-Nonce", nonce);
+              exchange.getResponseHeaders().set("Wechatpay-Serial", "PUB_KEY_ID_TEST");
+              exchange
+                  .getResponseHeaders()
+                  .set(
+                      "Wechatpay-Signature",
+                      Base64.getEncoder()
+                          .encodeToString(corruptSignature ? new byte[256] : signer.sign()));
+            }
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, response.length);
             exchange.getResponseBody().write(response);
@@ -188,6 +199,8 @@ class WechatReconciliationMySqlIntegrationTest {
   @BeforeEach
   void seed() {
     corruptHash = corruptSignature = false;
+    hashType = "SHA1";
+    downloads.set(0);
     serverFailure.set(null);
     for (String table :
         List.of(
@@ -220,8 +233,10 @@ class WechatReconciliationMySqlIntegrationTest {
     mysql.stop();
   }
 
-  @Test
-  void signedDownloadedBillReconcilesFeesAndDifferencesIdempotentlyWithoutSettlingFunds() {
+  @ParameterizedTest
+  @ValueSource(strings = {"SHA1", "SHA256"})
+  void signedDownloadedBillReconcilesFeesAndDifferencesIdempotentlyWithoutSettlingFunds(String algorithm) {
+    hashType = algorithm;
     assertEquals(true, service.reconcile(date).get("passed"));
     assertEquals(true, service.reconcile(date).get("passed"));
     assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM payment_provider_fee", Integer.class));
@@ -247,10 +262,13 @@ class WechatReconciliationMySqlIntegrationTest {
     assertNull(serverFailure.get());
   }
 
-  @Test
-  void corruptDownloadedHashCannotImportFeesOrReportAMatch() {
+  @ParameterizedTest
+  @ValueSource(strings = {"SHA1", "SHA256"})
+  void corruptDownloadedHashCannotImportFeesOrReportAMatch(String algorithm) {
+    hashType = algorithm;
     corruptHash = true;
     assertEquals(false, service.reconcile(date).get("passed"));
+    assertEquals(1, downloads.get());
     assertEquals(
         "ERROR", db.queryForObject("SELECT status FROM payment_reconciliation", String.class));
     assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM payment_provider_fee", Integer.class));
@@ -261,6 +279,7 @@ class WechatReconciliationMySqlIntegrationTest {
   void forgedMetadataSignatureCannotReachBillImport() {
     corruptSignature = true;
     assertEquals(false, service.reconcile(date).get("passed"));
+    assertEquals(0, downloads.get());
     assertEquals(
         "ERROR", db.queryForObject("SELECT status FROM payment_reconciliation", String.class));
     assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM payment_provider_fee", Integer.class));

@@ -2,7 +2,6 @@
 # 使用：
 #   conda env create -f environment.yml
 #   conda activate ai-order-agent
-# 或直接运行 run-agent.bat / run-agent.sh（脚本会自动使用该环境）
 name: ai-order-agent
 channels:
   - conda-forge

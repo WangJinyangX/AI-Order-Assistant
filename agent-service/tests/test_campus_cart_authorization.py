@@ -3,7 +3,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from app.agent.campus import CampusRequest, execute
+from app.agent.campus.runner import CampusRequest, execute
 
 
 class CampusCartAuthorizationTest(unittest.TestCase):
@@ -22,7 +22,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
     def assert_read_only(self, messages):
         payload = json.dumps({"productType": "SKU", "productId": 1, "quantity": 1})
         for message in messages:
-            with self.subTest(message=message), patch("app.agent.campus.JavaClient") as client:
+            with self.subTest(message=message), patch("app.agent.campus.runner.JavaClient") as client:
                 result = execute(self.request(message), "prepare_campus_cart", payload)
                 self.assertFalse(result["ok"])
                 self.assertEqual("cart_authorization_required", result["errorCategory"])
@@ -118,7 +118,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
         ]
         payload = json.dumps({"productType": "SKU", "productId": 1, "quantity": 1})
         for message in messages:
-            with self.subTest(message=message), patch("app.agent.campus.JavaClient") as client:
+            with self.subTest(message=message), patch("app.agent.campus.runner.JavaClient") as client:
                 client.return_value.post.return_value = 42
                 result = execute(self.request(message), "prepare_campus_cart", payload)
                 self.assertTrue(result["ok"])
@@ -136,7 +136,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
             "加购两份三杯鸡",
             "加购奶茶，每样2杯",
         ]:
-            with self.subTest(message=message), patch("app.agent.campus.JavaClient") as client:
+            with self.subTest(message=message), patch("app.agent.campus.runner.JavaClient") as client:
                 payload = json.dumps({"productType": "SKU", "productId": 1, "quantity": 2})
                 self.assertTrue(
                     execute(self.request(message), "prepare_campus_cart", payload)["ok"]
@@ -156,7 +156,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
             "我要一份饭和两杯奶茶，加入购物车",
             "我要两杯奶茶，加入购物车，一杯",
         ]:
-            with self.subTest(message=message), patch("app.agent.campus.JavaClient") as client:
+            with self.subTest(message=message), patch("app.agent.campus.runner.JavaClient") as client:
                 result = execute(
                     self.request(message),
                     "prepare_campus_cart",
@@ -180,7 +180,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
 
     def test_rejected_write_returns_clarification_without_another_model_call(self):
         from types import SimpleNamespace
-        from app.agent.campus import run
+        from app.agent.campus.runner import run
 
         tool = SimpleNamespace(
             id="quantity",
@@ -189,10 +189,10 @@ class CampusCartAuthorizationTest(unittest.TestCase):
                 arguments=json.dumps({"productType": "SKU", "productId": 1, "quantity": 1}),
             ),
         )
-        with patch("app.agent.campus._conversation", return_value=[]), patch(
-            "app.agent.campus.chat_with_tools",
+        with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+            "app.agent.campus.runner.chat_with_tools",
             return_value=SimpleNamespace(tool_calls=[tool], content=""),
-        ) as model, patch("app.agent.campus.JavaClient") as client:
+        ) as model, patch("app.agent.campus.runner.JavaClient") as client:
             result = run(self.request("把奶茶加入购物车，两杯"))
         self.assertEqual("needs_input", result["outcome"])
         self.assertEqual("cart_quantity_mismatch", result["errorCategory"])
@@ -202,7 +202,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
 
     def test_inline_count_conflict_after_menu_and_cart_reads_never_posts(self):
         from types import SimpleNamespace
-        from app.agent.campus import run
+        from app.agent.campus.runner import run
 
         def tool(name, **args):
             return SimpleNamespace(
@@ -213,11 +213,11 @@ class CampusCartAuthorizationTest(unittest.TestCase):
         write = tool("prepare_campus_cart", productType="SKU", productId=1, quantity=1)
         for message in ("我要两杯奶茶，加入购物车", "请帮我来两杯奶茶，加入购物车"):
             with self.subTest(message=message), patch(
-                "app.agent.campus._conversation", return_value=[]
-            ), patch("app.agent.campus.chat_with_tools", side_effect=[
+                "app.agent.campus.runner._conversation", return_value=[]
+            ), patch("app.agent.campus.runner.chat_with_tools", side_effect=[
                 SimpleNamespace(content="", tool_calls=reads),
                 SimpleNamespace(content="", tool_calls=[write]),
-            ]) as model, patch("app.agent.campus.JavaClient") as client:
+            ]) as model, patch("app.agent.campus.runner.JavaClient") as client:
                 client.return_value.get.side_effect = [
                     [{"id": 1, "type": "SKU", "merchantId": 5, "name": "奶茶"}],
                     [{"id": 5, "name": "茶饮店"}],
@@ -231,7 +231,7 @@ class CampusCartAuthorizationTest(unittest.TestCase):
 
     def test_clarification_preserves_completed_writes_but_drops_an_earlier_quote(self):
         from types import SimpleNamespace
-        from app.agent.campus import run
+        from app.agent.campus.runner import run
 
         def tool(index, name, args):
             return SimpleNamespace(
@@ -245,10 +245,10 @@ class CampusCartAuthorizationTest(unittest.TestCase):
             tool(3, "prepare_campus_cart", {**item, "productId": 2, "quantity": 1}),
             tool(4, "prepare_campus_cart", {**item, "productId": 3}),
         ]
-        with patch("app.agent.campus._conversation", return_value=[]), patch(
-            "app.agent.campus.chat_with_tools",
+        with patch("app.agent.campus.runner._conversation", return_value=[]), patch(
+            "app.agent.campus.runner.chat_with_tools",
             return_value=SimpleNamespace(tool_calls=pending, content=""),
-        ) as model, patch("app.agent.campus.JavaClient") as client:
+        ) as model, patch("app.agent.campus.runner.JavaClient") as client:
             client.return_value.post.side_effect = [42, {"id": "earlier-quote"}]
             result = run(self.request("加入购物车，每样两杯"))
         self.assertEqual("needs_input", result["outcome"])

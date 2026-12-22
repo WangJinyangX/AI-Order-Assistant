@@ -21,7 +21,8 @@ from .budget import (
     admission, remaining, BudgetExceeded, CapacityExceeded, gauges, provider_usage, evaluation_trace,
 )
 from .agent.graph import graph
-from .agent.campus import CampusRequest, run as run_campus
+from .agent.campus.runner import run as run_campus
+from .agent.campus.schemas import CampusRequest
 from .agent.llm import close_llm_client, is_available
 from .gateway.java_client import close_http_client
 from .metrics import record as metrics_record, stats as metrics_stats, start_writer, shutdown_writer

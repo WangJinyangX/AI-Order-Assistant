@@ -1,4 +1,4 @@
-package com.ai.assistant.controller;
+package com.ai.assistant.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,8 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ai.assistant.security.UserContext;
-import com.ai.assistant.service.BusinessException;
-import com.ai.assistant.service.PaymentSettings;
+import com.ai.assistant.controller.WechatOAuthController;
 import com.alibaba.fastjson2.JSON;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -110,7 +109,8 @@ class WechatOAuthMySqlIntegrationTest {
             .withProperty("payment.wechat.api-v3-key", "k".repeat(32))
             .withProperty("payment.wechat.notify-base-url", "https://payment.example");
     controller =
-        new WechatOAuthController(new PaymentSettings(environment), db, transactions, client);
+        new WechatOAuthController(
+            new WechatOAuthService(new PaymentSettings(environment), db, transactions, client));
   }
 
   @AfterEach

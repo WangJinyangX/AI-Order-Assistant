@@ -66,7 +66,7 @@ class BudgetBoundaryTest(unittest.TestCase):
 
     def test_expired_deadline_does_not_dispatch_write(self):
         ctx = ToolContext("token", merchant_id=2, deadline=time.time() - 1)
-        with patch("app.agent.tools._client") as downstream:
+        with patch("app.agent.tool_handlers._client") as downstream:
             result = execute_tool(
                 ctx, "create_order_draft", json.dumps({"items": [{"dishId": 1, "quantity": 1}]})
             )
@@ -75,7 +75,7 @@ class BudgetBoundaryTest(unittest.TestCase):
         downstream.assert_not_called()
 
     def test_merchant_cannot_be_supplied_by_model_arguments(self):
-        with patch("app.agent.tools._client") as downstream:
+        with patch("app.agent.tool_handlers._client") as downstream:
             result = execute_tool(
                 ToolContext("token", merchant_id=2),
                 "create_order_draft",
@@ -101,7 +101,7 @@ class BudgetBoundaryTest(unittest.TestCase):
         client = Mock()
         client.get.return_value = {"status": 1, "totalAmount": 10}
         ctx = ToolContext("token", merchant_id=2)
-        with patch("app.agent.tools._client", return_value=client):
+        with patch("app.agent.tool_handlers._client", return_value=client):
             result = execute_tool(ctx, "cancel_order", '{"order_id":7}')
         self.assertTrue(result["ok"])
         self.assertEqual("cancel_order", ctx.pending_confirmation["action"])
@@ -143,7 +143,7 @@ class BudgetBoundaryTest(unittest.TestCase):
         self.assertEqual(401, error.exception.status_code)
 
     def test_version_is_mandatory_before_update_dispatch(self):
-        with patch("app.agent.tools._client") as downstream:
+        with patch("app.agent.tool_handlers._client") as downstream:
             result = execute_tool(
                 ToolContext("token"),
                 "update_order_draft",

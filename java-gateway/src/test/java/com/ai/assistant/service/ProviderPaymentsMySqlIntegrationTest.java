@@ -4,6 +4,7 @@ import static com.ai.assistant.service.CommerceSupport.*;
 import static com.ai.assistant.service.CommerceTypes.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.ai.assistant.controller.ProviderPaymentController;
 import com.ai.assistant.dto.ConfirmDraftDTO;
 import com.ai.assistant.model.Order;
 import com.ai.assistant.model.OrderItem;
@@ -272,6 +273,7 @@ class ProviderPaymentsMySqlIntegrationTest {
   @Autowired CommerceAftersaleService aftersales;
   @Autowired CommerceFulfillmentService fulfillment;
   @Autowired ProviderPaymentService payments;
+  @Autowired ProviderPaymentController paymentController;
   @Autowired DraftService drafts;
   @Autowired OrderTransactionService legacyTransactions;
   @Autowired MerchantService merchants;
@@ -331,6 +333,23 @@ class ProviderPaymentsMySqlIntegrationTest {
         "INSERT INTO merchant_payment_binding(merchant_id,sub_mch_id,enabled)"
             + " VALUES(1,'2000000000',TRUE)");
     UserContext.setUser(1L, null);
+  }
+
+  @Test
+  void platformPaymentBindingRetainsRoleChecksAndPersistsTheChosenPartner() {
+    assertThrows(BusinessException.class, paymentController::bindings);
+    UserContext.set(99L, null, "PLATFORM_ADMIN", null);
+    assertEquals(1, paymentController.bindings().getCode());
+    assertThrows(IllegalArgumentException.class,
+        () -> paymentController.binding(1L, new ProviderPaymentController.Binding("invalid", false)));
+    assertEquals("2000000000", db.queryForObject(
+        "SELECT sub_mch_id FROM merchant_payment_binding WHERE merchant_id=1", String.class));
+    assertEquals(1, paymentController.binding(
+        1L, new ProviderPaymentController.Binding("2000000001", false)).getCode());
+    assertEquals("2000000001", db.queryForObject(
+        "SELECT sub_mch_id FROM merchant_payment_binding WHERE merchant_id=1", String.class));
+    assertEquals(Boolean.FALSE, db.queryForObject(
+        "SELECT enabled FROM merchant_payment_binding WHERE merchant_id=1", Boolean.class));
   }
 
   @AfterEach

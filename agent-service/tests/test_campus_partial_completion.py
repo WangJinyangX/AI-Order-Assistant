@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app.agent.campus import CampusRequest, run
+from app.agent.campus.runner import CampusRequest, run
 from app.agent.llm import LLMError
 from app.budget import BudgetExceeded
 
@@ -31,7 +31,7 @@ class CampusPartialCompletionTest(unittest.TestCase):
             requestId="partial-offline",
             deadlineEpochMs=int((time.time() + 30) * 1000),
         )
-        context = patch("app.agent.campus._conversation", return_value=[])
+        context = patch("app.agent.campus.runner._conversation", return_value=[])
         context.start()
         self.addCleanup(context.stop)
 
@@ -40,10 +40,10 @@ class CampusPartialCompletionTest(unittest.TestCase):
             content="",
             tool_calls=[tool("prepare_campus_cart", "one"), tool("prepare_campus_cart", "two")],
         )
-        with patch("app.agent.campus.chat_with_tools", return_value=response), patch(
-            "app.agent.campus.remaining", side_effect=[30, 30, BudgetExceeded("agent_deadline")]
+        with patch("app.agent.campus.runner.chat_with_tools", return_value=response), patch(
+            "app.agent.campus.runner.remaining", side_effect=[30, 30, BudgetExceeded("agent_deadline")]
         ), patch(
-            "app.agent.campus.execute", return_value={"ok": True, "data": {"cartVersion": 1}}
+            "app.agent.campus.runner.execute", return_value={"ok": True, "data": {"cartVersion": 1}}
         ) as execute:
             result = run(self.req)
         self.assertEqual(1, execute.call_count)
@@ -58,8 +58,8 @@ class CampusPartialCompletionTest(unittest.TestCase):
         response = SimpleNamespace(content="", tool_calls=[tool("prepare_campus_cart", "one")])
         for category in ("agent_deadline", "agent_token_budget"):
             with self.subTest(category=category), patch(
-                "app.agent.campus.chat_with_tools", side_effect=[response, LLMError(category)]
-            ), patch("app.agent.campus.execute", return_value={"ok": True, "data": {}}):
+                "app.agent.campus.runner.chat_with_tools", side_effect=[response, LLMError(category)]
+            ), patch("app.agent.campus.runner.execute", return_value={"ok": True, "data": {}}):
                 result = run(self.req)
             self.assertEqual("degraded", result["outcome"])
             self.assertEqual(category, result["errorCategory"])
@@ -72,7 +72,7 @@ class CampusPartialCompletionTest(unittest.TestCase):
             LLMError("agent_token_budget"),
         ):
             with self.subTest(failure=type(failure).__name__), patch(
-                "app.agent.campus.chat_with_tools", side_effect=failure
+                "app.agent.campus.runner.chat_with_tools", side_effect=failure
             ), self.assertRaises(BudgetExceeded):
                 run(self.req)
 
@@ -82,10 +82,10 @@ class CampusPartialCompletionTest(unittest.TestCase):
             tool_calls=[tool("prepare_campus_cart", "write"), tool("quote_campus_cart", "quote")],
         )
         with patch(
-            "app.agent.campus.chat_with_tools",
+            "app.agent.campus.runner.chat_with_tools",
             side_effect=[response, LLMError("model_output_truncated")],
         ), patch(
-            "app.agent.campus.execute",
+            "app.agent.campus.runner.execute",
             side_effect=[{"ok": True, "data": {}}, {"ok": True, "data": {"id": "saved-quote"}}],
         ) as execute:
             result = run(self.req)
@@ -98,9 +98,9 @@ class CampusPartialCompletionTest(unittest.TestCase):
 
     def test_truncation_before_any_tool_is_visible_and_not_saved_as_history(self):
         with patch(
-            "app.agent.campus.chat_with_tools", side_effect=LLMError("model_output_truncated")
-        ), patch("app.agent.campus.execute") as execute, patch(
-            "app.agent.campus._conversation", return_value=[]
+            "app.agent.campus.runner.chat_with_tools", side_effect=LLMError("model_output_truncated")
+        ), patch("app.agent.campus.runner.execute") as execute, patch(
+            "app.agent.campus.runner._conversation", return_value=[]
         ) as conversation:
             result = run(self.req)
         execute.assert_not_called()
@@ -112,9 +112,9 @@ class CampusPartialCompletionTest(unittest.TestCase):
     def test_failed_tool_does_not_turn_timeout_into_partial_success(self):
         response = SimpleNamespace(content="", tool_calls=[tool("prepare_campus_cart", "one")])
         with patch(
-            "app.agent.campus.chat_with_tools", side_effect=[response, LLMError("agent_deadline")]
+            "app.agent.campus.runner.chat_with_tools", side_effect=[response, LLMError("agent_deadline")]
         ), patch(
-            "app.agent.campus.execute",
+            "app.agent.campus.runner.execute",
             return_value={"ok": False, "errorCategory": "cart_version_conflict"},
         ), self.assertRaises(
             BudgetExceeded
@@ -132,10 +132,10 @@ class CampusPartialCompletionTest(unittest.TestCase):
             if wrote_cart:
                 results.append({"ok": True, "data": {}})
             with self.subTest(wrote_cart=wrote_cart), patch(
-                "app.agent.campus.chat_with_tools",
+                "app.agent.campus.runner.chat_with_tools",
                 return_value=SimpleNamespace(content="", tool_calls=pending),
-            ), patch("app.agent.campus.remaining", side_effect=checks), patch(
-                "app.agent.campus.execute", side_effect=results
+            ), patch("app.agent.campus.runner.remaining", side_effect=checks), patch(
+                "app.agent.campus.runner.execute", side_effect=results
             ):
                 result = run(self.req)
             self.assertEqual("degraded", result["outcome"])

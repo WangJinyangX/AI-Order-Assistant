@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from app.main import _try_static_faq_fast_path
 from app.schemas import ChatRequest, IntegrationCapabilities
 from app.rag.runtime_policy import policy_summary
-from app.agent.tools import _fmt_order
+from app.agent.tool_handlers import _fmt_order
 
 
 class RuntimePolicyTest(unittest.TestCase):

@@ -55,7 +55,8 @@ final class PaymentBillParser {
   record Bill(List<BillRow> rows, long feeAmount) {}
 
   static void verifyHash(byte[] content, String hashType, String expected) {
-    // WeChat's bill protocol supplies a SHA1 checksum; the local audit fingerprint uses SHA256.
+    // The provider's signed bill metadata specifies SHA1 for download consistency, not identity.
+    // The unsigned download must still match it; local audit fingerprints use SHA-256.
     // https://pay.wechatpay.cn/doc/v3/partner/4013080597
     String algorithm =
         switch (Objects.toString(hashType, "")) {

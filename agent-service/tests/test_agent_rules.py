@@ -149,7 +149,7 @@ class AgentToolRulesTest(unittest.TestCase):
 
     def test_menu_exposes_allergen_labels(self):
         fake = FakeJavaClient()
-        with patch("app.agent.tools._client", return_value=fake):
+        with patch("app.agent.tool_handlers._client", return_value=fake):
             result = tools.execute_tool(ToolContext("Bearer token"), "list_menu", "{}")
         self.assertTrue(result["ok"])
         self.assertIn("过敏原：花生", result["data"])
@@ -157,7 +157,7 @@ class AgentToolRulesTest(unittest.TestCase):
 
     def test_preference_update_merges_unspecified_fields(self):
         fake = FakeJavaClient()
-        with patch("app.agent.tools._client", return_value=fake):
+        with patch("app.agent.tool_handlers._client", return_value=fake):
             result = tools.execute_tool(
                 ToolContext("Bearer token"),
                 "update_food_preferences",
@@ -170,7 +170,7 @@ class AgentToolRulesTest(unittest.TestCase):
         self.assertIn("¥25.00", result["data"])
 
     def test_backend_rejection_is_visible_to_model(self):
-        with patch("app.agent.tools._client") as client_factory:
+        with patch("app.agent.tool_handlers._client") as client_factory:
             client_factory.return_value.post.side_effect = JavaApiError("过敏原冲突")
             result = tools.execute_tool(
                 ToolContext("Bearer token"),
@@ -184,7 +184,7 @@ class AgentToolRulesTest(unittest.TestCase):
         self.assertEqual("过敏原冲突", result["error"]["message"])
 
     def test_backend_failure_is_classified_without_changing_public_error_code(self):
-        with patch("app.agent.tools._client") as client_factory:
+        with patch("app.agent.tool_handlers._client") as client_factory:
             client_factory.return_value.post.side_effect = JavaApiError("后端超时", "java_timeout")
             result = tools.execute_tool(
                 ToolContext("Bearer token"),
@@ -205,7 +205,7 @@ class AgentToolRulesTest(unittest.TestCase):
             "items": [{"dishName": "鱼香肉丝饭", "quantity": 1}],
             "createTime": "2026-08-30T12:00:00",
         }
-        with patch("app.agent.tools._client") as client_factory:
+        with patch("app.agent.tool_handlers._client") as client_factory:
             client_factory.return_value.get.return_value = {
                 "items": [order],
                 "total": 21,
@@ -218,7 +218,7 @@ class AgentToolRulesTest(unittest.TestCase):
         self.assertIn("共 21 笔", result["data"])
 
     def test_rejects_injection_like_free_text_before_calling_backend(self):
-        with patch("app.agent.tools._client") as client_factory:
+        with patch("app.agent.tool_handlers._client") as client_factory:
             result = tools.execute_tool(
                 ToolContext("Bearer token"),
                 "search_faq",
@@ -234,7 +234,7 @@ class AgentToolRulesTest(unittest.TestCase):
             "quantity_above_limit": {"items": [{"dishId": 1, "quantity": 100}]},
         }
         for name, args in cases.items():
-            with self.subTest(case=name), patch("app.agent.tools._client") as downstream:
+            with self.subTest(case=name), patch("app.agent.tool_handlers._client") as downstream:
                 result = tools.execute_tool(
                     ToolContext("Bearer token"),
                     "create_order_draft",
@@ -254,7 +254,7 @@ class AgentToolRulesTest(unittest.TestCase):
             "cancel_order_draft": {"draft_id": "invalid"},
         }
         for name, args in cases.items():
-            with self.subTest(tool=name), patch("app.agent.tools._client") as downstream:
+            with self.subTest(tool=name), patch("app.agent.tool_handlers._client") as downstream:
                 result = tools.execute_tool(ToolContext("token"), name, json.dumps(args))
                 self.assertFalse(result["ok"])
                 self.assertEqual("VALIDATION_ERROR", result["error"]["code"])
@@ -313,7 +313,7 @@ class AgentToolRulesTest(unittest.TestCase):
                 self.assertEqual(accepted, result["ok"])
 
     def test_normal_unicode_dish_name_and_remark_reach_backend(self):
-        with patch("app.agent.tools._client") as downstream:
+        with patch("app.agent.tool_handlers._client") as downstream:
             downstream.return_value.post.return_value = {"items": [], "totalAmount": 18}
             result = tools.execute_tool(
                 ToolContext(),
@@ -333,7 +333,7 @@ class AgentToolRulesTest(unittest.TestCase):
 
     def test_internal_tool_error_reaches_request_error_handler(self):
         failure = AttributeError("internal error")
-        with patch("app.agent.tools._client", side_effect=failure):
+        with patch("app.agent.tool_handlers._client", side_effect=failure):
             with self.assertRaises(AttributeError) as raised:
                 tools.execute_tool(ToolContext(), "list_menu", "{}")
         self.assertIs(failure, raised.exception)
