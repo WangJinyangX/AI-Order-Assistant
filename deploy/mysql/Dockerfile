@@ -13,6 +13,7 @@ ADD --checksum=sha256:a43e19eabea6162c627920573aa0356a88443ea8228c07d65a631cac4e
 ADD --checksum=sha256:697a7a06d1b884a2f945645edcc749fdde017f4464fd3c14f0a5408cccaf7f17 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/openssl-libs-3.5.10-1.0.1.el9_9.x86_64.rpm /runtime-rpms/openssl-libs-3.5.10-1.0.1.el9_9.x86_64.rpm
 ADD --checksum=sha256:4a83bf63354bba5c222b072f98aefcb37d217a28510df32c34920e5e72918658 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/glib2-2.68.4-29.el9_9.2.x86_64.rpm /runtime-rpms/glib2-2.68.4-29.el9_9.2.x86_64.rpm
 ADD --checksum=sha256:cbf291f55a8742b6176d6ff8dc9bfe580f23612c93fe3c7407271d1a53cc3f52 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/gnupg2-2.3.3-6.el9_9.x86_64.rpm /runtime-rpms/gnupg2-2.3.3-6.el9_9.x86_64.rpm
+ADD --checksum=sha256:5579ae3da5b244281b45bdadae34e90a15c37d62cd511f18f8947d7e9428e2e2 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/gnutls-3.8.10-10.el9_9.x86_64.rpm /runtime-rpms/gnutls-3.8.10-10.el9_9.x86_64.rpm
 ADD --checksum=sha256:9fddc5529d418e538674105bd2033984ef13f4dbd176476788c5b70e05b60867 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/glibc-2.34-290.0.1.el9_9.3.x86_64.rpm /runtime-rpms/glibc-2.34-290.0.1.el9_9.3.x86_64.rpm
 ADD --checksum=sha256:24a81f1809e71587c83763984644b00630c76e1662d21931a89e6f8cb2151688 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/glibc-common-2.34-290.0.1.el9_9.3.x86_64.rpm /runtime-rpms/glibc-common-2.34-290.0.1.el9_9.3.x86_64.rpm
 ADD --checksum=sha256:994054559a4e9aba29993a4bb4e303ce97ddbdebb2d01d1a0f5ae61fdbed779a https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/glibc-minimal-langpack-2.34-290.0.1.el9_9.3.x86_64.rpm /runtime-rpms/glibc-minimal-langpack-2.34-290.0.1.el9_9.3.x86_64.rpm
@@ -34,6 +35,7 @@ RUN --mount=from=runtime-rpms,source=/runtime-rpms,target=/runtime-rpms,ro \
     && rpm --checksig --verbose /runtime-rpms/*.rpm \
     && rpm -Uvh --test /runtime-rpms/*.rpm \
     && rpm -Uvh /runtime-rpms/*.rpm \
+    && test "$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' gnutls)" = '3.8.10-10.el9_9.x86_64' \
     && microdnf clean all \
     && ! rpm -q mysql-shell \
     && command -v mysqld \
