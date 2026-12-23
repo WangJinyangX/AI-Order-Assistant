@@ -229,6 +229,18 @@ def run(req: CampusRequest) -> dict:
             result["outcome"] = "needs_input"
         return result
 
+    def execute_traced(name: str, arguments: str) -> dict:
+        started = time.perf_counter() if settings.evaluation_run_id else None
+        result = execute(req, name, arguments)
+        if started is not None:
+            record_evaluation_event({
+                "stage": "tool",
+                "tool": name if name in MODELS else "unknown_tool",
+                "elapsedMs": round((time.perf_counter() - started) * 1000),
+                "ok": result["ok"],
+            })
+        return result
+
     try:
         for iteration in range(settings.max_iterations):
             remaining()
@@ -239,13 +251,28 @@ def run(req: CampusRequest) -> dict:
             if not pending:
                 if completion_target:
                     return incomplete_cart()
+                read_tools = {call["tool"] for call in calls}
                 if (not selected_ids and calls and all(call["status"] == "ok" for call in calls)
-                        and {call["tool"] for call in calls} == {"search_campus_menu", "get_campus_cart"}):
+                        and "search_campus_menu" in read_tools
+                        and read_tools <= {"search_campus_menu", "get_campus_cart"}):
                     completion_target = _explicit_single_cart_target(req.message, searched)
                 if completion_target:
                     if iteration + 1 >= settings.max_iterations:
                         return incomplete_cart()
                     (product_type, product_id), quantity = completion_target
+                    # The model may omit the necessary cart read when returning early.
+                    # Only the existing exact, uniquely resolved user intent can trigger
+                    # one real read. The original version/remark and write guards remain.
+                    if "get_campus_cart" not in read_tools:
+                        remaining()
+                        result = execute_traced("get_campus_cart", "{}")
+                        call = {"tool": "get_campus_cart", "status": "ok" if result["ok"] else "error"}
+                        if not result["ok"]:
+                            call["errorCategory"] = result.get("errorCategory", "tool_rejected")
+                        calls.append(call)
+                        if not result["ok"]:
+                            return incomplete_cart()
+                        cart_snapshot = result["data"]
                     completion_version = _verified_cart_version(cart_snapshot, (product_type, product_id))
                     if completion_version is None:
                         return incomplete_cart()
@@ -299,15 +326,7 @@ def run(req: CampusRequest) -> dict:
                         clarification = _completed_reply(req, history, calls, None, question)
                         clarification["outcome"] = "needs_input"
                         return clarification
-                started = time.perf_counter() if settings.evaluation_run_id else None
-                result = execute(req, c.function.name, c.function.arguments)
-                if started is not None:
-                    record_evaluation_event({
-                        "stage": "tool",
-                        "tool": c.function.name if c.function.name in MODELS else "unknown_tool",
-                        "elapsedMs": round((time.perf_counter() - started) * 1000),
-                        "ok": result["ok"],
-                    })
+                result = execute_traced(c.function.name, c.function.arguments)
                 if c.function.name == "search_campus_menu" and result["ok"]:
                     for product in result["data"]:
                         if {"type", "id", "name", "merchantName"} <= product.keys():
