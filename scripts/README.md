@@ -43,7 +43,7 @@
 | 入口 | 作用与边界 |
 |---|---|
 | `inspect-distribution-images.py` | 解析实际 Docker 归档、逐层文件/原生 ELF/Go build info/系统库存和通知；保留已覆盖的下层内容，不运行镜像程序；历史输入见 `licenses/historical-ci-images.json` |
-| `verify-mysql-runtime-source.py` | 对实际构建的 MySQL 镜像核验固定 Oracle GnuTLS 与 SQLite 对应源 RPM 的完整摘要、签名及已安装包源码身份；两者均通过才生成回执 |
+| `verify-mysql-runtime-source.py` | 对实际构建的 MySQL 镜像核验固定 Oracle GnuTLS、SQLite 与 shadow-utils 对应源 RPM 的完整摘要、签名及已安装包源码身份；三者均通过才生成回执 |
 | `verify-container-distribution.py` | 对实际基础设施归档执行门禁；校验构建输入、每层、Go/OS组件、固定Release基础与增量材料及逐文件摘要，`--write-notices` 输出原文通知和源码入口 |
 | `fetch-distribution-materials.py` | 按 SHA-256、SHA-512 或 Go `h1` 获取锁定源码；验证多级 archiveMember 依赖后再提取通知，拒绝缺项、摘要变化及路径越界 |
 | `build-distribution-bundle.py` | 对已取得材料复验，保留源码/配方/版权/原 NOTICE，收集 PATENTS 与 JRE 法律例外；生成全文通知、内部 `MANIFEST.json`、逐文件哈希及确定性归档，完成整包回读 |

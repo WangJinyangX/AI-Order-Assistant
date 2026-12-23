@@ -24,6 +24,8 @@ ADD --checksum=sha256:0ad7732acc9c5d38250b79bcbcf3550a6a9f922238894673d92dbc1a2d
 ADD --checksum=sha256:31c2c1d86a4ac901f3be9b1b97d51d639b9854af0d9c6eb7b111a98ceafd2cde https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/rpm-libs-4.16.1.3-45.el9_9.x86_64.rpm /runtime-rpms/rpm-libs-4.16.1.3-45.el9_9.x86_64.rpm
 ADD --checksum=sha256:b03b465e102b068b95c59be1972aad94290a84d962412bce86b4cec170a655f7 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/zstd-1.5.5-1.el9_9.1.x86_64.rpm /runtime-rpms/zstd-1.5.5-1.el9_9.1.x86_64.rpm
 
+ADD --checksum=sha256:d84d02ea8fb14cbf44ae2b1d559930388fbae0eb1a152d860084136b90eb9010 https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/shadow-utils-4.9-17.el9_9.1.x86_64.rpm /runtime-rpms/shadow-utils-4.9-17.el9_9.1.x86_64.rpm
+
 FROM mysql:8.4.13.1@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
 LABEL org.opencontainers.image.base.name="mysql:8.4.13.1@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378" \
       io.ai-order.gosu.source="https://github.com/tianon/gosu/tree/29b939aa5bd4dc588af765b8248f6e39150d2565" \
@@ -38,6 +40,7 @@ RUN --mount=from=runtime-rpms,source=/runtime-rpms,target=/runtime-rpms,ro \
     && rpm -Uvh /runtime-rpms/*.rpm \
     && test "$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' gnutls)" = '3.8.10-10.el9_9.x86_64' \
     && test "$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' sqlite-libs)" = '3.34.1-13.el9_9.x86_64' \
+    && test "$(rpm -q --queryformat '%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}' shadow-utils)" = '2:4.9-17.el9_9.1.x86_64' \
     && microdnf clean all \
     && ! rpm -q mysql-shell \
     && command -v mysqld \

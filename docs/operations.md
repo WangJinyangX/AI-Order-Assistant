@@ -139,7 +139,7 @@ Caddy 自动申请证书，在日常五个服务之外增加代理，公网默�
 
 JWT 校验 HS256、签发方、受众、`exp/iat/nbf/jti`、账号状态和 token 版本。退出持久失效当前凭证，改密码及停用账户失效该账户旧凭证。Cookie 写请求和登录注册均受 CSRF 保护，登录注册还受数据库限流保护。
 
-默认 MySQL 与备份共用 `deploy/docker/mysql` 构建的 8.4.13.1-security1 镜像。构建固定官方基础摘要，卸载 MySQL Shell，用签名 RPM 更新 openssl 和 openssl-libs 至 3.5.10-1.0.1.el9_9，将 glibc、glibc-common 和 glibc-minimal-langpack 同步至 2.34-290.0.1.el9_9.3，libxml2 至 2.9.13-18.el9_9.2。另更新 glib2、gnupg2、zstd、libzstd、rpm 和 rpm-libs，GnuTLS 固定为 3.8.10-10.el9_9，并用 Go 1.27.5 重编译 gosu。安全 CI 必须实际获取并验证匹配 GnuTLS 源码 RPM 的摘要、签名和已构建镜像中的包身份，普通镜像构建无需额外下载源包。MySQL 的补丁版本以 `rpm -qf /usr/sbin/mysqld` 为准，该 RPM 的版本为 `8.4.13.1-1.el9`，二进制版本字符串为 `8.4.13`。Redis 使用 `deploy/docker/redis` 的 8.10.5 Alpine 修补镜像。Agent 使用固定 Python 3.13 Alpine 基础及更新后的运行包。公网 Caddy 使用 2.11.9 标准模块、上游 go-jose/v4 4.1.9 及关联证书库修复。编译器留在构建阶段。
+默认 MySQL 与备份共用 `deploy/docker/mysql` 构建的 8.4.13.1-security1 镜像。构建固定官方基础摘要，卸载 MySQL Shell，用签名 RPM 更新 openssl 和 openssl-libs 至 3.5.10-1.0.1.el9_9，将 glibc、glibc-common 和 glibc-minimal-langpack 同步至 2.34-290.0.1.el9_9.3，libxml2 至 2.9.13-18.el9_9.2。另更新 glib2、gnupg2、zstd、libzstd、rpm 和 rpm-libs，GnuTLS 固定为 3.8.10-10.el9_9、sqlite-libs 为 3.34.1-13.el9_9、shadow-utils 为 2:4.9-17.el9_9.1，并用 Go 1.27.5 重编译 gosu。安全 CI 必须实际获取并验证三者匹配源码 RPM 的摘要、签名和已构建镜像中的包身份，普通镜像构建无需额外下载源包。MySQL 的补丁版本以 `rpm -qf /usr/sbin/mysqld` 为准，该 RPM 的版本为 `8.4.13.1-1.el9`，二进制版本字符串为 `8.4.13`。Redis 使用 `deploy/docker/redis` 的 8.10.5 Alpine 修补镜像。Agent 使用固定 Python 3.13 Alpine 基础及更新后的运行包。公网 Caddy 使用 2.11.9 标准模块、上游 go-jose/v4 4.1.9 及关联证书库修复。编译器留在构建阶段。
 
 Caddy、Prometheus 3.16.0 和 Alertmanager 0.34.2 使用 Go 1.27.5、`x/net v0.64.0` 和 `x/crypto v0.60.0`。Prometheus 和 promtool 同时使用 `compress v1.20.3`。监控服务从固定上游提交及同版页面资源构建，并执行 HTML 解析及 bcrypt 测试。 [安全镜像说明](security-runtimes.md)
 

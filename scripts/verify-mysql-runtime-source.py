@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
     ("gnutls", "gnutls", ROOT / "licenses/mysql-gnutls-3.8.10-10.el9_9-source.json"),
     ("sqlite-libs", "sqlite", ROOT / "licenses/mysql-sqlite-3.34.1-13.el9_9-source.json"),
+    ("shadow-utils", "shadow-utils", ROOT / "licenses/mysql-shadow-utils-4.9-17.el9_9.1-source.json"),
 )
 OUTPUT = ROOT / ".local/mysql-runtime-source"
 ORACLE = "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/"
@@ -29,6 +30,8 @@ def validate_manifest(manifest, binary_package, source_package):
     if manifest["schemaVersion"] != 1 or not re.fullmatch(r"[0-9.]+-[0-9.]+\.el9_[0-9.]+", version):
         raise ValueError("Unexpected MySQL RPM source lock version")
     binary = manifest["binary"]
+    if binary_package == "shadow-utils" and binary.get("epoch") != 2:
+        raise ValueError("The shadow-utils package epoch must be 2")
     binary_name = f"{binary_package}-{version}.x86_64.rpm"
     source_name = f"{source_package}-{version}.src.rpm"
     if len(manifest["materials"]) != 1:
@@ -77,6 +80,9 @@ def verify_rpm_output(output, manifest, source_package):
         "source": source_package + "-" + manifest["version"],
         "source_package": "1",
     }
+    if "epoch" in manifest["binary"]:
+        expected["binary_epoch"] = str(manifest["binary"]["epoch"])
+        expected["source_epoch"] = str(manifest["binary"]["epoch"])
     for key, value in expected.items():
         found = [line.split("=", 1)[1] for line in lines if line.startswith(key + "=")]
         if found != [value]:
@@ -106,8 +112,12 @@ printf 'binary='
 rpm -q --queryformat '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\\n' "$2"
 printf 'source_rpm='
 rpm -q --queryformat '%{SOURCERPM}\\n' "$2"
+printf 'binary_epoch='
+rpm -q --queryformat '%{EPOCHNUM}\\n' "$2"
 printf 'source='
 rpm -qp --queryformat '%{NAME}-%{VERSION}-%{RELEASE}\\n' "$1"
+printf 'source_epoch='
+rpm -qp --queryformat '%{EPOCHNUM}\\n' "$1"
 printf 'source_package='
 rpm -qp --queryformat '%{SOURCEPACKAGE}\\n' "$1"
 """
