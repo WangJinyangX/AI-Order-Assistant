@@ -134,13 +134,33 @@ def _quoted_cart_reply(
         return None
 
 
-def _confirmed_cart_reply(message: str, calls: list[dict], searched: dict) -> str | None:
-    """Describe a completed single-item write before spending another model round."""
+def _explicit_single_cart_target(message: str, searched: dict) -> tuple[tuple[str, int], int] | None:
+    """Resolve only an exact merchant/product imperative with an explicit target quantity."""
     clauses = _clauses(message)
-    if len(clauses) != 2:
+    if len(clauses) != 2 or not _authorizes_cart_write(message):
         return None
     quantity = _QUANTITY_CLAUSE.fullmatch(clauses[1])
-    if quantity is None or any(call["status"] != "ok" for call in calls):
+    if quantity is None:
+        return None
+    target = clauses[0].removeprefix("把").removeprefix("刚才").removesuffix("加入购物车")
+    if clauses[0] not in {f"把{target}加入购物车", f"把刚才{target}加入购物车"}:
+        return None
+    matches = []
+    for key, product in searched.items():
+        merchant = re.sub(r"\s+", "", product["merchantName"])
+        title = re.sub(r"\s+", "", product["name"])
+        base_name = re.sub(r"\s+", "", product["name"].split(" / ", 1)[0])
+        if merchant and target in {f"{merchant}的{title}", f"{merchant}的{base_name}"}:
+            matches.append(key)
+    if len(matches) != 1:
+        return None
+    return matches[0], _parse_quantity(quantity["quantity"])
+
+
+def _confirmed_cart_reply(message: str, calls: list[dict], searched: dict) -> str | None:
+    """Describe a completed single-item write before spending another model round."""
+    target = _explicit_single_cart_target(message, searched)
+    if target is None or any(call["status"] != "ok" for call in calls):
         return None
     if any(call["tool"] not in {"search_campus_menu", "get_campus_cart", "prepare_campus_cart"}
            for call in calls):
@@ -150,23 +170,9 @@ def _confirmed_cart_reply(message: str, calls: list[dict], searched: dict) -> st
         return None
     item = writes[0]
     key = (item["productType"], item["productId"])
-    product = searched.get(key)
-    if product is None or item["quantity"] != _parse_quantity(quantity["quantity"]):
+    if (key, item["quantity"]) != target:
         return None
-    merchant = re.sub(r"\s+", "", product["merchantName"])
-    title = re.sub(r"\s+", "", product["name"])
-    base_name = re.sub(r"\s+", "", product["name"].split(" / ", 1)[0])
-    target = clauses[0].removeprefix("把").removeprefix("刚才").removesuffix("加入购物车")
-    if clauses[0] not in {f"把{target}加入购物车", f"把刚才{target}加入购物车"}:
-        return None
-    if target not in {f"{merchant}的{title}", f"{merchant}的{base_name}"}:
-        return None
-    if target == f"{merchant}的{base_name}" and any(
-        other_key != key and other["merchantName"] == product["merchantName"]
-        and other["name"].split(" / ", 1)[0] == product["name"].split(" / ", 1)[0]
-        for other_key, other in searched.items()
-    ):
-        return None
+    product = searched[key]
     return (
         f"购物车已更新：{product['merchantName']}的{product['name']}，数量 {item['quantity']}。"
         "请在购物车核对。"
