@@ -49,6 +49,7 @@ jobs:
           path: |
             .local/mysql-runtime-source/gnutls-3.8.10-10.el9_9.src.rpm
             .local/mysql-runtime-source/sqlite-3.34.1-13.el9_9.src.rpm
+            .local/mysql-runtime-source/shadow-utils-4.9-17.el9_9.1.src.rpm
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error

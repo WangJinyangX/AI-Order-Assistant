@@ -21,8 +21,8 @@ from .authorization import (
 )
 from .history import _conversation, _history
 from .model_view import _model_tool_view, _pick, _tool_data_for_model
-from .responses import _confirmed_cart_reply, _quoted_cart_reply
-from .schemas import CampusRequest, MODELS, TOOLS
+from .responses import _confirmed_cart_reply, _explicit_single_cart_target, _quoted_cart_reply
+from .schemas import CampusRequest, CartArgs, MODELS, TOOLS
 
 
 def execute(req: CampusRequest, name: str, raw: str) -> dict:
@@ -138,6 +138,28 @@ def _completed_reply(
     return result
 
 
+def _verified_cart_version(cart: list | None, key: tuple[str, int]) -> int | None:
+    """Only recover writes whose current version and unchanged empty remark are known."""
+    if not isinstance(cart, list):
+        return None
+    matches = []
+    for row in cart:
+        if (not isinstance(row, dict) or row.get("product_type") not in ("SKU", "BUNDLE")
+                or type(row.get("product_id")) is not int or row["product_id"] <= 0):
+            return None
+        if (row["product_type"], row["product_id"]) == key:
+            matches.append(row)
+    if not matches:
+        return 0
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    version = row.get("version")
+    if type(version) is not int or version <= 0 or row.get("remark") != "":
+        return None
+    return version
+
+
 def run(req: CampusRequest) -> dict:
     prompt = (
         "你是校园跨店点餐助手。校区、收货地址、配送方式由Java固定，不能修改。"
@@ -146,6 +168,7 @@ def run(req: CampusRequest) -> dict:
         "预算推荐直接调用recommend_campus_meal；顾客明确要求使用或比较已领取的优惠时，才先查询可用优惠。用户偏好同店时设preferSameShop，赶时间或希望最快时设preferFastest。推荐工具已搜索菜单并核算全部费用，无需先逐项搜索或重复推荐。"
         "预算包含包装和配送，不猜价格、库存、过敏安全或送达保证。"
         "加购先在同一轮搜索商品名并读取购物车版本，店名用于筛选搜索结果。同名商品有歧义先请用户选择，仅明确要求时修改购物车。"
+        "当店铺、商品及数量已经明确并且本轮搜索唯一，读取购物车之后必须调用prepare_campus_cart才算完成；不能仅以文字解释代替加购。"
         "支持“加购奶茶”、“把奶茶加入购物车，两杯”、“帮我来两杯奶茶，加入购物车”等明确指令。quantity是目标总数量；没说明数量或商品有歧义时先澄清，不自行猜测。"
         "支持跨店统一结算，不要说跨店必须分别下单。历史仅用于理解指代，所有价格、库存、券和购物车版本本轮重新查询。"
         "用户已明确选择上轮推荐组合并要求加购时，按该组合查询当前商品ID，读取购物车后逐项准备，无需再询问同一次授权。"
@@ -196,16 +219,57 @@ def run(req: CampusRequest) -> dict:
     quote = None
     recommendation = None
     searched = {}
+    completion_target = None
+    completion_version = None
+    cart_snapshot = None
+
+    def incomplete_cart() -> dict:
+        result = _completed_reply(req, history, calls, quote, "本轮尚未完成加购，请在页面核对购物车后继续。")
+        if result["outcome"] == "completed":
+            result["outcome"] = "needs_input"
+        return result
+
     try:
-        for _ in range(settings.max_iterations):
+        for iteration in range(settings.max_iterations):
             remaining()
-            response = chat_with_tools(messages, TOOLS)
+            tools = ([tool for tool in TOOLS if tool["function"]["name"] == "prepare_campus_cart"]
+                     if completion_target else TOOLS)
+            response = chat_with_tools(messages, tools)
             pending = getattr(response, "tool_calls", None) or []
             if not pending:
+                if completion_target:
+                    return incomplete_cart()
+                if (not selected_ids and calls and all(call["status"] == "ok" for call in calls)
+                        and {call["tool"] for call in calls} == {"search_campus_menu", "get_campus_cart"}):
+                    completion_target = _explicit_single_cart_target(req.message, searched)
+                if completion_target:
+                    if iteration + 1 >= settings.max_iterations:
+                        return incomplete_cart()
+                    (product_type, product_id), quantity = completion_target
+                    completion_version = _verified_cart_version(cart_snapshot, (product_type, product_id))
+                    if completion_version is None:
+                        return incomplete_cart()
+                    messages.append({"role": "system", "content":
+                        "上次仅返回文字，没有完成已明确授权的加购。根据本轮实际搜索与购物车读取结果，仅调用一次"
+                        f"prepare_campus_cart，商品类型{product_type}、商品ID{product_id}、目标数量{quantity}；"
+                        f"expectedVersion={completion_version}，remark必须为空；如无法完成则不调用。"})
+                    continue
                 return _completed_reply(
                     req, history, calls, quote, response.content or "请在页面核对购物车。",
                     recommendation=recommendation,
                 )
+            if completion_target:
+                if len(pending) != 1 or pending[0].function.name != "prepare_campus_cart":
+                    return incomplete_cart()
+                try:
+                    item = CartArgs.model_validate_json(pending[0].function.arguments)
+                except ValidationError:
+                    return incomplete_cart()
+                if (((item.productType, item.productId), item.quantity) != completion_target
+                        or item.remark != ""
+                        or (item.expectedVersion != completion_version
+                            and not (completion_version == 0 and item.expectedVersion is None))):
+                    return incomplete_cart()
             if len(pending) > 8:
                 break
             messages.append(
@@ -248,6 +312,8 @@ def run(req: CampusRequest) -> dict:
                     for product in result["data"]:
                         if {"type", "id", "name", "merchantName"} <= product.keys():
                             searched[(product["type"], product["id"])] = product
+                if c.function.name == "get_campus_cart" and result["ok"]:
+                    cart_snapshot = result["data"]
                 if c.function.name == "prepare_campus_cart" and result["ok"]:
                     quote = None
                 if c.function.name == "quote_campus_cart" and result["ok"]:
@@ -262,6 +328,8 @@ def run(req: CampusRequest) -> dict:
                         for key in ("productType", "productId", "quantity", "expectedVersion")
                     }
                 calls.append(call)
+                if completion_target and not result["ok"]:
+                    return incomplete_cart()
                 if not result["ok"] and result.get("errorCategory") in {
                     "cart_authorization_required",
                     "cart_quantity_mismatch",

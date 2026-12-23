@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "scope": "Fixed corresponding-source verification inputs for the signed Oracle Linux 9 shadow-utils runtime update used by the MySQL and backup images.",
+  "upstreamAdvisory": "ELSA-2026-121299",
+  "version": "4.9-17.el9_9.1",
+  "repositoryUpdateInfoSHA256": "d4bdf6b50c78de5c8de0f9bd5f92ff37d26c3362a71ca5e25350691a6fbd5da7",
+  "binary": {
+    "filename": "shadow-utils-4.9-17.el9_9.1.x86_64.rpm",
+    "sourceURL": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/shadow-utils-4.9-17.el9_9.1.x86_64.rpm",
+    "sha256": "d84d02ea8fb14cbf44ae2b1d559930388fbae0eb1a152d860084136b90eb9010",
+    "bytes": 1520647,
+    "sourceRPM": "shadow-utils-4.9-17.el9_9.1.src.rpm",
+    "epoch": 2
+  },
+  "materials": [
+    {
+      "localPath": "shadow-utils-4.9-17.el9_9.1.src.rpm",
+      "sourceURL": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackageSource/shadow-utils-4.9-17.el9_9.1.src.rpm",
+      "sha256": "a7ba34cb6cd517aacc27bb04f0dbf2d510fd0f8c87d8e3ae0ed8d4d2d656cbad",
+      "bytes": 1791272,
+      "role": "corresponding source RPM"
+    }
+  ],
+  "repositoryUpdateInfoURL": "https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/repodata/d4bdf6b50c78de5c8de0f9bd5f92ff37d26c3362a71ca5e25350691a6fbd5da7-updateinfo.xml.gz"
+}

@@ -782,7 +782,7 @@
     "deploy/docker/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
     "deploy/docker/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
     "deploy/docker/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
-    "deploy/docker/mysql/Dockerfile": "1dfb4124c9a818b97abbb02c5c249bc17d9963bb5fa82015bab74b1823a183f7",
+    "deploy/docker/mysql/Dockerfile": "bd70b6189460aa68fbc1bf513d3faa0b901e53d6c0be3918d41614506b942cbf",
     "deploy/docker/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
     "deploy/docker/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
     "deploy/docker/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
@@ -796,7 +796,8 @@
     "licenses/caddy-apk-tools-3.0.13-source.json": "9383d9b9cc76d74558f86e86bd28c44ed06be7516c262a607b203cc67aa6ddfa",
     "licenses/mysql-gnutls-3.8.10-10.el9_9-source.json": "eea231a827ec04f3a8d7d5b87736becdf65ed2d636840dbdfdd85b87099cfa44",
     "licenses/mysql-sqlite-3.34.1-13.el9_9-source.json": "fe41bd89a30c0d8a6c613aa25ad323dc2b5c25ecf4c8f26f29adf891aaf493e0",
-    "scripts/verify-mysql-runtime-source.py": "cddb4e72891cc1cbebb81906f0b7941afe067cba3683a2983e79f486a4694e20",
+    "licenses/mysql-shadow-utils-4.9-17.el9_9.1-source.json": "78133cec092be3c27296b1e6f42dcee02fccdf451988edad69afd6a7d8a12ccb",
+    "scripts/verify-mysql-runtime-source.py": "d501bef95dffc349f660687c6028b207b95e631dc7a49a1218ca95705d2debd1",
     "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda"
   },
   "bundles": [

@@ -25,6 +25,8 @@ def signed_output(manifest, source_package):
         f"source_rpm={manifest['binary']['sourceRPM']}\n"
         f"source={source_package}-{manifest['version']}\n"
         "source_package=1\n"
+        + (f"binary_epoch={manifest['binary']['epoch']}\nsource_epoch={manifest['binary']['epoch']}\n"
+           if "epoch" in manifest["binary"] else "")
     )
 
 
@@ -36,7 +38,7 @@ class MysqlSourceVerificationTest(unittest.TestCase):
         ]
 
     def test_manifests_match_each_pinned_runtime_and_source_identity(self):
-        self.assertEqual({(b, s) for b, s, _ in self.reviewed}, {("gnutls", "gnutls"), ("sqlite-libs", "sqlite")})
+        self.assertEqual({(b, s) for b, s, _ in self.reviewed}, {("gnutls", "gnutls"), ("sqlite-libs", "sqlite"), ("shadow-utils", "shadow-utils")})
         dockerfile = (ROOT / "deploy/docker/mysql/Dockerfile").read_text(encoding="utf-8")
         for binary_package, source_package, manifest in self.reviewed:
             with self.subTest(package=binary_package):
@@ -44,7 +46,8 @@ class MysqlSourceVerificationTest(unittest.TestCase):
                 binary = manifest["binary"]
                 self.assertIn(f"ADD --checksum=sha256:{binary['sha256']} {binary['sourceURL']} ", dockerfile)
                 self.assertEqual(binary["sourceRPM"], source["localPath"])
-                self.assertIn(f"rpm -q --queryformat '%{{VERSION}}-%{{RELEASE}}.%{{ARCH}}' {binary_package}", dockerfile)
+                fmt = "%{EPOCHNUM}:" if "epoch" in binary else ""
+                self.assertIn(f"rpm -q --queryformat '{fmt}%{{VERSION}}-%{{RELEASE}}.%{{ARCH}}' {binary_package}", dockerfile)
         self.assertIn("rpm --checksig --verbose /runtime-rpms/*.rpm", dockerfile)
         self.assertIn("rpm -Uvh --test /runtime-rpms/*.rpm", dockerfile)
 
@@ -106,9 +109,9 @@ class MysqlSourceVerificationTest(unittest.TestCase):
                     with self.subTest(output=changed), self.assertRaises(ValueError):
                         SOURCE.verify_rpm_output(changed, manifest, source_package)
 
-    def test_both_packages_are_required_before_writing_success_receipt(self):
-        for valid in (True, False):
-            with self.subTest(both_verified=valid), tempfile.TemporaryDirectory() as directory:
+    def test_all_packages_are_required_before_writing_success_receipt(self):
+        for invalid_package in (None, "gnutls", "sqlite-libs", "shadow-utils"):
+            with self.subTest(invalid_package=invalid_package), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 output = root / "output"
                 packages = []
@@ -123,7 +126,7 @@ class MysqlSourceVerificationTest(unittest.TestCase):
                     packages.append((binary, source, lock))
                     fixtures[manifest["materials"][0]["localPath"]] = body
                     reply = signed_output(manifest, source)
-                    if not valid and binary == "sqlite-libs":
+                    if binary == invalid_package:
                         reply = reply.replace("source_package=1", "source_package=(none)")
                     replies.append(subprocess.CompletedProcess([], 0, reply, ""))
 
@@ -138,13 +141,27 @@ class MysqlSourceVerificationTest(unittest.TestCase):
                 with patch.object(SOURCE, "PACKAGES", tuple(packages)), patch.object(SOURCE, "OUTPUT", output), \
                         patch.object(SOURCE.MATERIALS, "fetch_all", side_effect=fake_downloads), \
                         patch.object(SOURCE.subprocess, "run", side_effect=replies) as run:
-                    if valid:
+                    if invalid_package is None:
                         SOURCE.run("sha256:" + "a" * 64)
                         receipt = json.loads((output / "verification.json").read_bytes())
                         self.assertTrue(receipt["sourceVerified"])
-                        self.assertEqual([x["package"] for x in receipt["packages"]], ["gnutls", "sqlite-libs"])
+                        self.assertEqual([x["package"] for x in receipt["packages"]], ["gnutls", "sqlite-libs", "shadow-utils"])
                     else:
                         with self.assertRaisesRegex(ValueError, "Unexpected source_package"):
                             SOURCE.run("sha256:" + "a" * 64)
                         self.assertFalse((output / "verification.json").exists())
-                    self.assertEqual(run.call_count, 2)
+                    expected_calls = len(packages) if invalid_package is None else [x[0] for x in packages].index(invalid_package) + 1
+                    self.assertEqual(run.call_count, expected_calls)
+
+    def test_shadow_utils_epoch_must_match_in_lock_installed_binary_and_source(self):
+        binary, source, manifest = next(item for item in self.reviewed if item[0] == "shadow-utils")
+        wrong = copy.deepcopy(manifest)
+        wrong["binary"]["epoch"] = 1
+        with self.assertRaisesRegex(ValueError, "epoch"):
+            SOURCE.validate_manifest(wrong, binary, source)
+        output = signed_output(manifest, source)
+        for identity in ("binary_epoch", "source_epoch"):
+            for changed in (output.replace(f"{identity}=2", f"{identity}=1"),
+                            output.replace(f"{identity}=2\n", "")):
+                with self.subTest(identity=identity), self.assertRaisesRegex(ValueError, identity):
+                    SOURCE.verify_rpm_output(changed, manifest, source)
