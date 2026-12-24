@@ -9,7 +9,14 @@
 
 应用源码提交为 [4b7c0ec](https://github.com/WangJinyangX/AI-Order-Assistant/commit/4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc)，对应不可变候选归档由 [候选清单](../licenses/ghcr-candidates.json) 固定。仓库包装提交只更新分发清单与说明，不改变应用源码。候选 OCI manifest ID、配置摘要和正式 GHCR repoDigest 必须分别核对。
 
-当前正式镜像可用性及同版源材料见 [v0.4.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) 和 [验收记录](verification/2026-12-24-v0.4.0.md)。在 Release 明确确认公开 repoDigest 并完成实际拉取前，不使用候选 imageId 推断公开仓库可用；保留同版源码构建路线。
+经 [原正式镜像推广](https://github.com/WangJinyangX/AI-Order-Assistant/actions/runs/51516920360) 和无凭据实际 Docker 拉取，以下为 v0.4.0 的正式公开 repository digest，均与此前固定 OCI manifest、配置及有序根文件系统层相符，没有重新构建应用镜像。
+
+| 服务 | 正式 repoDigest |
+| --- | --- |
+| Gateway（含一次性 migrate） | `ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:7d2a20f1f5ee096ad7035ee5dd2fbb06a03d6088ff6ffeb91b7672290605d871` |
+| Agent | `ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:81c68aff2edaf8193f3b0d84cd6e5ffed321e9f5f8b71b00c26b8586dd2a29dd` |
+
+同版源材料及不可变归档见 [v0.4.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0)，[完整验收](verification/2026-12-24-v0.4.0.md)区分候选、正式公开获取、空卷新装与存量数据验证。源标签为 `v0.4.0`，分发包装提交为 [aba375a](https://github.com/WangJinyangX/AI-Order-Assistant/commit/aba375adcb47052fec3dd0d9b125d16e3989579b)；不要混用历史源码、清单或镜像摘要。
 
 本页后半部分 v0.3.1 命令是历史记录，仅适用于该历史标签。v0.4.0 全新启动及已有数据升级请使用前面的当前布局流程。
 
