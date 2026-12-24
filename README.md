@@ -35,15 +35,15 @@
 2. **搜索并核价。** Agent 提取预算和商品需求，Java 在可售菜单中搜索组合，核算商品、包装和配送费用。也可以直接在页面输入预算和关键词，跳过模型。
 3. **由顾客决定是否加购。** 推荐不会改动购物车。点击方案加购时，Java 复核履约条件、商品版本和库存。用文字要求加购时，Agent 还会检查写入意图，工具数量与已识别的目标数量冲突时会请顾客澄清。创建订单和支付始终需要顾客在页面确认。
 
-Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前已完成的加购可能已经生效，重试前请先核对购物车。校园回归覆盖 12 个场景，常规 CI 使用固定响应，真实模型单独验收。[工具与权限](docs/campus-commerce.md#ai-与权限) · [预算与降级](docs/operations.md#ai-预算与降级) · [v0.3.1 验收记录](docs/verification/2026-12-14-v0.3.1.md)
+Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前已完成的加购可能已经生效，重试前请先核对购物车。校园回归覆盖 12 个场景，常规 CI 使用固定响应，真实模型单独验收。[工具与权限](docs/campus-commerce.md#ai-与权限) · [预算与降级](docs/operations.md#ai-预算与降级) · [v0.4.0 验收记录](docs/verification/2026-12-24-v0.4.0.md)
 
 ## 当前版本与维护
 
-正式版本及变更请查看 **[最新发布](https://github.com/WangJinyangX/AI-Order-Assistant/releases/latest)**；[v0.3.1](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1) 是更新 Agent 序列化依赖并完成发布验收的历史版本。校园页默认打开 AI 点餐。示例可以编辑，对话展示已完成的工具操作，推荐组合可直接加购。手机底栏可切换 AI、菜单、购物车、订单和优惠券。
+本轮 v0.4.0 是完整工程迁移版本；正式发布及镜像可用状态以 **[最新发布](https://github.com/WangJinyangX/AI-Order-Assistant/releases/latest)** 和[本轮验收记录](docs/verification/2026-12-24-v0.4.0.md)为准。[v0.3.1](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1) 为上一历史版本。校园页默认打开 AI 点餐。示例可以编辑，对话展示已完成的工具操作，推荐组合可直接加购。手机底栏可切换 AI、菜单、购物车、订单和优惠券。
 
 Gateway 和 Agent 提供 Linux amd64 **Docker/OCI 镜像**，数据库结构沿用 Flyway V11。已有数据库升级前请先备份并独立验证恢复。[镜像版本与升级步骤](docs/distribution.md#版本与镜像身份)
 
-[v0.3.1 变更与验收](docs/verification/2026-12-14-v0.3.1.md) · [此前的真实模型对照](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
+[v0.4.0 工程迁移与验收](docs/verification/2026-12-24-v0.4.0.md) · [v0.3.1 历史记录](docs/verification/2026-12-14-v0.3.1.md) · [此前的真实模型对照](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
 
 日常维护和停止服务见[运维指南](docs/operations.md)，正式接入前请逐项核对[上线准入](docs/production-readiness.md)。
 
@@ -66,10 +66,10 @@ Gateway 和 Agent 提供 Linux amd64 **Docker/OCI 镜像**，数据库结构沿�
 
 以下命令用于 Windows 全新部署。当前主线唯一默认 Compose 入口为根目录的 `compose.yaml`，场景配置在 `deploy/compose/`，共享镜像构建在 `deploy/docker/`。选择历史标签时，使用该标签自带的默认入口和同版发布说明，本页不提供旧布局兼容副本。Linux 用户可直接展开下方的“Linux：从源码首次部署”。已有数据库请先阅读选定发布的同版升级指南；旧 v0.3.1 的[升级示例](docs/distribution.md#已有数据的升级)仅适用于该标签，备份原则见[备份策略](docs/operations.md#备份恢复与清理)。
 
-先在 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定一个已正式发布的版本，记下它的标签。**整次部署使用同一个发布版本**：检出该标签的源码和 Compose 配置，按该发布说明获取对应的镜像摘要、校验清单和开发步骤，不混用默认分支或其他标签的材料。若选用历史 v0.3.1，其源码标签内分发清单仍指向 v0.3.0，请改用 [v0.3.1 固定分发说明](https://github.com/WangJinyangX/AI-Order-Assistant/blob/19183b8fdd4c6a07128d933a05d7d692320f4470/docs/distribution.md) 和[同版宿主开发步骤](https://github.com/WangJinyangX/AI-Order-Assistant/blob/19183b8fdd4c6a07128d933a05d7d692320f4470/docs/operations.md#宿主源码开发)。
+先在 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定一个已正式发布的版本，记下它的标签。**整次部署使用同一个发布版本**：检出该标签的源码和 Compose 配置，按该发布说明获取对应的镜像摘要、校验清单和开发步骤，不混用默认分支或其他标签的材料。v0.4.0 的应用源码标签和随后通过独立验收的包装提交分开管理；请使用同版 Release 的候选清单、正式仓库摘要和验收状态，而非源码标签内历史清单。若选用历史 v0.3.1，其源码标签内分发清单仍指向 v0.3.0，请改用 [v0.3.1 固定分发说明](https://github.com/WangJinyangX/AI-Order-Assistant/blob/19183b8fdd4c6a07128d933a05d7d692320f4470/docs/distribution.md) 和[同版宿主开发步骤](https://github.com/WangJinyangX/AI-Order-Assistant/blob/19183b8fdd4c6a07128d933a05d7d692320f4470/docs/operations.md#宿主源码开发)。
 
 ```powershell
-$releaseTag = Read-Host "请输入选定的正式发布标签（例如 v0.3.1）"
+$releaseTag = Read-Host "请输入选定的正式发布标签（例如 v0.4.0）"
 git clone --branch "$releaseTag" --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
 cd AI-Order-Assistant
 ```
@@ -97,7 +97,7 @@ $env:APP_REVISION = git rev-parse HEAD
 <summary>Linux：从源码首次部署</summary>
 
 ```bash
-read -r -p "请输入选定的正式发布标签（例如 v0.3.1）: " release_tag
+read -r -p "请输入选定的正式发布标签（例如 v0.4.0）: " release_tag
 git clone --branch "$release_tag" --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
 cd AI-Order-Assistant
 cp .env.example .env

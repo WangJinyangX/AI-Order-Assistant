@@ -1,23 +1,23 @@
 {
-  "version": "0.3.1",
-  "sourceRevision": "ade9798aa4ef11e142f0b110a60b65b01b063348",
+  "version": "0.4.0",
+  "sourceRevision": "4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc",
   "candidateArchive": {
-    "url": "https://github.com/WangJinyangX/AI-Order-Assistant/releases/download/v0.3.1/AI-Order-Assistant-0.3.1-container-candidates.tar.gz",
-    "sha256": "a632e46d255b0e6b6e40acb424d38c2c9f9f0d8e266f828f3d868830686873d5",
-    "bytes": 214130064
+    "url": "https://github.com/WangJinyangX/AI-Order-Assistant/releases/download/v0.4.0/AI-Order-Assistant-0.4.0-container-candidates.tar.gz",
+    "sha256": "4a92481bd4c0abee675f5e7196f6e33e5bfc2be8dea921bb86472b9fa7ec6aab",
+    "bytes": 216568201
   },
   "images": [
     {
       "service": "gateway",
       "repository": "ghcr.io/wangjinyangx/ai-order-assistant-gateway",
-      "tag": "ade9798aa4ef11e142f0b110a60b65b01b063348",
-      "imageId": "sha256:ffa54d33065fa6eb0d54466a3902e83cae87e84915e36da2ec83856c74d3c629"
+      "tag": "4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc",
+      "imageId": "sha256:7d2a20f1f5ee096ad7035ee5dd2fbb06a03d6088ff6ffeb91b7672290605d871"
     },
     {
       "service": "agent",
       "repository": "ghcr.io/wangjinyangx/ai-order-assistant-agent",
-      "tag": "ade9798aa4ef11e142f0b110a60b65b01b063348",
-      "imageId": "sha256:285e2fc9fe2b51e65d6b705aa77748bd97013d40dd9e67664d33cf3f68102d73"
+      "tag": "4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc",
+      "imageId": "sha256:81c68aff2edaf8193f3b0d84cd6e5ffed321e9f5f8b71b00c26b8586dd2a29dd"
     }
   ]
 }
