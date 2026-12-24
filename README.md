@@ -39,7 +39,7 @@ Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前�
 
 ## 当前版本与维护
 
-本轮 v0.4.0 是完整工程迁移版本；正式发布及镜像可用状态以 **[最新发布](https://github.com/WangJinyangX/AI-Order-Assistant/releases/latest)** 和[本轮验收记录](docs/verification/2026-12-24-v0.4.0.md)为准。[v0.3.1](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1) 为上一历史版本。校园页默认打开 AI 点餐。示例可以编辑，对话展示已完成的工具操作，推荐组合可直接加购。手机底栏可切换 AI、菜单、购物车、订单和优惠券。
+[v0.4.0](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) 是完整工程迁移的正式发布版本；两张应用镜像已公开，实际匿名拉取与 Windows 上的全新容器部署均通过。最新版本见 **[Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases/latest)**，完整范围见[本轮验收记录](docs/verification/2026-12-24-v0.4.0.md)。[v0.3.1](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1) 为上一历史版本。校园页默认打开 AI 点餐。示例可以编辑，对话展示已完成的工具操作，推荐组合可直接加购。手机底栏可切换 AI、菜单、购物车、订单和优惠券。
 
 Gateway 和 Agent 提供 Linux amd64 **Docker/OCI 镜像**，数据库结构沿用 Flyway V11。已有数据库升级前请先备份并独立验证恢复。[镜像版本与升级步骤](docs/distribution.md#版本与镜像身份)
 
