@@ -5,6 +5,14 @@
 旧版候选清单及重复的早期来源输入不再复制到当前工作树。需要追溯时，从 v0.3.1 的固定提交取回 [早期来源清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/container-source-inputs.json)、[v0.2.0 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.0-ghcr-candidates.json) 和 [v0.2.1 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.1-ghcr-candidates.json)。当前分发门禁、必要的许可证来源锁及原正式发布附件仍独立保留。
 
 
+## v0.4.0 工程迁移版本的身份
+
+应用源码提交为 [4b7c0ec](https://github.com/WangJinyangX/AI-Order-Assistant/commit/4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc)，对应不可变候选归档由 [候选清单](../licenses/ghcr-candidates.json) 固定。仓库包装提交只更新分发清单与说明，不改变应用源码。候选 OCI manifest ID、配置摘要和正式 GHCR repoDigest 必须分别核对。
+
+当前正式镜像可用性及同版源材料见 [v0.4.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) 和 [验收记录](verification/2026-12-24-v0.4.0.md)。在 Release 明确确认公开 repoDigest 并完成实际拉取前，不使用候选 imageId 推断公开仓库可用；保留同版源码构建路线。
+
+本页后半部分 v0.3.1 命令是历史记录，仅适用于该历史标签。v0.4.0 全新启动及已有数据升级请使用前面的当前布局流程。
+
 ## 当前布局的正式镜像启动
 
 本节适用于包含 deploy/compose/published.yml 的正式标签。从该版本的 Release 获取**两张实际公开仓库摘要（repoDigest）**，不要把配置摘要、imageId、其他版本的 digest 或源码标签当成仓库摘要。归档候选清单在准备时仅固定源码和候选ID；最终仓库摘要以同版 Release 确认的 Registry 发布、实际拉取回执为准。若当前源码尚无对应正式版本，就不要执行镜像启动，改选已发布版本或使用源码构建。
