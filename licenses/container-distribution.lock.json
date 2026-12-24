@@ -748,6 +748,65 @@
         "caddy-apk-tools-3.0.14",
         "caddy-busybox-1.37.0-r34"
       ]
+    },
+    {
+      "path": "lib/apk/db/installed",
+      "sha256": "db249d774200add7ce2e15be7b66e2f46602115d2220df5be999dd049a0613a5",
+      "bundles": [
+        "os",
+        "caddy-alpine-20261125",
+        "caddy-alpine-20261202",
+        "caddy-openssl-20261202",
+        "caddy-apk-tools-3.0.15",
+        "caddy-busybox-1.37.0-r34"
+      ],
+      "requiredLayerProof": {
+        "kind": "caddy-alpine-apk-upgrade-v1",
+        "memberCount": 82,
+        "transactionMtimePaths": [
+          "bin",
+          "bin/sh",
+          "etc",
+          "etc/apk",
+          "etc/apk/world",
+          "etc/busybox-paths.d",
+          "etc/group",
+          "etc/group-",
+          "etc/logrotate.d",
+          "etc/network/if-up.d",
+          "etc/os-release",
+          "etc/passwd",
+          "etc/secfixes.d",
+          "etc/shadow",
+          "etc/ssl",
+          "etc/ssl/certs",
+          "etc/ssl/certs/ca-certificates.crt",
+          "etc/udhcpc",
+          "lib/apk/db",
+          "lib/apk/db/installed",
+          "lib/apk/db/scripts.tar.gz",
+          "lib/apk/db/triggers",
+          "sbin",
+          "usr/bin",
+          "usr/lib",
+          "usr/lib/engines-3",
+          "usr/lib/libbrotlicommon.so.1",
+          "usr/lib/libbrotlidec.so.1",
+          "usr/lib/libbrotlienc.so.1",
+          "usr/lib/libcurl.so.4",
+          "usr/lib/libz.so.1",
+          "usr/lib/libzstd.so.1",
+          "usr/lib/ossl-modules",
+          "usr/share/udhcpc",
+          "var/log/apk.log"
+        ],
+        "canonicalSHA256": "8a7a1c2c3d55f5304d6a45aae7fe51eb494da60ecf3d6e0821ebd1c8bb8e2dc8",
+        "transactionMtimeCount": 35
+      },
+      "restrictedNative": {
+        "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
+        "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+      }
     }
   ],
   "buildInputDirectories": {
@@ -798,7 +857,8 @@
     "licenses/mysql-sqlite-3.34.1-13.el9_9-source.json": "fe41bd89a30c0d8a6c613aa25ad323dc2b5c25ecf4c8f26f29adf891aaf493e0",
     "licenses/mysql-shadow-utils-4.9-17.el9_9.1-source.json": "78133cec092be3c27296b1e6f42dcee02fccdf451988edad69afd6a7d8a12ccb",
     "scripts/verify-mysql-runtime-source.py": "d501bef95dffc349f660687c6028b207b95e631dc7a49a1218ca95705d2debd1",
-    "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda"
+    "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda",
+    "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858"
   },
   "bundles": [
     {
@@ -20581,6 +20641,13 @@
       "noticeMembers": [
         "alpine-sources/apk-tools-3.0.14-r0/LICENSE"
       ]
+    },
+    {
+      "id": "caddy-apk-tools-3.0.15",
+      "upstreamInputLock": "licenses/caddy-apk-tools-3.0.15-source.json",
+      "noticeMembers": [
+        "alpine-sources/apk-tools-3.0.15-r0/LICENSE"
+      ]
     }
   ],
   "compiledGoPaths": [
@@ -26438,6 +26505,22 @@
         }
       },
       "bundle": "caddy-apk-tools-3.0.14"
+    },
+    "caddyApkTools20261224": {
+      "osDatabaseSHA256": "db249d774200add7ce2e15be7b66e2f46602115d2220df5be999dd049a0613a5",
+      "osDatabaseBytes": 31830,
+      "packageCount": 32,
+      "previousReviewedDatabaseSHA256": "d7bb5e4113a88473006704711d8465bcda43e0f04e2fdd7cafd62a705fc309a6",
+      "unchangedPackageCount": 30,
+      "sourceCommit": "052dd08dc2116cdb3e8504345e44ae7f9236bd1a",
+      "officialNativeFiles": {
+        "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
+        "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+      },
+      "reviewedLocalLayerDiffId": "sha256:902185cec7aaf94473321f65640c7e30663f6bb2d148716ce81ec6a4c8a40206",
+      "restrictedWholeLayerCanonicalSHA256": "8a7a1c2c3d55f5304d6a45aae7fe51eb494da60ecf3d6e0821ebd1c8bb8e2dc8",
+      "bundle": "caddy-apk-tools-3.0.15",
+      "newNativeApprovalScope": "Only the new exact whole-layer proof; other existing approvals unchanged"
     }
   },
   "schemaVersion": 1,

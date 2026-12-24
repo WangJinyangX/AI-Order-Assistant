@@ -22,6 +22,7 @@ def load_script(name, filename):
 
 inspector = load_script("distribution_inspector", "inspect-distribution-images.py")
 fetcher = load_script("distribution_fetcher", "fetch-distribution-materials.py")
+apk_upgrade = load_script("apk_upgrade_layer", "verify-apk-upgrade-layer.py")
 
 
 def safe_path(name):
@@ -198,7 +199,32 @@ def verify_go_binary(binary, lock, bundles):
             "main": main, "dependencies": dependencies}
 
 
-def verify_layer(layer, lock, bundles):
+def restricted_database_policy(layer, lock):
+    """The newly reviewed database may only occur in its proven whole layer."""
+    restricted = []
+    for file in layer["files"]:
+        name = safe_path(file["path"])
+        matches = [item for item in lock["approvedOsDatabases"]
+                   if item["path"] == name and item["sha256"] == file.get("sha256")]
+        if any("requiredLayerProof" in item for item in matches):
+            if len(matches) != 1:
+                raise ValueError("Ambiguous restricted OS database approval")
+            restricted.append(matches[0])
+    if len(restricted) > 1:
+        raise ValueError("Multiple restricted OS databases in one layer")
+    return restricted[0] if restricted else None
+
+
+def verify_restricted_apk_proof(policy, proof):
+    expected = policy["requiredLayerProof"]
+    if not isinstance(proof, dict) or any(
+        proof.get(key) != expected.get(key)
+        for key in ("canonicalSHA256", "memberCount", "transactionMtimeCount")
+    ):
+        raise ValueError("Restricted OS database lacks its exact whole-layer proof")
+
+
+def verify_layer(layer, lock, bundles, restricted_proof=None):
     if layer["errors"]:
         raise ValueError("Unparsed Go binaries in distributed layer")
     go_records = [verify_go_binary(binary, lock, bundles) for binary in layer["goBinaries"]]
@@ -207,6 +233,11 @@ def verify_layer(layer, lock, bundles):
     known_databases.update(item["path"] for item in lock["approvedOsDatabases"])
     databases = []
     approved_native = set(lock["approvedNativeElfSHA256"])
+    restricted = restricted_database_policy(layer, lock)
+    restricted_native = {}
+    if restricted:
+        verify_restricted_apk_proof(restricted, restricted_proof)
+        restricted_native = restricted["restrictedNative"]
     for file in layer["files"]:
         name = safe_path(file["path"])
         if name in known_databases and file.get("sha256"):
@@ -216,7 +247,8 @@ def verify_layer(layer, lock, bundles):
             for item in matches:
                 require_bundles(item["bundles"], bundles)
             databases.append({"path": name, "sha256": file["sha256"]})
-        if file.get("elf") and name not in go_paths and file["sha256"] not in approved_native:
+        if (file.get("elf") and name not in go_paths and file["sha256"] not in approved_native
+                and restricted_native.get(name) != file["sha256"]):
             raise ValueError("Unreviewed native ELF: " + name + " " + file["sha256"])
         if file.get("goBuildInfoDetected") and name not in go_paths:
             raise ValueError("Detected Go binary lacks verified build information: " + name)
@@ -238,8 +270,11 @@ def verify_layer(layer, lock, bundles):
             if name not in go_paths or name not in allowed or not file.get("goBuildInfoDetected"):
                 raise ValueError("Unreviewed file in new Go-copy layer: " + name)
         approval = "verified-go-copy-layer"
-    return {"diffId": layer["diffId"], "approval": approval, "osDatabases": databases, "goBinaries": go_records,
-            "filesInspected": len(layer["files"])}
+    result = {"diffId": layer["diffId"], "approval": approval, "osDatabases": databases, "goBinaries": go_records,
+              "filesInspected": len(layer["files"])}
+    if restricted:
+        result["restrictedLayerProof"] = restricted_proof
+    return result
 
 
 def write_distribution_materials(lock, bundles, receipt, output, repository):
@@ -296,7 +331,7 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
     inspection.mkdir(exist_ok=False)
     scratch = output / "scratch"
     scratch.mkdir(exist_ok=False)
-    images, inventories = [], {}
+    images, inventories, restricted_proofs = [], {}, {}
     with tarfile.open(archive_path, "r:*") as archive:
         seen = set()
         for member in archive.getmembers():
@@ -312,8 +347,23 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
             if not image["platform"].startswith("linux/"):
                 raise ValueError("Only reviewed Linux infrastructure images are supported")
             for item in image["layers"]:
+                inventory_path = inspection / item["inventoryPath"]
+                inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+                policy = restricted_database_policy(inventory, lock)
+                if policy:
+                    config = json.load(archive.extractfile(entry["Config"]))
+                    history = [record for record in config.get("history", [])
+                               if not record.get("empty_layer")]
+                    if len(history) != len(image["layers"]):
+                        raise ValueError("Restricted OS layer lacks complete build history")
+                    proof = apk_upgrade.prove_layer(
+                        scratch / (item["sha256"] + ".blob"),
+                        history[item["index"]], policy["requiredLayerProof"],
+                    )
+                    verify_restricted_apk_proof(policy, proof)
+                    restricted_proofs[item["diffId"]] = proof
                 if item["diffId"] not in inventories:
-                    inventories[item["diffId"]] = inspection / item["inventoryPath"]
+                    inventories[item["diffId"]] = inventory_path
             images.append({"imageId": image["imageId"], "repoTags": image["repoTags"], "diffIds": image["rootfsDiffIds"]})
     # The actual candidate inventory remains available if an upstream source server
     # fails. No layer is approved and no success receipt is written until every
@@ -330,7 +380,7 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
     layers = {}
     for diff_id, path in inventories.items():
         inventory = json.loads(path.read_text(encoding="utf-8"))
-        layers[diff_id] = verify_layer(inventory, lock, bundles)
+        layers[diff_id] = verify_layer(inventory, lock, bundles, restricted_proofs.get(diff_id))
     receipt = {"verified": True, "archiveSHA256": sha256(archive_path), "archiveBytes": archive_path.stat().st_size,
                "lockSHA256": sha256(lock_path), "buildInputs": inputs,
                "buildInputDirectories": lock.get("buildInputDirectories", {}), "images": images,
