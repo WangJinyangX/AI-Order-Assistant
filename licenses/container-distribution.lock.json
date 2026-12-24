@@ -858,7 +858,7 @@
     "licenses/mysql-shadow-utils-4.9-17.el9_9.1-source.json": "78133cec092be3c27296b1e6f42dcee02fccdf451988edad69afd6a7d8a12ccb",
     "scripts/verify-mysql-runtime-source.py": "d501bef95dffc349f660687c6028b207b95e631dc7a49a1218ca95705d2debd1",
     "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda",
-    "licenses/caddy-apk-tools-3.0.15-source.json": "c0fd59c0abdb2783b6d2644bb121f5770400886b0951c10aaf92fa5ae4845e70"
+    "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858"
   },
   "bundles": [
     {
