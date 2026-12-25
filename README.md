@@ -5,7 +5,9 @@
 
 **“25 元以内，帮我搭配一份饭和一杯柠檬水，算上包装费。”** 配置模型后，登录校园点餐页，选择到店自提，就可以用默认菜单试试这句话。AI 查询校区菜单，调用 Java 报价工具，列出各店商品、费用和预计用时。你可以继续提要求、选择组合加入购物车，也可以自己选菜。
 
-这是一个面向个人学习和本地多角色演示的校园多商户点餐系统。Java 核验权限、价格、库存和订单，Python Agent 理解需求并调用工具。下单和支付由顾客在页面确认。默认使用模拟支付、模拟退款和本地图片存储。
+这是面向校园多商户的点餐与履约系统：顾客从预算搭配、跨店选菜、结算到取餐或配送；商家接单备餐，平台协调校区配送，骑手核验交接。Python Agent 理解需求并调用工具，Java 权威核验权限、价格、库存和订单；下单与支付始终由顾客在页面确认。个人学习与本地演示默认使用模拟支付、模拟退款与本地图片存储。
+
+当前正式版 **v0.4.0**：[Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。已实际验证 Linux/amd64 镜像匿名拉取、Windows Docker Desktop 全新安装、存量升级与日常直接启动；真实外部交易未纳入本轮验收。
 
 [快速开始](#快速开始) · [体验第一笔订单](#体验第一笔订单) · [AI 点餐如何工作](#ai-点餐如何工作) · [上线准入](docs/production-readiness.md) · [更多文档](#更多文档)
 
@@ -39,79 +41,63 @@ Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前�
 
 ## 当前版本与维护
 
-[v0.4.0](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) 是完整工程迁移的正式发布版本；两张应用镜像已公开，实际匿名拉取与 Windows 上的全新容器部署均通过。最新版本见 **[Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases/latest)**，完整范围见[本轮验收记录](docs/verification/2026-12-24-v0.4.0.md)。[v0.3.1](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1) 为上一历史版本。校园页默认打开 AI 点餐。示例可以编辑，对话展示已完成的工具操作，推荐组合可直接加购。手机底栏可切换 AI、菜单、购物车、订单和优惠券。
-
-Gateway 和 Agent 提供 Linux amd64 **Docker/OCI 镜像**，数据库结构沿用 Flyway V11。已有数据库升级前请先备份并独立验证恢复。[镜像版本与升级步骤](docs/distribution.md#版本与镜像身份)
-
-[v0.4.0 工程迁移与验收](docs/verification/2026-12-24-v0.4.0.md) · [v0.3.1 历史记录](docs/verification/2026-12-14-v0.3.1.md) · [此前的真实模型对照](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
-
-日常维护和停止服务见[运维指南](docs/operations.md)，正式接入前请逐项核对[上线准入](docs/production-readiness.md)。
+[v0.4.0 完整验收](docs/verification/2026-12-24-v0.4.0.md)记录 Java 259/259、合成并发交易 15/15、多角色业务 34/34、固定响应 CI 12 场景/90 检查，以及独立真实模型 12 场景/90 检查（29 次成功真实调用；此前 3 次认证失败另计）。这些检查不等同于生产外部渠道或开放问答质量保证。应用镜像内含 Flyway V11；已有数据迁移需先独立验证恢复，再按[正式分发与升级](docs/distribution.md#当前布局的已有数据升级)处理。安全扫描与公开材料详见同版验收及[上线准入](docs/production-readiness.md)。
 
 ## 快速开始
 
-| 想体验什么 | 从哪里开始 | 需要模型密钥 |
-|---|---|---|
-| 手动选菜、下单、模拟支付 | 按下文启动默认环境，在 `9090` [体验第一笔订单](#体验第一笔订单) | 否 |
-| 按预算搭配 | 登录默认环境，选择到店自提，点击“按预算查组合”，输入预算 `25` 和关键词 `饭,柠檬水` | 否 |
-| 自然语言推荐和加购 | 在默认环境[开启 AI 对话](#开启-ai-对话可选)，修改示例后发送 | 是 |
-| 跨店优惠、商家接单、骑手配送 | 准备好 Git 和 Docker 并克隆仓库后，可直接在 Windows 启动 [多角色演示](#一次准备完整多角色演示可选)，使用 `19092` | 否 |
+首次体验优先使用 **v0.4.0 正式应用镜像**，不需要安装 Java、Python、MySQL 或模型密钥。按预算查组合、菜单点餐、下单和模拟支付无需模型；自然语言点餐才需要配置模型。
+
+| 路线 | 使用条件 |
+|---|---|
+| 正式应用镜像（以下步骤） | Windows Docker Desktop 的 Linux/amd64 模式、Git、支持覆盖标签 !reset 的 Compose |
+| Linux、源码构建或调试 | [Linux 正式镜像入口](docs/distribution.md#linux)、[源码 Docker 与宿主开发](docs/operations.md#启动与配置) |
+| 跨店、商户与骑手完整演示 | [独立多角色场景](#一次准备完整多角色演示可选)，需要源码构建，不影响默认日常环境 |
 
 ### 1. 前置条件
 
-- 安装 Git、Docker 和 Docker Compose。Windows 使用 PowerShell 和 Docker Desktop 的 Linux 容器模式。发布镜像为 `linux/amd64`。Linux x86-64 的首次启动命令见下文，macOS、arm64 和模拟运行未纳入本版验收范围。
-- 启动 Docker，确保本机 `9090`（应用）和 `19091`（监控）端口未被占用。
-- 首次构建需要联网下载镜像与依赖；使用 Docker 部署无需在本机安装 Java、Python 或 MySQL。
+启动 Docker，空出本机 `9090`（应用）及 `19091`（监控）。镜像为 Linux/amd64，Windows Docker Desktop 下实际验证；macOS、ARM64 及模拟架构不在本版已验收范围。以下仅用于全新目录、空业务卷且没有同名 `ai-order-assistant` Compose 项目的环境；已有项目或数据请按[升级与恢复](docs/distribution.md#当前布局的已有数据升级)操作。
 
 ### 2. 获取源码
 
-以下命令用于 Windows 全新部署。当前主线唯一默认 Compose 入口为根目录的 `compose.yaml`，场景配置在 `deploy/compose/`，共享镜像构建在 `deploy/docker/`。选择历史标签时，使用该标签自带的默认入口和同版发布说明，本页不提供旧布局兼容副本。Linux 用户可直接展开下方的“Linux：从源码首次部署”。已有数据库请先阅读选定发布的同版升级指南；旧 v0.3.1 的[升级示例](docs/distribution.md#已有数据的升级)仅适用于该标签，备份原则见[备份策略](docs/operations.md#备份恢复与清理)。
-
-先在 [Releases](https://github.com/WangJinyangX/AI-Order-Assistant/releases) 选定一个已正式发布的版本，记下它的标签。**整次部署使用同一个发布版本**：检出该标签的源码和 Compose 配置，按该发布说明获取对应的镜像摘要、校验清单和开发步骤，不混用默认分支或其他标签的材料。v0.4.0 的应用源码标签和随后通过独立验收的包装提交分开管理；请使用同版 Release 的候选清单、正式仓库摘要和验收状态，而非源码标签内历史清单。若选用历史 v0.3.1，其源码标签内分发清单仍指向 v0.3.0，请改用 [v0.3.1 固定分发说明](https://github.com/WangJinyangX/AI-Order-Assistant/blob/19183b8fdd4c6a07128d933a05d7d692320f4470/docs/distribution.md) 和[同版宿主开发步骤](https://github.com/WangJinyangX/AI-Order-Assistant/blob/19183b8fdd4c6a07128d933a05d7d692320f4470/docs/operations.md#宿主源码开发)。
+在 PowerShell 中获取同版标签，在仓库根操作：
 
 ```powershell
-$releaseTag = Read-Host "请输入选定的正式发布标签（例如 v0.4.0）"
-git clone --branch "$releaseTag" --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
-cd AI-Order-Assistant
+if (Test-Path -LiteralPath './AI-Order-Assistant') { throw 'Use a new checkout directory' }
+git clone --branch v0.4.0 --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
+if ($LASTEXITCODE -ne 0) { throw 'Source checkout failed' }
+Set-Location -LiteralPath './AI-Order-Assistant' -ErrorAction Stop
+.\scripts\operations\initialize-env.ps1 -EnvPath .env
+if ($LASTEXITCODE -ne 0) { throw 'Configuration initialization failed' }
 ```
 
-Windows 启动脚本会生成私有 `.env` 和随机演示密码。保留 `DEMO_SEED_ENABLED=true` 可加载演示菜单。模型密钥可留空，普通点餐和模拟支付仍可用。配置字段见 [.env.example](.env.example)，请保管生成的 `.env`。
+该脚本补全私有 `.env` 和独立随机密码；保留 `DEMO_SEED_ENABLED=true` 加载演示菜单。已有配置不可覆盖，密码和密钥不提交。各字段见 [.env.example](.env.example)。
 
 ### 3. 启动
 
-在仓库根目录选择一种方式。两种方式都会运行一次性数据库迁移，并启动 Gateway、Agent、MySQL、Redis 和 Prometheus 五个常驻服务。
-
-**Windows 使用发布镜像**
-
-依照[当前布局的正式镜像启动](docs/distribution.md#当前布局的正式镜像启动)，复制选定发布的两张仓库完整摘要，使用 published.yml 覆盖并构建配套服务。历史 v0.3.1 使用其[历史首次镜像启动](docs/distribution.md#首次镜像启动)。不要加 `-Build`，否则会从源码重建应用。
-
-**Windows 从源码构建**
+使用同版 Release 的两个实际正式仓库摘要（不是本地 image ID），仅配套服务从同标签源码构建；Gateway 与 Agent 不重新构建。
 
 ```powershell
-$env:APP_REVISION = git rev-parse HEAD
-.\start.ps1 -Build
+$revision = git rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $revision -cne '4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc') {
+    throw 'Source revision differs from v0.4.0'
+}
+$env:APP_REVISION = $revision.Trim()
+$env:RELEASE_GATEWAY_IMAGE = 'ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:7d2a20f1f5ee096ad7035ee5dd2fbb06a03d6088ff6ffeb91b7672290605d871'
+$env:RELEASE_AGENT_IMAGE = 'ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:81c68aff2edaf8193f3b0d84cd6e5ffed321e9f5f8b71b00c26b8586dd2a29dd'
+$compose = @('compose', '--env-file', '.env', '-p', 'ai-order-assistant',
+             '-f', 'compose.yaml', '-f', 'deploy/compose/published.yml')
+docker @compose config --quiet
+if ($LASTEXITCODE -ne 0) { throw 'Invalid deployment configuration' }
+docker @compose pull gateway agent
+if ($LASTEXITCODE -ne 0) { throw 'Application image pull failed' }
+docker @compose build mysql redis prometheus
+if ($LASTEXITCODE -ne 0) { throw 'Infrastructure build failed' }
+docker @compose up -d --wait --no-build --pull never
+if ($LASTEXITCODE -ne 0) { throw 'Startup failed; inspect Compose logs' }
+docker @compose ps --all
 ```
 
-`start.ps1` 会补全配置、按本机策略备份、配置数据库账号并执行迁移。不加 `-Build` 时会复用已有镜像，缺少镜像时仍可能自动构建。PowerShell 执行策略受限时，可用 `powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1`，源码构建再加 `-Build`。
-
-<details>
-<summary>Linux：从源码首次部署</summary>
-
-```bash
-read -r -p "请输入选定的正式发布标签（例如 v0.4.0）: " release_tag
-git clone --branch "$release_tag" --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
-cd AI-Order-Assistant
-cp .env.example .env
-# 先按下方说明编辑 .env，再启动
-APP_REVISION="$(git rev-parse HEAD)" docker compose --env-file .env -p ai-order-assistant up --build -d --wait
-```
-
-启动前，将 `.env` 中的数据库、Redis、平台及演示账号密码和认证密钥全部替换为各自独立的随机值。账号密码至少 12 位，认证密钥至少 32 字符；完整名称见 [.env.example](.env.example)。保留 `DEMO_SEED_ENABLED=true` 以体验演示数据，模型密钥可留空。数据库结构由一次性 `migrate` 服务更新，成功退出后才启动网关；五个日常服务持续运行。
-
-Linux 使用预构建镜像时，遵循所选发布说明及[当前布局的正式镜像启动](docs/distribution.md#当前布局的正式镜像启动)；[v0.3.1 Linux 历史示例](docs/distribution.md#linux-首次部署)仅用于该版本。以上流程用于全新数据库；已有数据升级请先阅读选定发布的同版升级门禁；历史[ v0.3.1 升级示例](docs/distribution.md#已有数据的升级)只供该标签使用。macOS 和 arm64 未纳入本版验收。
-
-</details>
-
-需要断点调试时，使用 JDK 21、Maven 和 Python 3.13，按[宿主源码开发](docs/operations.md#宿主源码开发)配置独立数据库、迁移与两个进程。已有数据的镜像升级请使用[当前升级流程](docs/distribution.md#当前布局的已有数据升级)，先备份并独立验证恢复；历史版本按其同版指南操作。
+五个常驻服务（Gateway、Agent、MySQL、Redis、Prometheus）正常、一次性 `migrate` 成功退出才算启动成功。保留已使用的同版摘要和 Compose 参数，以后停止或继续使用时不重新构建。[正式镜像完整流程](docs/distribution.md#当前布局的正式镜像启动) · [日常直接启动](docs/distribution.md#已有容器的日常直接启动) · [源码构建](docs/operations.md#启动与配置) · [历史版本](docs/distribution.md#已发布版本记录v031)。
 
 ### 4. 访问并登录
 
@@ -192,31 +178,17 @@ LLM_MODEL=gpt-6-luna
 
 默认使用 OpenAI GPT-6 Luna。Agent 使用 Chat Completions，并为该模型设置 `reasoning_effort=none` 和 `max_completion_tokens`，供普通对话和业务工具调用共用；FAQ 保持本地检索。模型的接口要求见 [OpenAI 官方文档](https://developers.openai.com/api/docs/models/gpt-6-luna)。其他兼容提供商仍可通过这三个配置项选择。
 
-保存后，在 Windows 重新运行 `.\start.ps1`，在 Linux 重新运行对应的 Compose 启动命令。更新 Agent 代码后首次启动加上 `-Build`（Compose 使用 `--build`）。调用模型可能产生提供商费用。
+保存后，按本次安装所用的[同版配置更新方式](docs/distribution.md#已有容器的日常直接启动)重新应用环境；在正式镜像路线不重建应用。调用模型可能产生提供商费用。
 
 登录校园页后，在「收货与校区」选择校区和取餐方式。配送需要先选收货地址，试用时也可以选到店自提。在「AI 点餐」选择「预算搭配」等示例，将示例中的“茶”改为“柠檬水”再发送。示例只填入草稿，发送后才会调用模型。核对助手使用的工具、推荐商品和费用，再明确选择要加购的商品。未配置模型时，可直接使用「按预算查组合」或「自己选菜」。到购物车核对 Java 返回的报价后，可以在页面确认下单和模拟支付。需要复现模型效果、调用用量或成本时，使用[隔离评测入口](docs/operations.md#真实模型验收)。
 
 ### 一次准备完整多角色演示（可选）
 
-```powershell
-$env:APP_REVISION = git rev-parse HEAD
-.\scripts\operations\start-demo.ps1 -Build
-```
-
-打开 [独立校园演示](http://127.0.0.1:19092/campus/)。脚本启动独立的 `ai-order-demo` 项目及数据卷，新增两个校区、两家店、顾客、两位店主、店员、两位骑手、店铺券与平台券、配送规则和预约时段。日常 `9090` 环境保留，演示环境默认不调用付费模型。
-
-角色账号和密码保存在本机 `.local/demo/manifest.json`，平台账号在 `.local/demo/.env`，均不会提交 Git。顾客和管理端可在同一浏览器配置中分别登录。店主、店员、平台管理员和骑手共用管理端会话，同时演示多个管理角色时，每个账号请使用独立的浏览器配置文件或不同浏览器。同一配置下新开普通窗口或标签页仍会共享登录状态。
-
-选择名称包含“演示东校区”的校区，从演示饭堂和饮品店加购，领取优惠、核对报价，再亲自确认订单和模拟支付。随后由商家备餐、骑手抢单及核验送达；上方第一笔订单流程也可用于该环境，将端口改为 `19092` 并使用生成的账号。
-
-再次运行该命令会复用场景，保留人工修改，不预造订单或支付。初始优惠有效 30 天，预约在初始化 15 分钟后截止；重新运行不会替换已过期或手动修改的数据，可在后台自行新增。已有清单而私有配置丢失时脚本拒绝重置，请保管两份文件。
+需要直接体验跨店优惠、商户接单和骑手配送时，使用[独立多角色演示](docs/operations.md#完整多角色演示)。该项目使用独立端口 `19092` 及数据卷，默认不调用付费模型，不预造订单或支付。
 
 ### 继续体验配送与角色协作
 
-1. 店主在“所属校区与跨校区配送”选择目的校区，核对配送费、起送金额和预计分钟数，再勾选开放并保存。切换校区会回填已保存规则；未配置校区默认不开放，保存后保留当前面板和校区选择。
-2. 平台在“平台骑手”创建账号并勾选服务校区。店主可在店员管理中创建店员，店员使用独立的浏览器配置文件登录商户后台体验接单与备餐。
-3. 顾客使用配送方式下单并模拟支付，店主或店员备餐完成后，骑手可在任务池抢单、确认取餐，并用顾客提供的送达码核验完成。错误码会显示原因，允许核对后重新输入。
-4. 骑手遇到问题可填写原因并“报告异常”。平台点击开通商户区的“刷新”或“刷新校园业务”，在“配送任务与改派”核对店内订单、店铺、目的校区和异常说明，再指定接续骑手。取餐后的任务不能释放回任务池。
+在独立多角色环境由商家接单备餐、骑手抢单并核验送达；平台可处理配送异常和改派，完整步骤见[多角色演示](docs/operations.md#完整多角色演示)。
 
 ## 试运营与外部服务接入
 
@@ -237,20 +209,21 @@ $env:APP_REVISION = git rev-parse HEAD
 
 ## 常见问题
 
-以下诊断命令按当前主线的 compose.yaml 入口给出，若使用旧标签，请遵循该版发布说明。
+以下按当前正式镜像路线给出（应使用上面相同的摘要和 $compose 参数；新 PowerShell 会话需重新设置）。以源代码构建或旧标签部署的环境继续使用其原始同版配置，不混用覆盖文件。
 
 - **打不开页面或启动未完成？** 确认 Docker 已启动、端口未被占用，再在项目根目录查看服务状态和日志：
 
   ```powershell
-  docker compose -p ai-order-assistant -f compose.yaml ps
-  docker compose -p ai-order-assistant -f compose.yaml logs --tail 100 gateway agent
+  docker @compose ps --all
+  docker @compose logs --tail 100 gateway agent migrate
   ```
 
 - **下载中断或无法创建网络？** 构建配套镜像需要访问依赖仓库。下载遇到 `unexpected EOF` 时，确认网络可用后重试刚才的构建。Docker 报 `all predefined address pools have been fully subnetted` 时，请检查 Docker Desktop 的地址池与已有网络，再为新项目配置不冲突的地址段。
 - **没有店铺、商品或无法报价？** 全新部署先选“默认校区”。自建店铺需启用接单、处于营业时间、有可售库存，并开放目的校区服务；配送还需选择地址。报价提示店铺不可提交时，按页面原因调整后重新报价。
 - **AI 没有响应或提示不可用？** 检查模型配置是否已应用，并查看 Agent 日志；可继续使用普通菜单、购物车和结算流程。
-- **修改后如何重新启动？** 仅修改 `.env` 时运行 `.\start.ps1`；修改应用或部署源码并选择重新构建时，先运行 `$env:APP_REVISION = git rev-parse HEAD`，再运行 `.\start.ps1 -Build`，以实际构建提交标记镜像。纯文档更新无需重建或替换已发布镜像；已有数据升级继续遵循[运维指南](docs/operations.md)的备份、恢复与发布门禁。
-- **如何停止并保留数据？** 在根目录运行 `docker compose -p ai-order-assistant -f compose.yaml stop`。数据库保存在 Docker 数据卷中。Windows 下次可运行 `.\start.ps1`，Linux 使用对应的 Compose 启动命令。
+- **仅重新启动或停止？** 使用原部署项目、同版摘要及相同 Compose 参数执行 `docker @compose start` 或 `docker @compose stop --timeout 60`，保留一次性 migrate 和业务卷。若修改私有环境配置，按[配置更新](docs/distribution.md#已有容器的日常直接启动)重新应用；若要升级版本，先备份、独立恢复和验收。
+
+数据库和其他持久化内容保存在 Docker 卷中，不使用 `down -v` 清理日常数据。
 
 ## 更多文档
 
