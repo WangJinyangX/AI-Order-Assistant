@@ -79,6 +79,21 @@ test -e .env || cp .env.example .env
 
 发布覆盖禁止 Gateway、Agent、migrate 重新构建，migrate 使用同一个 Gateway 仓库摘要；仅 MySQL、Redis 和 Prometheus 配套镜像从同版源码构建。按实际发布的平台说明使用镜像，Linux amd64 之外不自动假定兼容。启动后按 [README](../README.md#4-访问并登录)检查就绪和多角色界面。后续操作请保留同一项目名与覆盖文件，将两张已验证的摘要保存在本次部署的私有环境配置或再次导入；停止和日志检查使用同一 Compose 参数，不删除业务卷。
 
+## 已有容器的日常直接启动
+
+完成本版正式部署且没有改变配置或版本的情况下，在原目录使用原项目、私有 `.env` 和两个已验证 repoDigest。Windows PowerShell 可在设置本页 Windows 启动命令中的摘要和 $compose 参数后使用：
+
+~~~powershell
+docker @compose start
+docker @compose ps --all
+# 停止服务并保留业务卷：
+docker @compose stop --timeout 60
+~~~
+
+默认组的五常驻服务与已成功退出的一次性 migrate 都是正常资源。Compose 重新启动组时会按原依赖执行迁移；不要删除 migrate、数据卷或误用历史布局。2026-12-24 在原本机非生产环境实际恢复了缺失的同版 migrate，随后两轮组启动成功，业务数据库逻辑摘要、迁移版本不变。见[发布后日常复验](verification/2026-12-24-v0.4.0.md#发布后日常直接启动复验)。
+
+若修改 `.env` 中进程环境（例如模型配置），仅 `start` 不会应用新配置。先停止业务并确认新配置合法，继续使用原同版摘要和相同 Compose 文件，执行 `docker @compose config --quiet` 后用 `docker @compose up -d --wait --no-build --pull never` 应用配置和核对健康；不切换版本或重建镜像。已有数据的版本升级必须使用以下备份与独立恢复流程；不要直接用首次安装或纯重启替代升级。
+
 ## 当前布局的已有数据升级
 
 从已选正式版本的发布说明核对应用和实际配套运行时镜像身份、版本差异及迁移兼容性。旧布局升级前须止住业务写入、核实旧环境实际数据库卷和恢复条件；不可直接启动已失效宿主挂载的旧容器。保留原环境配置和备份停用策略，如需一次性快照使用新的独立私有输出目录。参见[备份恢复](operations.md#备份恢复与清理)。
