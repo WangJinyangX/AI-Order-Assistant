@@ -11,11 +11,15 @@
 
 [快速开始](#快速开始) · [体验第一笔订单](#体验第一笔订单) · [AI 点餐如何工作](#ai-点餐如何工作) · [上线准入](docs/production-readiness.md) · [更多文档](#更多文档)
 
+![顾客在校园点餐页选择校区，填写口味与预算，查看可直接使用的提问示例](docs/screenshots/v0.3.0-ai-desktop.png)
+
+*顾客首页 · v0.3.0 候选实拍。图中是另一组 30 元配送需求的输入草稿，v0.4.0 沿用相同的页面代码。*
+
 ## AI 点餐实拍
 
-**25 元能买到什么？** 先看 Java 返回的商品小计、包装费和应付合计，再决定是否加购。选中搭配后还要核对购物车、确认下单和支付。模型暂时不可用时，仍可手动选菜和结算。
+**30 元内怎么跨店搭配？** 在这组合成菜单中，青禾饭堂的花生饭和茶间的奶茶分别报价 12 元和 10.50 元，含费预计实付 **22.50 元**。报价通过时还没有预留库存。点击加购后 Java 会重新核价，下单和付款仍由顾客确认。
 
-下图和首屏截图来自 v0.3.0 候选镜像的同一次真实模型验收。两家店使用合成菜单，饭和奶茶合计 22.50 元。推荐时购物车保持原样，点击加购后由 Java 重新核价。默认演示店的饮品是柠檬水和酸梅汤。[桌面首屏](docs/screenshots/v0.3.0-ai-desktop.png) · [手机首屏](docs/screenshots/v0.3.0-ai-mobile.png) · [截图验收记录](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/docs/verification/2026-12-12-v0.3.0.md)
+下图与上方首屏来自同一次真实模型验收。想自己试一遍，可以用开头的 25 元自提问题，默认演示店提供柠檬水和酸梅汤。模型暂时不可用时，仍可手动选菜和结算。[手机与平台实拍](#页面预览) · [截图验收记录](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/docs/verification/2026-12-12-v0.3.0.md)
 
 ![AI 查询搭配后的商品、费用、预计用时和加购入口](docs/screenshots/v0.3.0-ai-recommendation.png)
 
@@ -204,8 +208,23 @@ LLM_MODEL=gpt-6-luna
 
 ## 页面预览
 
-- [顾客手机首屏](docs/screenshots/v0.3.0-ai-mobile.png)展示预算示例、AI 对话输入和底部导航，来自上方的 v0.3.0 候选验收。
-- [平台运营页面](docs/screenshots/v0.3.0-platform.png)展示售后审核、经营金额、优惠成本和校区管理，来自 v0.3.0 公开镜像的隔离验收。校区和账号均为合成数据，付款使用模拟渠道。
+<details>
+<summary>顾客手机首屏 · 选择预算示例或输入自己的需求</summary>
+
+与上方桌面首屏来自同一次 v0.3.0 候选验收。
+
+<img src="docs/screenshots/v0.3.0-ai-mobile.png" width="340" alt="顾客手机端的预算示例、AI 对话输入和底部导航">
+
+</details>
+
+<details>
+<summary>平台运营长图 · 审核售后，核对经营金额和优惠成本</summary>
+
+来自 v0.3.0 公开镜像的另一次隔离验收。校区和账号均为合成数据，付款使用模拟渠道。
+
+![平台管理员查看售后审核、经营金额、优惠成本和校区设置](docs/screenshots/v0.3.0-platform.png)
+
+</details>
 
 ## 常见问题
 
