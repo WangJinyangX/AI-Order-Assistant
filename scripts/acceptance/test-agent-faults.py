@@ -3,6 +3,7 @@
 import argparse, json, os, secrets, subprocess, time
 from pathlib import Path
 from http_contract import Session
+from fault_evidence import provider_hits
 
 p = argparse.ArgumentParser()
 p.add_argument("--project", default="ai-order-acceptance")
@@ -70,6 +71,7 @@ try:
         "/scripts/fault-provider.py",
     )
     for mode in ["rate", "disconnect", "timeout"]:
+        request_id = "fault-" + mode + "-" + suffix
         agent = "ai-order-fault-agent-" + mode + "-" + suffix
         names.append(agent)
         docker(
@@ -93,7 +95,7 @@ try:
             "-e",
             "LLM_API_KEY=synthetic-fixture",
             "-e",
-            f"LLM_BASE_URL=http://{provider}:8810/{mode}/v1",
+            f"LLM_BASE_URL=http://{provider}:8810/{request_id}/{mode}/v1",
             image,
         )
         for attempt in range(30):
@@ -120,7 +122,7 @@ try:
             "deadlineEpochMs": int(time.time() * 1000) + 35000,
             "message": "请帮我推荐午餐并说明搭配理由",
             "history": [],
-            "requestId": "fault-" + mode + "-" + suffix,
+            "requestId": request_id,
         }
         result = json.loads(
             docker(
@@ -150,6 +152,7 @@ try:
         ), result
         if result["status"] == 200:
             assert result["outcome"] == "degraded", result
+        result["providerHits"] = provider_hits(docker("logs", provider).stdout, request_id, mode)
         result["case"] = mode
         checks.append(result)
         print(mode + " fault fallback passed.", flush=True)

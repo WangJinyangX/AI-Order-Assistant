@@ -10,10 +10,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        if "/disconnect/" in self.path:
+        _, request_id, mode, _ = self.path.split("/", 3)
+        if mode not in {"rate", "disconnect", "timeout"}:
+            self.send_error(404)
+            return
+        print(json.dumps({"requestId": request_id, "mode": mode}), flush=True)
+        if mode == "disconnect":
             self.close_connection = True
             return
-        if "/timeout/" in self.path:
+        if mode == "timeout":
             time.sleep(40)
         body = json.dumps(
             {
