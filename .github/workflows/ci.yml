@@ -148,6 +148,8 @@ jobs:
           python scripts/check-security-boundaries.py --project ai-order-clean
           python scripts/acceptance/test-functional-concurrency.py --base-url http://127.0.0.1:19090 --report load/results/functional-concurrency.json
           python scripts/acceptance/test-roles-and-isolation.py --base-url http://127.0.0.1:19090 --report load/results/roles-and-isolation.json
+          python -B -m unittest discover -s scripts/acceptance -p test_fault_evidence.py -v
+          python -B scripts/acceptance/test-agent-faults.py --project ai-order-clean --report load/results/agent-faults.json
       - name: Verify current database and media independent recovery
         run: python -B scripts/operations/test-recovery-integration.py --gateway-image ai-order-clean-gateway:latest --agent-image ai-order-clean-agent:latest --output-directory .local/ci-recovery
       - name: Verify local SMTP and Webhook alert delivery
@@ -217,6 +219,7 @@ jobs:
             load/results/operations.log
             load/results/backup-process.log
             load/results/caddy-body-limit.log
+            load/results/agent-faults.json
             load/results/functional-concurrency.json
             load/results/roles-and-isolation.json
             load/results/browser-full.json

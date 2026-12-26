@@ -13,9 +13,9 @@
 
 ## AI 点餐实拍
 
-![AI 点餐首屏、预算搭配示例和收货校区](docs/screenshots/v0.3.0-ai-desktop.png)
+**25 元能买到什么？** 先看 Java 返回的商品小计、包装费和应付合计，再决定是否加购。选中搭配后还要核对购物车、确认下单和支付。模型暂时不可用时，仍可手动选菜和结算。
 
-下方搭配与上方首屏来自 v0.3.0 候选镜像的同一次真实模型验收。两家店使用合成菜单，饭和奶茶合计 22.50 元。推荐时购物车保持原样，点击加购后由 Java 重新核价。默认演示店的饮品是柠檬水和酸梅汤。[手机首屏](docs/screenshots/v0.3.0-ai-mobile.png) · [截图验收记录](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/docs/verification/2026-12-12-v0.3.0.md)
+下图和首屏截图来自 v0.3.0 候选镜像的同一次真实模型验收。两家店使用合成菜单，饭和奶茶合计 22.50 元。推荐时购物车保持原样，点击加购后由 Java 重新核价。默认演示店的饮品是柠檬水和酸梅汤。[桌面首屏](docs/screenshots/v0.3.0-ai-desktop.png) · [手机首屏](docs/screenshots/v0.3.0-ai-mobile.png) · [截图验收记录](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/docs/verification/2026-12-12-v0.3.0.md)
 
 ![AI 查询搭配后的商品、费用、预计用时和加购入口](docs/screenshots/v0.3.0-ai-recommendation.png)
 
