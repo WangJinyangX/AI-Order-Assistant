@@ -5,9 +5,9 @@
 
 **“25 元以内，帮我搭配一份饭和一杯柠檬水，算上包装费。”** 配置模型后，登录校园点餐页，选择到店自提，就可以用默认菜单试试这句话。AI 查询校区菜单，调用 Java 报价工具，列出各店商品、费用和预计用时。你可以继续提要求、选择组合加入购物车，也可以自己选菜。
 
-这是面向校园多商户的点餐与履约系统：顾客从预算搭配、跨店选菜、结算到取餐或配送；商家接单备餐，平台协调校区配送，骑手核验交接。Python Agent 理解需求并调用工具，Java 权威核验权限、价格、库存和订单；下单与支付始终由顾客在页面确认。个人学习与本地演示默认使用模拟支付、模拟退款与本地图片存储。
+顾客可以跨店选菜、自提或等骑手配送。商家分店接单备餐，平台调度骑手，骑手核验交接。Python Agent 负责对话，Java 服务核验价格、库存和权限。**只有顾客能在页面确认下单和支付。** 本地演示默认模拟支付与退款，图片保存在本地。
 
-当前正式版 **v0.4.0**：[Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。已实际验证 Linux/amd64 镜像匿名拉取、Windows Docker Desktop 全新安装、存量升级与日常直接启动；真实外部交易未纳入本轮验收。
+**v0.4.0 安装入口** · [Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。
 
 [快速开始](#快速开始) · [体验第一笔订单](#体验第一笔订单) · [AI 点餐如何工作](#ai-点餐如何工作) · [上线准入](docs/production-readiness.md) · [更多文档](#更多文档)
 
@@ -43,7 +43,7 @@
 
 Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前已完成的加购可能已经生效，重试前请先核对购物车。校园回归覆盖 12 个场景，常规 CI 使用固定响应，真实模型单独验收。[工具与权限](docs/campus-commerce.md#ai-与权限) · [预算与降级](docs/operations.md#ai-预算与降级) · [v0.4.0 验收记录](docs/verification/2026-12-24-v0.4.0.md)
 
-## 当前版本与维护
+## 版本与验证
 
 [v0.4.0 完整验收](docs/verification/2026-12-24-v0.4.0.md)记录 Java 259/259、合成并发交易 15/15、多角色业务 34/34、固定响应 CI 12 场景/90 检查，以及独立真实模型 12 场景/90 检查（29 次成功真实调用；此前 3 次认证失败另计）。这些检查不等同于生产外部渠道或开放问答质量保证。应用镜像内含 Flyway V11；已有数据迁移需先独立验证恢复，再按[正式分发与升级](docs/distribution.md#当前布局的已有数据升级)处理。安全扫描与公开材料详见同版验收及[上线准入](docs/production-readiness.md)。
 
@@ -101,7 +101,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Startup failed; inspect Compose logs' }
 docker @compose ps --all
 ```
 
-五个常驻服务（Gateway、Agent、MySQL、Redis、Prometheus）正常、一次性 `migrate` 成功退出才算启动成功。保留已使用的同版摘要和 Compose 参数，以后停止或继续使用时不重新构建。[正式镜像完整流程](docs/distribution.md#当前布局的正式镜像启动) · [日常直接启动](docs/distribution.md#已有容器的日常直接启动) · [源码构建](docs/operations.md#启动与配置) · [历史版本](docs/distribution.md#已发布版本记录v031)。
+五个常驻服务（Gateway、Agent、MySQL、Redis、Prometheus）正常、一次性 `migrate` 成功退出才算启动成功。保留已使用的同版摘要和 Compose 参数，以后停止或继续使用时不重新构建。[正式镜像完整流程](docs/distribution.md#当前布局的正式镜像启动) · [日常直接启动](docs/distribution.md#已有容器的日常直接启动) · [源码构建](docs/operations.md#启动与配置) · [历史版本](https://github.com/WangJinyangX/AI-Order-Assistant/releases)。
 
 ### 4. 访问并登录
 
@@ -255,7 +255,7 @@ LLM_MODEL=gpt-6-luna
 - [应用分发](docs/distribution.md)：两张 GHCR 应用镜像、源码版本、首次启动、许可材料与按摘要升级。
 - [安全说明](SECURITY.md)：安全问题报告、版本检查与部署配置。
 - [最新正式发布与下载](https://github.com/WangJinyangX/AI-Order-Assistant/releases/latest) · [v0.3.1 历史发布](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1)
-- [v0.3.1 发布验收](docs/verification/2026-12-14-v0.3.1.md) · [校园 Agent 评测](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
+- [v0.3.1 发布验收](https://github.com/WangJinyangX/AI-Order-Assistant/blob/db17daba266703f940951961d82023bed0bc9c3d/docs/verification/2026-12-14-v0.3.1.md) · [校园 Agent 评测](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
 
 默认启动仍面向本地演示。真实服务须在目标环境单独验收；自动派单、平台抽佣及骑手资金结算不在当前范围。商家确认实际食材与后厨交叉接触信息后录入过敏原资料。
 

@@ -13,7 +13,7 @@ FastAPI 提供两套对话协议。[校园助手](app/agent/campus/runner.py) �
 
 ## 启动
 
-在项目根目录从源码构建并启动完整环境。此命令会启动数据服务并执行迁移。使用已发布镜像请按[首次镜像启动](../docs/distribution.md#首次镜像启动)操作。
+在项目根目录从源码构建并启动完整环境。此命令会启动数据服务并执行迁移。使用已发布镜像请按[首次镜像启动](../docs/distribution.md#当前布局的正式镜像启动)操作。
 
 ```powershell
 $env:APP_REVISION = git rev-parse HEAD

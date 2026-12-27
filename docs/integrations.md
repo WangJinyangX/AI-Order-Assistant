@@ -2,7 +2,7 @@
 
 本项目保留默认本地模拟模式，并提供微信支付服务商合单、阿里云短信与 OSS、高德地图，以及外部 MySQL/Redis 的接入入口。本文约定的是这些具体服务及协议；更换服务商、增加平台抽佣或改变资金模式属于新的开发范围。
 
-默认使用本地模式与模拟支付；历史 v0.3.1 已完成相应验收。接入真实服务后，按下文逐项完成实联验收。 [v0.3.1 发布验收](verification/2026-12-14-v0.3.1.md)
+默认使用本地模式与模拟支付；历史 v0.3.1 已完成相应验收。接入真实服务后，按下文逐项完成实联验收。 [v0.3.1 发布验收](https://github.com/WangJinyangX/AI-Order-Assistant/blob/db17daba266703f940951961d82023bed0bc9c3d/docs/verification/2026-12-14-v0.3.1.md)
 
 ## 1. 配置和启动约定
 
@@ -225,7 +225,7 @@ python scripts/operations/release.py rollback --project ai-order-assistant --env
 
 接入记录按上表填写实现、本地验证和生产实联三栏，附对应命令及结果。
 
-上表记录的是 2026-11-06 的接入验证。v0.3.1 的 Gateway 在 [pom.xml](../java-gateway/pom.xml) 中将短信 SDK 间接引入的 `bcprov-jdk18on` 锁定为 `1.87`。镜像和 Java 运行时依赖的检查范围见 [v0.3.1 验收](verification/2026-12-14-v0.3.1.md#检查结果)。
+上表记录的是 2026-11-06 的接入验证。v0.3.1 的 Gateway 在 [pom.xml](../java-gateway/pom.xml) 中将短信 SDK 间接引入的 `bcprov-jdk18on` 锁定为 `1.87`。镜像和 Java 运行时依赖的检查范围见 [v0.3.1 验收](https://github.com/WangJinyangX/AI-Order-Assistant/blob/db17daba266703f940951961d82023bed0bc9c3d/docs/verification/2026-12-14-v0.3.1.md#检查结果)。
 
 接入依赖固定版本：微信 `wechatpay-java-core:0.2.17`、短信 `dysmsapi20170525:4.6.0`、OSS `alibabacloud-oss-v2:0.6.1`，均采用官方维护的 Java SDK 和 Apache-2.0 许可。选择微信核心模块以复用官方签名、验签和解密，不引入未使用的产品模块；高德复用 JDK HTTP 客户端。Java 21 编译和 JRE 25 容器运行均已验证；依赖纳入 Maven、运行镜像 SBOM 和现有安全扫描。页面二维码复用 Nayuki MIT 实现，原始许可、固定来源和摘要见 [vendor说明](../java-gateway/src/main/resources/static/assets/vendor/README.md)，不额外引入前端框架。
 
