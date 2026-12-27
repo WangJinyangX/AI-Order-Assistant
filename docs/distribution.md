@@ -5,18 +5,18 @@
 旧版候选清单及重复的早期来源输入不再复制到当前工作树。需要追溯时，从 v0.3.1 的固定提交取回 [早期来源清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/container-source-inputs.json)、[v0.2.0 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.0-ghcr-candidates.json) 和 [v0.2.1 候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/ade9798aa4ef11e142f0b110a60b65b01b063348/licenses/historical-v0.2.1-ghcr-candidates.json)。当前分发门禁、必要的许可证来源锁及原正式发布附件仍独立保留。
 
 
-## v0.4.0 工程迁移版本的身份
+## v0.4.1 镜像与源码
 
-应用源码提交为 [4b7c0ec](https://github.com/WangJinyangX/AI-Order-Assistant/commit/4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc)，对应不可变候选归档由 [候选清单](https://github.com/WangJinyangX/AI-Order-Assistant/blob/aba375adcb47052fec3dd0d9b125d16e3989579b/licenses/ghcr-candidates.json) 固定。仓库包装提交只更新分发清单与说明，不改变应用源码。候选 OCI manifest ID、配置摘要和正式 GHCR repoDigest 必须分别核对。
+应用源码为 [865ace6](https://github.com/WangJinyangX/AI-Order-Assistant/commit/865ace670a2cee749eca21d1006d86e8750533eb)。[同版清单](https://github.com/WangJinyangX/AI-Order-Assistant/releases/download/v0.4.1/AI-Order-Assistant-0.4.1-container-candidates.json)固定了候选归档和两张镜像的身份。发布工作流只推广已验收的镜像，逐项核对 OCI manifest、配置摘要和根文件系统层。
 
-经 [原正式镜像推广](https://github.com/WangJinyangX/AI-Order-Assistant/actions/runs/51516920360) 和无凭据实际 Docker 拉取，以下为 v0.4.0 的正式公开 repository digest，均与此前固定 OCI manifest、配置及有序根文件系统层相符，没有重新构建应用镜像。
+两张镜像均以完整源码提交为标签。部署请使用下表中的固定摘要，已[核对发布结果](https://github.com/WangJinyangX/AI-Order-Assistant/actions/runs/52072931959)并匿名拉取两张镜像。
 
 | 服务 | 正式 repoDigest |
 | --- | --- |
-| Gateway（含一次性 migrate） | `ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:7d2a20f1f5ee096ad7035ee5dd2fbb06a03d6088ff6ffeb91b7672290605d871` |
-| Agent | `ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:81c68aff2edaf8193f3b0d84cd6e5ffed321e9f5f8b71b00c26b8586dd2a29dd` |
+| Gateway（含一次性 migrate） | `ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:245cc4b64e9104694324c974ff8caad752d70688f4dcf624fe0344f278b10b92` |
+| Agent | `ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:99f16e57627a40119ceea9f668737b3ca160fa7ce6c9188e55f45984bc82482f` |
 
-同版源材料及不可变归档见 [v0.4.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0)，[完整验收](verification/2026-12-24-v0.4.0.md)区分候选、正式公开获取、空卷新装与存量数据验证。源标签为 `v0.4.0`，分发包装提交为 [aba375a](https://github.com/WangJinyangX/AI-Order-Assistant/commit/aba375adcb47052fec3dd0d9b125d16e3989579b)；不要混用历史源码、清单或镜像摘要。
+[v0.4.1 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.1)提供归档、清单和对应源码增量。[验收记录](verification/2026-12-27-v0.4.1.md)列出各项检查的对象、条件与限制。历史版本见 [v0.4.0 验收记录](https://github.com/WangJinyangX/AI-Order-Assistant/blob/865ace670a2cee749eca21d1006d86e8750533eb/docs/verification/2026-12-24-v0.4.0.md)。
 
 ## 当前布局的正式镜像启动
 
@@ -88,7 +88,7 @@ docker @compose ps --all
 docker @compose stop --timeout 60
 ~~~
 
-默认组的五常驻服务与已成功退出的一次性 migrate 都是正常资源。Compose 重新启动组时会按原依赖执行迁移；不要删除 migrate、数据卷或误用历史布局。2026-12-24 在原本机非生产环境实际恢复了缺失的同版 migrate，随后两轮组启动成功，业务数据库逻辑摘要、迁移版本不变。见[发布后日常复验](verification/2026-12-24-v0.4.0.md#发布后日常直接启动复验)。
+默认组保留五个常驻服务和一个成功退出的一次性 migrate。重新启动组时 Compose 会按依赖再次执行迁移，请保留 migrate 和数据卷。
 
 若修改 `.env` 中进程环境（例如模型配置），仅 `start` 不会应用新配置。先停止业务并确认新配置合法，继续使用原同版摘要和相同 Compose 文件，执行 `docker @compose config --quiet` 后用 `docker @compose up -d --wait --no-build --pull never` 应用配置和核对健康；不切换版本或重建镜像。已有数据的版本升级必须使用以下备份与独立恢复流程；不要直接用首次安装或纯重启替代升级。
 

@@ -7,13 +7,13 @@
 
 顾客可以跨店选菜、自提或等骑手配送。商家分店接单备餐，平台调度骑手，骑手核验交接。Python Agent 负责对话，Java 服务核验价格、库存和权限。**只有顾客能在页面确认下单和支付。** 本地演示默认模拟支付与退款，图片保存在本地。
 
-**v0.4.0 安装入口** · [Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.0) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。
+**v0.4.1 安装入口** · [Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.1) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。
 
 [快速开始](#快速开始) · [体验第一笔订单](#体验第一笔订单) · [AI 点餐如何工作](#ai-点餐如何工作) · [上线准入](docs/production-readiness.md) · [更多文档](#更多文档)
 
 ![顾客在校园点餐页选择校区，填写口味与预算，查看可直接使用的提问示例](docs/screenshots/v0.3.0-ai-desktop.png)
 
-*顾客首页 · v0.3.0 候选实拍。图中是另一组 30 元配送需求的输入草稿，v0.4.0 沿用相同的页面代码。*
+*顾客首页 · v0.3.0 候选实拍。图中是另一组 30 元配送需求的输入草稿，v0.4.1 沿用相同的页面代码。*
 
 ## AI 点餐实拍
 
@@ -41,15 +41,15 @@
 2. **搜索并核价。** Agent 提取预算和商品需求，Java 在可售菜单中搜索组合，核算商品、包装和配送费用。也可以直接在页面输入预算和关键词，跳过模型。
 3. **由顾客决定是否加购。** 推荐不会改动购物车。点击方案加购时，Java 复核履约条件、商品版本和库存。用文字要求加购时，Agent 还会检查写入意图，工具数量与已识别的目标数量冲突时会请顾客澄清。创建订单和支付始终需要顾客在页面确认。
 
-Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前已完成的加购可能已经生效，重试前请先核对购物车。校园回归覆盖 12 个场景，常规 CI 使用固定响应，真实模型单独验收。[工具与权限](docs/campus-commerce.md#ai-与权限) · [预算与降级](docs/operations.md#ai-预算与降级) · [v0.4.0 验收记录](docs/verification/2026-12-24-v0.4.0.md)
+Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前已完成的加购可能已经生效，重试前请先核对购物车。校园回归覆盖 12 个场景，常规 CI 使用固定响应，真实模型单独验收。[工具与权限](docs/campus-commerce.md#ai-与权限) · [预算与降级](docs/operations.md#ai-预算与降级) · [v0.4.1 验收记录](docs/verification/2026-12-27-v0.4.1.md)
 
 ## 版本与验证
 
-[v0.4.0 完整验收](docs/verification/2026-12-24-v0.4.0.md)记录 Java 259/259、合成并发交易 15/15、多角色业务 34/34、固定响应 CI 12 场景/90 检查，以及独立真实模型 12 场景/90 检查（29 次成功真实调用；此前 3 次认证失败另计）。这些检查不等同于生产外部渠道或开放问答质量保证。应用镜像内含 Flyway V11；已有数据迁移需先独立验证恢复，再按[正式分发与升级](docs/distribution.md#当前布局的已有数据升级)处理。安全扫描与公开材料详见同版验收及[上线准入](docs/production-readiness.md)。
+[v0.4.1 验收记录](docs/verification/2026-12-27-v0.4.1.md)包含 Java 260 项、Agent 184 项、合成并发交易 15 项和多角色业务 34 项。真实模型验收通过 12 个场景的 90 项检查，32 次请求中收到 31 次响应，另一次未响应，重试成功。生产渠道需[另外验收](docs/production-readiness.md)。已有数据使用 Flyway V11，升级前请先[独立验证恢复](docs/distribution.md#当前布局的已有数据升级)。
 
 ## 快速开始
 
-首次体验优先使用 **v0.4.0 正式应用镜像**，不需要安装 Java、Python、MySQL 或模型密钥。按预算查组合、菜单点餐、下单和模拟支付无需模型；自然语言点餐才需要配置模型。
+首次体验优先使用 **v0.4.1 正式应用镜像**，不需要安装 Java、Python、MySQL 或模型密钥。按预算查组合、菜单点餐、下单和模拟支付无需模型；自然语言点餐才需要配置模型。
 
 | 路线 | 使用条件 |
 |---|---|
@@ -67,14 +67,16 @@ Compose 部署通过 Redis 共享请求频率和每日额度。对话超时前�
 
 ```powershell
 if (Test-Path -LiteralPath './AI-Order-Assistant') { throw 'Use a new checkout directory' }
-git clone --branch v0.4.0 --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
+git clone --branch v0.4.1 --depth 1 https://github.com/WangJinyangX/AI-Order-Assistant.git
 if ($LASTEXITCODE -ne 0) { throw 'Source checkout failed' }
 Set-Location -LiteralPath './AI-Order-Assistant' -ErrorAction Stop
 .\scripts\operations\initialize-env.ps1 -EnvPath .env
 if ($LASTEXITCODE -ne 0) { throw 'Configuration initialization failed' }
 ```
 
-该脚本补全私有 `.env` 和独立随机密码；保留 `DEMO_SEED_ENABLED=true` 加载演示菜单。已有配置不可覆盖，密码和密钥不提交。各字段见 [.env.example](.env.example)。
+该脚本补全私有 `.env` 和独立随机密码。保留 `DEMO_SEED_ENABLED=true` 加载演示菜单。已有配置不可覆盖，密码和密钥不提交。各字段见 [.env.example](.env.example)。
+
+镜像摘要在源码标签发布后核定。检出标签后，请继续使用本页下方的命令或 [v0.4.1 发布说明](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.1)中的值。标签内的 README 保留了上一版示例。
 
 ### 3. 启动
 
@@ -82,12 +84,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Configuration initialization failed' }
 
 ```powershell
 $revision = git rev-parse HEAD
-if ($LASTEXITCODE -ne 0 -or $revision -cne '4b7c0ecfcb29934e4b406f3a12b4b17e784b5ecc') {
-    throw 'Source revision differs from v0.4.0'
+if ($LASTEXITCODE -ne 0 -or $revision -cne '865ace670a2cee749eca21d1006d86e8750533eb') {
+    throw 'Source revision differs from v0.4.1'
 }
 $env:APP_REVISION = $revision.Trim()
-$env:RELEASE_GATEWAY_IMAGE = 'ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:7d2a20f1f5ee096ad7035ee5dd2fbb06a03d6088ff6ffeb91b7672290605d871'
-$env:RELEASE_AGENT_IMAGE = 'ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:81c68aff2edaf8193f3b0d84cd6e5ffed321e9f5f8b71b00c26b8586dd2a29dd'
+$env:RELEASE_GATEWAY_IMAGE = 'ghcr.io/wangjinyangx/ai-order-assistant-gateway@sha256:245cc4b64e9104694324c974ff8caad752d70688f4dcf624fe0344f278b10b92'
+$env:RELEASE_AGENT_IMAGE = 'ghcr.io/wangjinyangx/ai-order-assistant-agent@sha256:99f16e57627a40119ceea9f668737b3ca160fa7ce6c9188e55f45984bc82482f'
 $compose = @('compose', '--env-file', '.env', '-p', 'ai-order-assistant',
              '-f', 'compose.yaml', '-f', 'deploy/compose/published.yml')
 docker @compose config --quiet
