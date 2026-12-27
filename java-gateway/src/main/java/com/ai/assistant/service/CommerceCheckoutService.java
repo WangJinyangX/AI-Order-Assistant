@@ -483,10 +483,14 @@ public class CommerceCheckoutService {
     BigDecimal remaining = amount(o, "total_amount").subtract(amount(o, "refunded_amount"));
     credit(o, remaining, "cancel:" + order);
     releaseStockAll(o, units);
-    db.update(
-        "UPDATE order_unit SET status=? WHERE order_id=? AND status='AVAILABLE'",
-        realPayment(o) ? "REFUNDING" : "REFUNDED",
-        order);
+    // A range update on order_id can block another checkout's inserts while we wait on coupons.
+    for (var unit : units) {
+      if (!"AVAILABLE".equals(unit.get("status"))) continue;
+      db.update(
+          "UPDATE order_unit SET status=? WHERE id=?",
+          realPayment(o) ? "REFUNDING" : "REFUNDED",
+          unit.get("id"));
+    }
     db.update(
         "UPDATE orders SET"
             + " status=5,payment_status=?,fulfillment_status='CANCELLED' WHERE"
