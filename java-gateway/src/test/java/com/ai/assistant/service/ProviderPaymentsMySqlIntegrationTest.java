@@ -38,22 +38,17 @@ class ProviderPaymentsMySqlIntegrationTest {
           .withDatabaseName("payment_contract")
           .withUsername("test")
           .withPassword("test");
-  static final Path KEYS = keys();
+  @org.junit.jupiter.api.io.TempDir static Path keyDirectory;
 
-  static Path keys() {
-    try {
-      Path dir = Files.createTempDirectory("payment-contract-");
-      var generator = KeyPairGenerator.getInstance("RSA");
-      generator.initialize(2048);
-      var pair = generator.generateKeyPair();
-      Files.writeString(
-          dir.resolve("private.pem"), pem("PRIVATE KEY", pair.getPrivate().getEncoded()));
-      Files.writeString(
-          dir.resolve("public.pem"), pem("PUBLIC KEY", pair.getPublic().getEncoded()));
-      return dir;
-    } catch (Exception e) {
-      throw new ExceptionInInitializerError(e);
-    }
+  @BeforeAll
+  static void writeTestKeys() throws Exception {
+    var generator = KeyPairGenerator.getInstance("RSA");
+    generator.initialize(2048);
+    var pair = generator.generateKeyPair();
+    Files.writeString(
+        keyDirectory.resolve("private.pem"), pem("PRIVATE KEY", pair.getPrivate().getEncoded()));
+    Files.writeString(
+        keyDirectory.resolve("public.pem"), pem("PUBLIC KEY", pair.getPublic().getEncoded()));
   }
 
   static String pem(String kind, byte[] bytes) {
@@ -84,8 +79,8 @@ class ProviderPaymentsMySqlIntegrationTest {
     r.add("payment.wechat.mch-id", () -> "1000000000");
     r.add("payment.wechat.app-id", () -> "wx-test");
     r.add("payment.wechat.app-secret", () -> "test-secret");
-    r.add("payment.wechat.private-key-path", () -> KEYS.resolve("private.pem").toString());
-    r.add("payment.wechat.public-key-path", () -> KEYS.resolve("public.pem").toString());
+    r.add("payment.wechat.private-key-path", () -> keyDirectory.resolve("private.pem").toString());
+    r.add("payment.wechat.public-key-path", () -> keyDirectory.resolve("public.pem").toString());
     r.add("payment.wechat.certificate-serial", () -> "TEST");
     r.add("payment.wechat.public-key-id", () -> "PUB_KEY_ID_TEST");
     r.add("payment.wechat.api-v3-key", () -> "k".repeat(32));

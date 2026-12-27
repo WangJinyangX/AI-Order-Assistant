@@ -1,5 +1,7 @@
 """Exercise the live evaluator's actual credential derivation without provider calls."""
 from pathlib import Path
+import json
+import tempfile
 import runpy
 import unittest
 
@@ -8,6 +10,16 @@ script = runpy.run_path(str(Path(__file__).with_name("test-campus-live-model.py"
 
 
 class ModelFixtureCredentialsTest(unittest.TestCase):
+    def test_report_keeps_one_copy_per_attempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "trial.json"
+            script["persist_report"](report, {"passed": False})
+            self.assertEqual([report], list(report.parent.iterdir()))
+            script["persist_report"](report, {"passed": True})
+            self.assertTrue(json.loads(report.read_text())["passed"])
+            previous, = report.parent.glob("trial-*.json")
+            self.assertFalse(json.loads(previous.read_text())["passed"])
+
     def test_same_isolated_configuration_recreates_the_login_credential(self):
         derive = script["fixture_password"]
         settings = {"JWT_SECRET": "isolated-test-secret-" * 3}

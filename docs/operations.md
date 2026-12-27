@@ -231,11 +231,17 @@ python scripts/acceptance/test-agent-faults.py --project ai-order-clean --base-u
 .\scripts\run-isolated-k6.ps1 -Vus 50 -Duration 10m
 ```
 
-脚本自行启动 `ai-order-perf`，准备 50 个独立账号，检查菜单、草稿、重复确认、模拟支付、重复取消和列表；不使用本地演示数据库或模型。门槛为查询 P95 <500ms、交易写 P95 <1s、非预期错误率 <1%，同时要求业务一致性断言通过。标签固定，避免订单 ID 造成指标高基数。
+脚本使用 `ai-order-perf` 和本机端口 19090，通过 `operations/provision-db-user.ps1` 初始化独立库账号。默认准备 50 个独立会话，k6 在该项目的 web 网络检查菜单、草稿、重复确认、模拟支付、重复取消和列表。登录夹具只写入临时容器内存。门槛为查询 P95 <500ms、交易写 P95 <1s、非预期错误率 <1%，同时要求业务一致性断言通过。压测不使用日常数据库或模型。
+
+默认从源码构建应用。要验收已发布的镜像，先按[正式分发](distribution.md#当前布局的正式镜像启动)在当前进程设置同一版本的 `RELEASE_GATEWAY_IMAGE` 和 `RELEASE_AGENT_IMAGE` 摘要，再加 `-Published`。两种方式都使用合成配置，测完移除测试容器、网络和卷。
+
+若使用了 `-LeaveRunning` 或进程中断，再次执行会先拒绝复用已有资源。确认该项目仅含本轮合成数据后，在仓库根目录执行 `docker compose --env-file deploy/compose/ci/compose.env -p ai-order-perf -f compose.yaml -f deploy/compose/isolated.yml down -v`。报告保存在 `load/results/`。
 
 压测报告须记录机器、提交、数据规模和模型配置，结果不能推算最大 QPS。AI 场景见 [k6-ai.js](../load/k6-ai.js)，默认测 Router；真实模型需要显式设置 `REAL_MODEL=true` 及供应商配置，会产生费用。
 
 ## 真实模型验收
+
+手动运行 Live Agent Evaluation 会使用真实模型额度。GitHub 托管执行器不能恢复上次的 Redis 账本，因此工作流拒绝原地重跑。先核对已有消耗，再决定是否授权新一批。校园评测按每组报告的 `evaluationBudgetBefore` 和 `evaluationBudgetAfter` 核算，`evaluation-budget.json` 只记录结束时所在组。缺失的 Token 用量保留为未知。
 
 普通 CI 用固定响应提供商，将 12 个校园用例跑过 Agent、Java 和隔离数据库。手动运行 GitHub Actions 的 **Live Agent Evaluation**，可选择 `campus`（12 个校园场景）或 `legacy`。配置仓库的 `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL` Secrets 后显式触发。校园每个重复轮次按数据集分批计量。独立批次各有持久运行 ID，脱敏报告保存在 workflow artifact 中。
 

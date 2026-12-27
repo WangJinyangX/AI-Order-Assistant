@@ -1,6 +1,6 @@
 """Prepare separate customer cookie sessions in a disposable benchmark stack."""
 
-import argparse, json, time, secrets, subprocess
+import argparse, json, time, secrets, subprocess, sys
 from pathlib import Path
 from http_contract import Session
 
@@ -58,6 +58,7 @@ def main():
             if i == 26:
                 print(
                     "Login rate limit respected; preparing the second batch after one minute.",
+                    file=sys.stderr,
                     flush=True,
                 )
                 time.sleep(65)
@@ -65,11 +66,12 @@ def main():
             session.login(prefix + "_" + str(i), password)
         sessions.append({"cookies": dict(session.client.cookies), "csrf": session.csrf})
         session.close()
+    payload = json.dumps({"sessions": sessions, "count": args.count, "createdAt": time.time()})
+    if args.output == "-":
+        print(payload)
+        return
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text(
-        json.dumps({"sessions": sessions, "count": args.count, "createdAt": time.time()}),
-        encoding="utf-8",
-    )
+    Path(args.output).write_text(payload, encoding="utf-8")
     print(f"{args.count} independent customer sessions prepared.", flush=True)
 
 

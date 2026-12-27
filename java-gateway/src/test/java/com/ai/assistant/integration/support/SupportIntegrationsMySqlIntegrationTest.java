@@ -11,7 +11,6 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -40,20 +39,12 @@ class SupportIntegrationsMySqlIntegrationTest {
   static final AtomicReference<String> SENT_CODE = new AtomicReference<>();
   static final AtomicInteger SMS_CALLS = new AtomicInteger();
   static final HttpServer SMS = server();
-  static final Path MEDIA = mediaDirectory();
+  @org.junit.jupiter.api.io.TempDir static Path mediaDirectory;
   static final String PASSWORD = "ci-only-demo-customer-password";
   @Autowired JdbcTemplate db;
   @Autowired PhoneIdentityService phones;
   @Autowired AuthService auth;
   @Autowired MediaService media;
-
-  static Path mediaDirectory() {
-    try {
-      return Files.createTempDirectory("ai-order-support-test-");
-    } catch (java.io.IOException e) {
-      throw new IllegalStateException(e);
-    }
-  }
 
   static HttpServer server() {
     try {
@@ -111,7 +102,7 @@ class SupportIntegrationsMySqlIntegrationTest {
     properties.add("SMS_ACCESS_KEY_SECRET", () -> "contract-secret");
     properties.add("SMS_SIGN_NAME", () -> "contract-sign");
     properties.add("SMS_OTP_TEMPLATE_CODE", () -> "contract-template");
-    properties.add("STORAGE_LOCAL_DIRECTORY", MEDIA::toString);
+    properties.add("STORAGE_LOCAL_DIRECTORY", mediaDirectory::toString);
   }
 
   @BeforeEach

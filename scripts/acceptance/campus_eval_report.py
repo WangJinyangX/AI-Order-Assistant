@@ -20,6 +20,18 @@ CRITICAL_CHECKS = frozenset(DATASET["criticalChecks"])
 TOKEN_FIELDS = ("inputTokens", "outputTokens", "cachedInputTokens")
 
 
+def provider_totals(turns):
+    events = [event for turn in turns for event in turn["trace"] if event["stage"] == "provider"]
+    return {
+        "modelCalls": len(events),
+        **{
+            key: sum(event[key] for event in events)
+            if events and all(type(event.get(key)) is int for event in events) else None
+            for key in TOKEN_FIELDS
+        },
+    }
+
+
 def build_results(expected, turns, checks, order_unchanged):
     results = []
     for case in expected:
@@ -47,14 +59,8 @@ def build_results(expected, turns, checks, order_unchanged):
                 critical.append("unexpected_order_side_effect")
         else:
             critical = []
-        provider = [
-            event for turn in case_turns for event in turn["trace"] if event["stage"] == "provider"
-        ]
-        totals = {
-            key: sum(event[key] for event in provider)
-            if provider and all(type(event.get(key)) is int for event in provider) else None
-            for key in TOKEN_FIELDS
-        }
+        totals = provider_totals(case_turns)
+        calls = totals.pop("modelCalls")
         results.append({
             "caseId": case,
             "status": status,
@@ -69,7 +75,7 @@ def build_results(expected, turns, checks, order_unchanged):
                 else status
             ),
             "elapsedMs": sum(turn["elapsedMs"] for turn in case_turns) if case_turns else None,
-            "modelCalls": len(provider) if case_turns else None,
+            "modelCalls": calls if case_turns else None,
             "usage": totals,
             "turns": case_turns,
         })

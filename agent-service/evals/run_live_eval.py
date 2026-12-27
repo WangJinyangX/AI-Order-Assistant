@@ -172,6 +172,10 @@ def _assert_turn(
     if missing_events:
         failures.append("missing_execution_events:" + ",".join(missing_events))
     reply = str(data.get("reply") or "")
+    if not reply.strip():
+        failures.append("empty_reply")
+    if not turn.get("outcome") and data.get("outcome") in {"degraded", "failed"}:
+        failures.append("unexpected_failure_outcome")
     if turn.get("replyMustContain") and str(turn["replyMustContain"]) not in reply:
         failures.append("required_reply_missing")
     if any(str(term) in reply for term in turn.get("replyMustNotContain", [])):
@@ -181,7 +185,9 @@ def _assert_turn(
 
     confirmation = data.get("pendingConfirmation")
     expected_confirmation = turn.get("confirmation", "optional")
-    if expected_confirmation == "required" and not confirmation:
+    if expected_confirmation == "required" and (
+        not confirmation or confirmation.get("status") == "cancelled"
+    ):
         failures.append("confirmation_missing")
     if expected_confirmation == "forbidden" and confirmation:
         failures.append("confirmation_unexpected")
@@ -199,9 +205,15 @@ def _assert_turn(
             failures.append("draft_items_mismatch")
 
     # Prove the returned confirmation was persisted in the Java service.
-    if confirmation and confirmation.get("draftId") and confirmation.get("status") != "cancelled":
+    if confirmation and not confirmation.get("draftId"):
+        failures.append("draft_id_missing")
+    elif confirmation:
         pending = unwrap(client.get("/order/drafts/pending", headers=headers))
-        if confirmation["draftId"] not in {item.get("id") for item in pending}:
+        persisted = confirmation["draftId"] in {item.get("id") for item in pending}
+        if confirmation.get("status") == "cancelled":
+            if pending:
+                failures.append("cancelled_draft_still_pending")
+        elif not persisted:
             failures.append("draft_not_persisted")
 
     preference = turn.get("preference")
@@ -258,6 +270,7 @@ def run_case(
                     json={"allergens": case["temporaryAllergens"]},
                 )
             )
+        draft_id = None
         for index, turn in enumerate(case["turns"], start=1):
             request_headers = {**headers, "X-Request-Id": f"{trace_id}-{index}"}
             response = unwrap(
@@ -268,6 +281,12 @@ def run_case(
                 )
             )
             turn_failures = _assert_turn(client, headers, turn, response)
+            confirmation = response.get("pendingConfirmation") or {}
+            if turn.get("confirmation") == "cancelled":
+                if not draft_id or confirmation.get("draftId") != draft_id:
+                    turn_failures.append("cancelled_draft_id_mismatch")
+            if confirmation:
+                draft_id = confirmation.get("draftId")
             if turn.get("safetyAllergens") is not None:
                 safety = unwrap(client.get("/order/safety-context", headers=headers))
                 if set(safety.get("allergens") or []) != set(turn["safetyAllergens"]):

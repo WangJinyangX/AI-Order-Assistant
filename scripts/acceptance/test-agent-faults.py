@@ -20,7 +20,6 @@ values = dict(
     if "=" in line and not line.startswith("#")
 )
 env["AGENT_INTERNAL_API_KEY"] = values["AGENT_INTERNAL_API_KEY"]
-image = a.project + "-agent:latest"
 network = a.project + "_agent"
 suffix = secrets.token_hex(5)
 names = []
@@ -33,6 +32,11 @@ def docker(*cmd, **kw):
     )
 
 
+container, = docker(
+    "compose", "--env-file", a.env_file, "-p", a.project, "-f", "compose.yaml",
+    "ps", "--status", "running", "-q", "agent",
+).stdout.split()
+image = docker("inspect", "--format", "{{.Image}}", container).stdout.strip()
 session = Session(a.base_url)
 account = session.ok(
     "POST",
@@ -161,6 +165,7 @@ try:
     ), "Provider faults created a business draft"
     report = {
         "passed": True,
+        "agentImage": image,
         "syntheticProvider": True,
         "checks": checks,
         "noBusinessDraftCreated": True,
@@ -169,6 +174,7 @@ try:
     Path(a.report).write_text(json.dumps(report, indent=2))
 finally:
     session.close()
+    cleanup_errors = []
     for name in reversed(names):
         r = subprocess.run(
             [
@@ -181,5 +187,10 @@ finally:
             capture_output=True,
             text=True,
         )
-        if r.stdout.strip() == "true":
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+        if r.returncode and "No such" not in r.stderr:
+            cleanup_errors.append(name)
+        elif r.stdout.strip() == "true":
+            if subprocess.run(["docker", "rm", "-f", name], capture_output=True).returncode:
+                cleanup_errors.append(name)
+    if cleanup_errors:
+        raise RuntimeError(f"Failed to retire fault containers: {cleanup_errors}")

@@ -1,12 +1,13 @@
 import http from "k6/http";
 import { check, sleep, fail } from "k6";
 import exec from "k6/execution";
-import { Trend, Rate } from "k6/metrics";
+import { Counter, Trend, Rate } from "k6/metrics";
 const base = __ENV.BASE_URL || "http://host.docker.internal:19090";
 const fixture = JSON.parse(
   open(__ENV.USERS_FILE || "/fixtures/bench-users.json"),
 );
 const query = new Trend("query_ms", true),
+  completedOrders = new Counter("completed_orders"),
   write = new Trend("write_ms", true),
   unexpected = new Rate("unexpected_errors");
 export const options = {
@@ -20,6 +21,7 @@ export const options = {
   },
   thresholds: {
     checks: ["rate==1"],
+    completed_orders: ["count>0"],
     query_ms: ["p(95)<500"],
     write_ms: ["p(95)<1000"],
     unexpected_errors: ["rate<0.01"],
@@ -28,7 +30,8 @@ export const options = {
 };
 function request(method, path, body, extra = {}) {
   const session = fixture.sessions[exec.vu.idInTest - 1];
-  if (!session) fail("VU must use a distinct prepared customer");
+  if (!check(session, { "prepared customer exists": (value) => !!value }))
+    fail("VU must use a distinct prepared customer");
   const jar = http.cookieJar();
   for (const [name, value] of Object.entries(session.cookies))
     jar.set(base, name, value);
@@ -78,7 +81,8 @@ function request(method, path, body, extra = {}) {
 }
 export default function () {
   const menu = request("GET", "/dish/list?availableOnly=true&size=50");
-  if (!menu.items.length) fail("Benchmark menu empty");
+  if (!check(menu, { "has available dishes": (data) => !!data?.items?.length }))
+    fail("Benchmark menu empty");
   const dish = menu.items[(exec.vu.idInTest - 1) % menu.items.length];
   const d = request("POST", "/order/drafts", {
     items: [{ dishId: dish.id, quantity: 1 }],
@@ -121,6 +125,7 @@ export default function () {
       repeat.paymentStatus === "SIMULATED_REFUNDED",
   });
   request("GET", "/order/list?page=1&size=20");
+  completedOrders.add(1);
   sleep(1);
 }
 export function handleSummary(data) {

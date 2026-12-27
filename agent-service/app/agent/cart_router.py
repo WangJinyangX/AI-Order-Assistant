@@ -18,7 +18,7 @@ _INJECTION = re.compile(
 _DIRECT_ORDER = re.compile(r"(?:^|[，。；;\s])(?:我要|我想要|给我|帮我点|点一?份|来一?份)")
 _ADD = re.compile(r"(?:再加|再来|加一?份|多来一?份)")
 _REMOVE = re.compile(r"(?:不要|删除|删掉|去掉)")
-_CANCEL = re.compile(r"(?:算了|不点了|不要了|放弃(?:购物车|订单)?)")
+_CANCEL = re.compile(r"(?:算了[，,\s]*)?(?:算了|不点了|不要了|放弃(?:购物车|订单)?)[。！!]?")
 _REMARK = re.compile(r"(?:备注|改备注)\s*([\u4e00-\u9fffA-Za-z0-9\s，,、.-]{1,80})")
 _QUANTITY = re.compile(r"(?:改成|改为|换成)\s*([0-9一二两三四五六七八九十]+)\s*(?:份|个)?")
 _CHINESE_NUMBER = {
@@ -81,7 +81,7 @@ def build_cart_route(
     current = _normalized_items(draft.get("items") or [])
     if not draft_id or not current:
         return None
-    if _CANCEL.search(text) and not matched:
+    if _CANCEL.fullmatch(text):
         return CartRoute(
             "cancel_order_draft", {"draft_id": draft_id}, "cart_router_draft_cancelled"
         )
@@ -96,9 +96,15 @@ def build_cart_route(
             },
             "cart_router_draft_updated",
         )
-    if _REMOVE.search(text) and matched:
-        removed_names = {str(item.get("dishName")) for item in matched}
-        remaining = [item for item in current if str(item.get("dishName")) not in removed_names]
+    if _REMOVE.search(text) and not _REMARK.search(text):
+        # An item already in the draft may have disappeared from the available menu.
+        target = re.fullmatch(r"(?:不要|删除|删掉|去掉)\s*(.+?)了?|(.+?)\s*不要了", text.rstrip("。！!"))
+        if not target:
+            return None
+        name = (target[1] or target[2]).strip()
+        remaining = [item for item in current if item["dishName"] != name]
+        if len(remaining) != len(current) - 1:
+            return None
         if not remaining:
             return CartRoute(
                 "cancel_order_draft", {"draft_id": draft_id}, "cart_router_draft_cancelled"

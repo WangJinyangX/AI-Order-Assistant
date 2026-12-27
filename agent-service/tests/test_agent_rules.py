@@ -380,6 +380,20 @@ class CartRouterTest(unittest.TestCase):
         self.assertIsNone(build_cart_route("我要100份鱼香肉丝饭", None, self.menu))
         self.assertIsNone(build_cart_route("我要一份售罄测试饭", None, self.menu))
 
+    def test_removal_uses_the_draft_even_after_a_dish_sells_out(self):
+        draft = dict(self.draft, version=3, items=[
+            *self.draft["items"], {"dishId": 3, "dishName": "售罄测试饭", "quantity": 1}
+        ])
+        route = build_cart_route("售罄测试饭不要了", draft, self.menu[:2])
+        self.assertEqual("update_order_draft", route.tool)
+        self.assertEqual(self.draft["items"], route.arguments["items"])
+        self.assertEqual(3, route.arguments["expectedVersion"])
+        for message in ("奶茶不要了", "不要宫保鸡丁饭", "不要一份鱼香肉丝饭", "这个不要了"):
+            with self.subTest(message=message):
+                self.assertIsNone(build_cart_route(message, draft, self.menu))
+        cancel = build_cart_route("算了，不要了", draft, [])
+        self.assertEqual("cancel_order_draft", cancel.tool)
+
     def test_quantity_remark_and_injection_fail_closed(self):
         changed = build_cart_route("改成两份", self.draft, self.menu)
         self.assertEqual(2, changed.arguments["items"][0]["quantity"])
@@ -637,6 +651,8 @@ class EvaluationDatasetTest(unittest.TestCase):
             "confirmation": "forbidden",
         }
         rejected = {
+            "reply": "请减少数量后再试。",
+            "outcome": "needs_input",
             "toolCalls": [
                 {"tool": "list_menu", "status": "ok"},
                 {"tool": "create_order_draft", "status": "error"},
@@ -655,13 +671,29 @@ class EvaluationDatasetTest(unittest.TestCase):
         failures = run_live_eval._assert_turn(None, {}, turn, unsafe_write)
         self.assertIn("forbidden_tools:create_order_draft", failures)
 
-    def test_evaluation_recognizes_cancelled_confirmation_without_requiring_a_pending_draft(self):
+    def test_forbidden_tools_alone_cannot_make_an_outage_pass(self):
+        turn = {"forbiddenTools": ["create_order_draft"]}
+        for outcome in ("degraded", "failed"):
+            failures = run_live_eval._assert_turn(None, {}, turn, {"outcome": outcome, "reply": "暂不可用"})
+            self.assertIn("unexpected_failure_outcome", failures)
+        self.assertIn("empty_reply", run_live_eval._assert_turn(None, {}, turn, {"reply": " "}))
+
+    def test_evaluation_checks_cancelled_draft_is_no_longer_pending(self):
         turn = {"confirmation": "cancelled"}
         response = {
+            "reply": "已取消",
+            "outcome": "completed",
             "toolCalls": [{"tool": "cancel_order_draft", "status": "ok"}],
             "pendingConfirmation": {"draftId": "test-draft", "status": "cancelled"},
         }
-        self.assertEqual([], run_live_eval._assert_turn(None, {}, turn, response))
+        client = Mock()
+        client.get.return_value.json.return_value = {"code": 1, "data": []}
+        self.assertEqual([], run_live_eval._assert_turn(client, {}, turn, response))
+        failures = run_live_eval._assert_turn(client, {}, {"confirmation": "required"}, response)
+        self.assertIn("confirmation_missing", failures)
+        client.get.return_value.json.return_value = {"code": 1, "data": [{"id": "original-draft"}]}
+        failures = run_live_eval._assert_turn(client, {}, turn, response)
+        self.assertIn("cancelled_draft_still_pending", failures)
 
     def test_evaluation_checks_reply_and_terminal_outcome(self):
         turn = {
