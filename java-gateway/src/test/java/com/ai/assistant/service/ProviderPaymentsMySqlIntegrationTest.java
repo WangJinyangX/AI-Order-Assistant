@@ -697,6 +697,42 @@ class ProviderPaymentsMySqlIntegrationTest {
   }
 
   @Test
+  void cancellingAfterPartialRefundPreservesSettledUnitsWhileBalanceIsPending() {
+    String checkout = checkout(2), payment = payment(checkout);
+    channel.paid = true;
+    payments.query(payment);
+    long orderId = order(checkout);
+    long item = db.queryForObject("SELECT id FROM order_item WHERE order_id=?", Long.class, orderId);
+    long sku = db.queryForObject(
+        "SELECT sku_id FROM order_stock_component WHERE order_item_id=?", Long.class, item);
+    String sale = aftersales.apply(new RefundInput(orderId, List.of(new RefundItem(item, 1)),
+        "先退一份", UUID.randomUUID().toString()));
+    channel.refundSuccess = true;
+    due();
+    assertEquals("APPROVED", db.queryForObject(
+        "SELECT status FROM aftersale WHERE id=?", String.class, sale));
+
+    channel.refundSuccess = false;
+    checkouts.cancel(orderId);
+    checkouts.cancel(orderId);
+    assertEquals("REFUNDED", db.queryForObject(
+        "SELECT status FROM order_unit WHERE aftersale_id=?", String.class, sale));
+    assertEquals("REFUNDING", db.queryForObject(
+        "SELECT status FROM order_unit WHERE order_id=? AND aftersale_id IS NULL",
+        String.class, orderId));
+    assertEquals(1000L, db.queryForObject(
+        "SELECT amount FROM provider_refund WHERE operation_key=?", Long.class, "cancel:" + orderId));
+    assertEquals(100, ((Number) catalog.stock(sku, false).get("available_stock")).intValue());
+
+    channel.refundSuccess = true;
+    due();
+    assertEquals(2, db.queryForObject(
+        "SELECT COUNT(*) FROM order_unit WHERE order_id=? AND status='REFUNDED'",
+        Integer.class, orderId));
+    assertEquals(100, ((Number) catalog.stock(sku, false).get("available_stock")).intValue());
+  }
+
+  @Test
   void deliveryClosureReservesOnlyTheBalanceWhileAnotherRefundIsPending() {
     String checkout = checkout(2), payment = payment(checkout);
     channel.paid = true;
