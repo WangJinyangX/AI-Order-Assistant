@@ -1,6 +1,6 @@
 # 上线准入
 
-v0.4.0 已完成实际候选的合成业务与真实模型验收、正式镜像公开匿名获取、Windows 下全新部署及本地非生产存量数据升级检查。详细范围与限制见[同版验收记录](verification/2026-12-24-v0.4.0.md)；这些证据不代表已接入真实生产交易、通知渠道或在其他平台验证。历史 v0.3.1 的验收结论不自动继承至新版。校园多商户试运营需要在目标环境验证正式渠道、数据恢复和运维流程。请按实际启用的能力逐项核对并留存证据。
+v0.4.1 的隔离交易、真实模型调用、存量数据恢复和回退结果见[验收记录](verification/2026-12-27-v0.4.1.md)。正式接入外部渠道时，请按实际启用的能力完成以下检查。
 
 v0.3.1 更新 Agent 序列化依赖，沿用 v0.2.10 的数据库镜像。 [v0.3.1 部署验收](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.3.1) · [v0.3.1 应用验收](https://github.com/WangJinyangX/AI-Order-Assistant/blob/db17daba266703f940951961d82023bed0bc9c3d/docs/verification/2026-12-14-v0.3.1.md)
 
