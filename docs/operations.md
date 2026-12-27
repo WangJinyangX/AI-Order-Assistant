@@ -257,9 +257,9 @@ python scripts/acceptance/run-campus-eval.py --project ai-order-eval --env-file 
 
 每批上限为 60 次请求和 150,000 预算单位。账本没有过期时间，已有上限只能降低。修复后复跑同一批时保留原 `--run-id`、轮次、组名和 Redis 数据卷，用新的 `--output` 保存结果。普通应用未配置 `AGENT_EVALUATION_RUN_ID` 时使用常规额度。真实调用按当次授权的范围和预算执行。
 
-脚本记录模型、源码提交、用例集摘要、工具步骤耗时、提供商 usage、Java 结果断言和前后账本读数。报告区分业务失败、环境错误、未执行和评测账本中断。每次另存带时间戳报告，失败记录不会被下一次覆盖。固定响应报告标记为 fixture，排除在真实模型对照之外。
+脚本记录模型、源码提交、用例集摘要、工具步骤耗时、提供商 usage、Java 结果断言和前后账本读数。报告区分业务失败、环境错误、未执行和评测账本中断。批量执行遇到同名报告时停止。单独运行并覆盖已有报告时，先将旧报告归档，首次运行只生成一份报告。固定响应报告标记为 fixture，排除在真实模型对照之外。
 
-做实现或模型对照时，先检出并构建各自的待评测版本。保持用例集、模型参数和重复次数一致，分别给原版 Luna、优化版 Luna 和选定实现上的 Sol 使用 `baseline`、`optimized`、`sol` 标签。先汇总前两组确定选定实现，再在同一源码版本切换 Sol。选取每批不带时间戳的报告，带时间戳副本用于追溯。
+做实现或模型对照时，先检出并构建各自的待评测版本。保持用例集、模型参数和重复次数一致，分别给原版 Luna、优化版 Luna 和选定实现上的 Sol 使用 `baseline`、`optimized`、`sol` 标签。先汇总前两组确定选定实现，再在同一源码版本切换 Sol。每批使用独立输出目录，汇总时只选择相应批次的报告。
 
 ```text
 python scripts/acceptance/campus_eval_report.py --pricing scripts/acceptance/campus-eval-openai-prices.json --output .local/live-eval/comparison.json --repeats 3 <各批次报告路径>

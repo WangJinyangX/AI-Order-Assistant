@@ -67,14 +67,14 @@ python -B scripts/publish-source-materials.py --input .local/license-bundles/os 
 
 [安全工作流](../.github/workflows/security.yml)仅在全五级漏洞扫描和分发材料门禁均成功后，上传镜像归档及 `NOTICES.txt`、`source-materials.json`、`verification.json`。历史基础材料与适用增量共同按锁核对，摘要、原通知和回执持续保存，不因短期CI工件到期删除Release源资产。v0.1.2 至 v0.1.4 已有固定发布附件，重放时取回[同一提交的工作流、脚本和种子](https://github.com/WangJinyangX/AI-Order-Assistant/blob/db17daba266703f940951961d82023bed0bc9c3d/.github/workflows/reproduce-container-candidates.yml)。v0.2.0 的已验证候选归档可从 [v0.2.0 Release](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.2.0) 获取。[容器发布工作流](../.github/workflows/publish-containers.yml)只推广已验应用候选；日常升级仍走 `operations/release.py` 的不可变摘要、备份、独立恢复和数据保留流程。
 
-冻结源码（`079df3eb1c10fb1dafd365b033606c674626fd56`）的 v0.4.0 Agent Alpine v3.24 对应源码已单独核定；以下是该**本机候选源附件**的重建入口，不代表随后修改的源码、Gateway 制品、整版业务验收或正式发布已完成。源锁与实际候选来源身份固定，两个输出目录请独立于日常环境，首次使用新目录：
+重建 v0.4.1 的 Alpine 对应源码时，使用分发清单所配套的源锁和规格文件。输出目录必须是本次操作专用的空目录。
 
 ```powershell
-python -B scripts/fetch-distribution-materials.py --lock licenses/runtime-source-20261222.json --output .local/runtime-source-20261222
-python -B scripts/reproduce-runtime-source.py --spec licenses/runtime-source-20261222-candidate.json --materials .local/runtime-source-20261222 --output .local/runtime-source-20261222-archive
+python -B scripts/fetch-distribution-materials.py --lock licenses/runtime-source-0.4.1.json --output .local/runtime-source-041
+python -B scripts/reproduce-runtime-source.py --spec licenses/runtime-source-0.4.1-release.json --materials .local/runtime-source-041 --output .local/runtime-source-041-archive
 ```
 
-第二条只接受与已核验源锁及原归档 SHA-256、字节数完全一致的结果，并生成逐成员回读记录；没有任何上传入口。正式应用制品的清单须在最终冻结源码、两个实际应用镜像及完整验收通过后另行确定；源码修订变化时不能把这一候选清单当作新制品的身份凭据。
+第二条命令核对源锁、归档、清单和各成员，成功后才能与 Release 的同名附件比较。未变更组件的来源见 [第三方声明](../THIRD_PARTY_NOTICES.md)。[上一版的重建规格](https://github.com/WangJinyangX/AI-Order-Assistant/blob/865ace670a2cee749eca21d1006d86e8750533eb/licenses/runtime-source-20261222-candidate.json)适用于历史原件。
 
 ## 配置与静态检查
 

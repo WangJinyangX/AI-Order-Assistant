@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "scope": "Linux amd64 Alpine v3.24 application images. Corresponding source delta for apk-tools and libapk 3.0.15-r0. Retain prior materials for all unchanged components.",
+  "version": "0.4.1",
+  "sourceRevision": "865ace670a2cee749eca21d1006d86e8750533eb",
+  "lock": {
+    "path": "licenses/runtime-source-0.4.1.json",
+    "sha256": "1af0741cae47618f4ec664815ec524cce64faeaac7489312c48658fe6f19cd14"
+  },
+  "asset": {
+    "name": "AI-Order-Assistant-0.4.1-alpine-runtime-sources.tar.gz",
+    "bytes": 431302,
+    "sha256": "d48ad0da62f16928d9c13eb0c48a85fb2961e29a3434fbee6b81b17be1409077"
+  },
+  "manifest": {
+    "name": "AI-Order-Assistant-0.4.1-alpine-runtime-sources.tar.gz.manifest.json",
+    "bytes": 1396,
+    "sha256": "a9bb12a5898dc0254f7fbf71b75b90c50452a910821dccee4181a8a7a6c7b2e5",
+    "lineEndings": "LF"
+  }
+}
