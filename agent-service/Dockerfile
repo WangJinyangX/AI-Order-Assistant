@@ -7,7 +7,6 @@ RUN pip install --no-cache-dir -r requirements.txt -r requirements.lock.txt && p
 # Installers and their vendored dependencies are unnecessary in a read-only runtime.
 RUN python -m pip uninstall -y pip && rm -rf /usr/local/lib/python3.13/ensurepip
 COPY app ./app
-COPY evals ./evals
 RUN addgroup -g 10001 app && adduser -D -H -u 10001 -G app app \
     && mkdir -p /app/metrics && chown -R app:app /app
 USER 10001:10001

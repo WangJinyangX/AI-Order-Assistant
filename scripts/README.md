@@ -141,7 +141,7 @@ python -B scripts/reproduce-runtime-source.py --spec licenses/runtime-source-202
 
 | 脚本 | 用途 |
 |---|---|
-| `run-isolated-k6.ps1` | 启动独立压测环境，默认结束时清理该测试项目的数据卷 |
+| `run-isolated-k6.ps1` | 检查 `ai-order-perf` 无遗留容器、网络或卷后启动，独立会话通过标准输入送到 k6 内存文件系统。默认结束时清理该项目容器、网络与卷 |
 | `acceptance/prepare-load-users.py` | 准备独立压测会话与私有夹具 |
 | `acceptance/test-campus-load.py` | 校园业务并发验证；准备账号遇到注册限流时最多等待一个60秒窗口，不修改生产限额，准备时间不计入负载样本 |
 | `check-load-invariants.py` | 校验压测后的库存等数据约束 |

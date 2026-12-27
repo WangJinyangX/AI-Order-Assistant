@@ -105,7 +105,7 @@ node scripts/browser/test-campus-browser.cjs --base-url http://127.0.0.1:19090 -
 python scripts/check-load-invariants.py --project ai-order-clean --output load/results/campus-stock-invariants.json
 ```
 
-Python 检查需使用项目锁定依赖环境；也可在隔离 Agent 容器中只读挂载 `agent-service/tests` 执行。浏览器脚本只允许本机隔离端口，准备两个校区、三个店铺、两个骑手并执行跨店双券、剔除不可用店、数量退款、配送、自提和预约流程。真实模型端到端评测与固定工具测试分别运行并记录。
+Python 检查按[贡献指南](../CONTRIBUTING.md)使用锁定依赖执行。在隔离 Agent 容器运行时，需分别将同版源码的 `agent-service/tests`、`agent-service/evals`、`java-gateway/pom.xml` 只读挂载到 `/app/tests`、`/app/evals`、`/java-gateway/pom.xml`。Redis 测试需配置独立的 `AGENT_TEST_REDIS_URL`。浏览器脚本只允许本机隔离端口，准备两个校区、三个店铺、两个骑手并执行跨店双券、剔除不可用店、数量退款、配送、自提和预约流程。真实模型端到端评测与固定工具测试分别运行并记录。
 
 校园回归使用 `scripts/acceptance/run-campus-eval.py` 分批运行 12 个场景，并分别保存场景结果和请求账本。常规 CI 使用固定模型响应。真实提供商验收单独启用，可能产生费用。 [启动隔离环境、运行评测及汇总成本](operations.md#真实模型验收)
 

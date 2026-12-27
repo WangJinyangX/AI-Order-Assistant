@@ -21,7 +21,7 @@ import time
 from urllib.parse import urlparse
 
 from http_contract import Session
-from campus_eval_report import DATASET, DATASET_DIGEST, GROUPS, build_results
+from campus_eval_report import DATASET, DATASET_DIGEST, GROUPS, build_results, provider_totals
 from campus_eval_scenarios import availability, confirm_allergies, conversations
 
 
@@ -41,14 +41,16 @@ def fixture_password(username: str, environment: dict[str, str]) -> str:
 
 
 def persist_report(output: Path, report: dict) -> None:
-    """Keep every failed and successful attempt; latest is only a convenience copy."""
+    """Keep each attempt once, including failed standalone reruns."""
     output.parent.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    attempt = output.with_name(output.stem + "-" + stamp + output.suffix)
     payload = json.dumps(report, ensure_ascii=False, indent=2)
-    with attempt.open("x", encoding="utf-8") as saved:
+    if output.exists():
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        previous = output.with_name(output.stem + "-" + stamp + output.suffix)
+        with previous.open("xb") as saved:
+            saved.write(output.read_bytes())
+    with output.open("w", encoding="utf-8") as saved:
         saved.write(payload)
-    output.write_text(payload, encoding="utf-8")
 
 
 def evaluation_status(project: str, env_file: str) -> dict:
@@ -683,11 +685,8 @@ def main(argv=None, shared_platform=None):
             report["failures"].append("evaluation_ledger_not_verified_at_completion")
         times = sorted(case["elapsedMs"] for case in report["cases"])
         report["sampleCount"] = len(times)
-        report["reportedProviderUsage"] = {
-            key: sum((case.get("modelUsage") or {}).get(key, 0) for case in report["cases"])
-            for key in ("inputTokens", "outputTokens", "modelCalls")
-        }
         report["results"] = build_results(selected, report["cases"], report["checks"], order_unchanged)
+        report["reportedProviderUsage"] = provider_totals(report["cases"])
         report["complete"] = all(
             result["status"] in {"passed", "failed"} for result in report["results"]
         ) and "no_order_side_effects" in {check["name"] for check in report["checks"]}

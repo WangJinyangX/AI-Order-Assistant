@@ -1,7 +1,7 @@
 import unittest
 from decimal import Decimal
 
-from campus_eval_report import CASES, DATASET_DIGEST, build_results, decision, estimate, summarize
+from campus_eval_report import CASES, DATASET_DIGEST, build_results, decision, estimate, provider_totals, summarize
 
 
 PRICING = {
@@ -22,6 +22,14 @@ def turn(case, **fields):
 
 
 class CampusEvalReportTest(unittest.TestCase):
+    def test_aggregate_preserves_unknown_tokens_without_losing_attempt_count(self):
+        partial = turn("retry", trace=[{"stage": "provider", "outputTokens": 0}, {"stage": "tool"}])
+        self.assertEqual(
+            {"modelCalls": 2, "inputTokens": None, "outputTokens": 10, "cachedInputTokens": None},
+            provider_totals([turn("first"), partial]),
+        )
+        self.assertIsNone(provider_totals([])["inputTokens"])
+
     def test_score_keeps_case_failures_separate_from_missing_and_budget(self):
         cases = ["transaction_boundary", "recommend", "allergy"]
         rows = build_results(cases, [

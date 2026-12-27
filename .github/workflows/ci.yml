@@ -144,6 +144,9 @@ jobs:
       - name: Build clean disposable deployment and verify HTTP contracts
         run: |
           docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/ci/maven-mirror.yml up --build -d --wait --wait-timeout 180
+          docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml exec -T agent \
+            python -c 'from pathlib import Path; from app.evaluation import status; assert not Path("/app/evals").exists()'
+          python agent-service/evals/run_live_eval.py --help
           python scripts/check-agent-security.py --project ai-order-clean
           python scripts/check-security-boundaries.py --project ai-order-clean
           python scripts/acceptance/test-functional-concurrency.py --base-url http://127.0.0.1:19090 --report load/results/functional-concurrency.json

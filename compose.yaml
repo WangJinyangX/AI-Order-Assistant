@@ -101,7 +101,6 @@ services:
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
       JAVA_BASE_URL: http://gateway:9090
-      EVAL_BASE_URL: http://gateway:9090
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-6-luna}

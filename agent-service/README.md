@@ -82,6 +82,6 @@ python evals/run_faq_eval.py --iterations 100
 
 FAQ 固定集含 39 条样本、11 类 FAQ 和 6 条无答案问题。报告分别保存 FAQ 结果与本机内存检索延迟。网关、真实模型和首 token 延迟使用对应的业务与模型评测。
 
-原单店真实模型评测使用 `evals/run_live_eval.py --runs 3`。先启动 Java 和 Agent，准备测试账号和商户，再配置 `EVAL_USERNAME`（默认 `demo`）、测试账号的 `EVAL_PASSWORD` 与 `EVAL_MERCHANT_ID`。脚本通过 Cookie 和 CSRF 验证用户流程。
+日常镜像只包含运行代码和依赖。评测脚本和用例保留在源码中，由宿主机通过网关调用服务。原单店真实模型评测在 `agent-service/` 下运行 `python evals/run_live_eval.py --runs 3`。先启动隔离的 Java 和 Agent，设置 `EVAL_BASE_URL=http://127.0.0.1:19090`、测试账号 `EVAL_USERNAME`（默认 `demo`）、`EVAL_PASSWORD` 和 `EVAL_MERCHANT_ID`。评测会清理该账号的待确认草稿，请使用专用合成账号。未明确预期的降级、失败或空回复不能通过，取消草稿还要回读待确认列表。
 
 校园评测在项目根目录通过 `scripts/acceptance/run-campus-eval.py` 执行，覆盖 12 个场景并记录 Java 业务断言、提供商用量、时延和 Redis 账本。常规 CI 使用固定响应，真实提供商评测在指定隔离环境中按当次授权执行。 [评测步骤](../docs/operations.md#真实模型验收) · [校园模型对照](https://github.com/WangJinyangX/AI-Order-Assistant/blob/95400251ecafcd4e439b1a849326f120407c36e6/docs/verification/2026-12-10-campus-agent-evaluation.md)
