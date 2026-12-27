@@ -483,11 +483,10 @@ public class CommerceCheckoutService {
     BigDecimal remaining = amount(o, "total_amount").subtract(amount(o, "refunded_amount"));
     credit(o, remaining, "cancel:" + order);
     releaseStockAll(o, units);
-    for (var unit : units)
-      db.update(
-          "UPDATE order_unit SET status=? WHERE id=?",
-          realPayment(o) ? "REFUNDING" : "REFUNDED",
-          unit.get("id"));
+    db.update(
+        "UPDATE order_unit SET status=? WHERE order_id=? AND status='AVAILABLE'",
+        realPayment(o) ? "REFUNDING" : "REFUNDED",
+        order);
     db.update(
         "UPDATE orders SET"
             + " status=5,payment_status=?,fulfillment_status='CANCELLED' WHERE"
