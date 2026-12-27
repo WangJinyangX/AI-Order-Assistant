@@ -12,8 +12,11 @@ FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b37
 WORKDIR /app
 # The application starts Java directly and uses its default or explicit truststore.
 # The unused upstream dynamic-CA entrypoint is the only consumer of this P11 group.
-RUN apk upgrade --no-cache \
-    && apk add --no-cache curl \
+# Use the same signed indexes for the upgrade and curl, without shipping the cache.
+RUN --mount=type=tmpfs,target=/var/cache/apk \
+    apk update \
+    && apk upgrade \
+    && apk add curl \
     && apk del p11-kit-trust p11-kit \
     && test ! -e /usr/lib/libp11-kit.so.0 \
     && rm /__cacert_entrypoint.sh

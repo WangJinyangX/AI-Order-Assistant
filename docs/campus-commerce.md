@@ -117,7 +117,7 @@ Python 检查按[贡献指南](../CONTRIBUTING.md)使用锁定依赖执行。在
 
 UI fixture 的 `password` 默认供顾客及可选角色登录；店主、骑手另行开通且密码不同时，可分别设置私有 `ownerPassword`、`riderPassword`，不应修改产品账号来迁就测试夹具。
 
-v0.3.1 更新 Agent 依赖，同步两个应用镜像的版本，数据库仍为 V11。已有 V11 数据库可使用 `restore-db.ps1 -IntegrationSchema` 进行独立恢复，显式提供源库后会比较指纹。 [v0.3.1 应用验收](verification/2026-12-14-v0.3.1.md) · [备份恢复步骤](operations.md#备份恢复与清理)
+v0.3.1 更新 Agent 依赖，同步两个应用镜像的版本，数据库仍为 V11。已有 V11 数据库可使用 `restore-db.ps1 -IntegrationSchema` 进行独立恢复，显式提供源库后会比较指纹。 [v0.3.1 应用验收](https://github.com/WangJinyangX/AI-Order-Assistant/blob/db17daba266703f940951961d82023bed0bc9c3d/docs/verification/2026-12-14-v0.3.1.md) · [备份恢复步骤](operations.md#备份恢复与清理)
 
 需要刷新 Gateway 运行层的系统包时，在干净的源码检出中构建独立候选镜像。下列命令仅重建 `runtime` 阶段，允许复用 Java 构建缓存。扫描时使用候选镜像 ID，保留报告，避免覆盖日常网关和迁移服务共用的 `ai-order-assistant-gateway:latest`。
 
