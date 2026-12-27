@@ -6,6 +6,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+import urllib.error
 import zipfile
 
 
@@ -118,6 +119,62 @@ class DistributionMaterialTest(unittest.TestCase):
                 MATERIALS.acquire(item, self.root)
         self.assertEqual(request.call_count, 1)
         self.assertFalse((self.root / item["localPath"]).exists())
+
+    def test_busy_raw_backend_uses_same_commit_and_verifies_bytes(self):
+        commit = "1fe9ee6d2144c377da1028757fafc44e4746bff5"
+        raw = f"https://raw.githubusercontent.com/alpinelinux/aports/{commit}/main/busybox/fix.patch"
+        api = f"https://api.github.com/repos/alpinelinux/aports/contents/main/busybox/fix.patch?ref={commit}"
+        for good in (True, False):
+            with self.subTest(good=good):
+                item = dict(self.source, localPath=f"{good}.patch", sourceURL=raw,
+                            sha256=hashlib.sha256(self.body).hexdigest(), bytes=len(self.body))
+                response = io.BytesIO(self.body if good else b"x" * len(self.body))
+                response.url, response.status, response.headers = api, 200, {}
+                busy = urllib.error.HTTPError(raw, 503, "Backend.max_conn reached", {}, None)
+                with patch.object(MATERIALS.urllib.request, "urlopen", side_effect=[busy, response]) as request:
+                    if good:
+                        MATERIALS.acquire(item, self.root)
+                        self.assertEqual((self.root / item["localPath"]).read_bytes(), self.body)
+                    else:
+                        with self.assertRaises(ValueError):
+                            MATERIALS.acquire(item, self.root)
+                        self.assertFalse((self.root / item["localPath"]).exists())
+                self.assertEqual([c.args[0].full_url for c in request.call_args_list], [raw, api])
+                self.assertEqual(request.call_args.args[0].get_header("Accept"), "application/vnd.github.raw+json")
+
+    def test_short_contents_response_does_not_seed_raw_resume(self):
+        commit = "1fe9ee6d2144c377da1028757fafc44e4746bff5"
+        url = f"https://raw.githubusercontent.com/alpinelinux/aports/{commit}/main/busybox/fix.patch"
+        item = dict(self.source, localPath="fix.patch", sourceURL=url, sha256=hashlib.sha256(self.body).hexdigest())
+        (self.root / "fix.patch.download").write_bytes(self.body[:5])
+        busy = urllib.error.HTTPError(url, 503, "busy", {}, io.BytesIO(b"busy"))
+        short = io.BytesIO(self.body[:3])
+        short.url = f"https://api.github.com/repos/alpinelinux/aports/contents/main/busybox/fix.patch?ref={commit}"
+        short.status, short.headers = 200, {"Content-Length": str(len(self.body))}
+        complete = io.BytesIO(self.body)
+        complete.url, complete.status, complete.headers = url, 200, {}
+        with patch.object(MATERIALS.urllib.request, "urlopen", side_effect=[busy, short, complete]) as request:
+            MATERIALS.acquire(item, self.root)
+        requests = [c.args[0] for c in request.call_args_list]
+        self.assertEqual([r.full_url for r in requests], [url, short.url, url])
+        self.assertEqual([r.get_header("Range") for r in requests], ["bytes=5-", None, None])
+        self.assertTrue(busy.closed)
+        self.assertEqual((self.root / item["localPath"]).read_bytes(), self.body)
+
+    def test_contents_request_stays_within_retry_bound_and_requires_pinned_raw_503(self):
+        for ref, code, expected_api_calls in (("a" * 40, 503, 1), ("master", 503, 0), ("b" * 40, 404, 0)):
+            url = f"https://raw.githubusercontent.com/alpinelinux/aports/{ref}/main/busybox/fix.patch"
+            error = urllib.error.HTTPError(url, code, "unavailable", {}, None)
+            item = dict(self.source, sourceURL=url, localPath="unavailable.patch")
+            with self.subTest(ref=ref, code=code), patch.object(
+                MATERIALS.urllib.request, "urlopen", side_effect=error
+            ) as request:
+                with self.assertRaisesRegex(RuntimeError, f"HTTP {code}"):
+                    MATERIALS.acquire(item, self.root)
+                urls = [c.args[0].full_url for c in request.call_args_list]
+                self.assertEqual(len(urls), 4)
+                self.assertEqual(urls.count(url), 4 - expected_api_calls)
+                self.assertEqual(urls[-1], url)
 
     def test_traversal_path_is_rejected(self):
         for path in ("../outside", "/outside", "C:/outside", "notice\\outside"):

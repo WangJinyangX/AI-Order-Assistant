@@ -4,8 +4,10 @@ import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import http.client
 import json
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import tarfile
 import urllib.error
@@ -113,9 +115,18 @@ def acquire(item, root):
             raise ValueError("A public fixed HTTPS source URL is required: " + item["localPath"])
         if url != source_url:
             print(json.dumps({"path": item["localPath"], "sourceURL": source_url, "fetchURL": url}), flush=True)
+        contents_url = None
+        partial_from_contents = False
         for attempt in range(4):
-            offset = partial.stat().st_size if partial.exists() else 0
-            request = urllib.request.Request(url, headers={"Range": f"bytes={offset}-"} if offset else {})
+            offset = partial.stat().st_size if not partial_from_contents and partial.exists() else 0
+            if attempt == 1 and contents_url:
+                # A raw backend can stay saturated across immediate retries. Fetch the
+                # same blob from the Contents API once, without resuming across hosts.
+                request = urllib.request.Request(contents_url, headers={"Accept": "application/vnd.github.raw+json"})
+                offset = 0
+                print(json.dumps({"path": item["localPath"], "fetchURL": contents_url}), flush=True)
+            else:
+                request = urllib.request.Request(url, headers={"Range": f"bytes={offset}-"} if offset else {})
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:
                     if urllib.parse.urlsplit(response.url).scheme != "https":
@@ -125,6 +136,7 @@ def acquire(item, root):
                         raise ValueError("Unexpected source resume range")
                     received = 0
                     with partial.open("ab" if append else "wb") as dst:
+                        partial_from_contents = request.full_url == contents_url
                         while block := response.read(131072):
                             dst.write(block)
                             received += len(block)
@@ -132,7 +144,16 @@ def acquire(item, root):
                         raise OSError("Truncated source response")
                 verify_file(partial, item)
                 break
-            except (urllib.error.URLError, OSError) as error:
+            except (OSError, http.client.IncompleteRead) as error:
+                if isinstance(error, urllib.error.HTTPError):
+                    error.close()
+                if attempt == 0 and isinstance(error, urllib.error.HTTPError) and error.code == 503:
+                    pinned = re.fullmatch(
+                        r"https://raw\.githubusercontent\.com/([\w.-]+/[\w.-]+)/([0-9a-f]{40})/([^?#]+)", url
+                    )
+                    if pinned:
+                        repo, commit, path = pinned.groups()
+                        contents_url = f"https://api.github.com/repos/{repo}/contents/{path}?ref={commit}"
                 if attempt == 3:
                     public_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
                     detail = (f"HTTP {error.code}" if isinstance(error, urllib.error.HTTPError)
