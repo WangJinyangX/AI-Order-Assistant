@@ -8,6 +8,7 @@ HASH = re.compile(r"sha256:[0-9a-f]{64}")
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 APACHE = "org.apache.maven.plugins"
 COMPILER = (APACHE, "maven-compiler-plugin")
+DEPENDENCY = (APACHE, "maven-dependency-plugin")
 CDX = ("org.cyclonedx", "cyclonedx-maven-plugin")
 JAR = (APACHE, "maven-jar-plugin")
 BOOT = ("org.springframework.boot", "spring-boot-maven-plugin")
@@ -44,7 +45,7 @@ def bind(text, files, pom, phase):
         require(dep not in role["included"], "Duplicate Maven role member")
         role["included"][dep] = physical(g, artifact, child[-1], cf)
     require(rows, "No actual Maven plugin realm observed")
-    required = {COMPILER} if phase == "test" else {COMPILER, CDX, JAR, BOOT}
+    required = {COMPILER, DEPENDENCY} if phase == "test" else {COMPILER, DEPENDENCY, CDX, JAR, BOOT}
     by_plugin = {}
     for realm in rows:
         g,a,v = component(realm)
@@ -67,7 +68,12 @@ def bind(text, files, pom, phase):
         require(pinned == actual_version, "Different Maven plugin version observed")
         members = [component(x) for x in rows[role]["included"]]
         deps = plugin.findall("m:dependencies/m:dependency", NS)
-        require(deps, "Reviewed explicit plugin inputs disappeared from the POM")
+        if ga == DEPENDENCY:
+            require(actual_version == "3.11.0" and "properties" in {
+                x.text for x in plugin.findall("m:executions/m:execution/m:goals/m:goal", NS)
+            }, "Reviewed dependency-plugin properties goal or version changed")
+        else:
+            require(deps, "Reviewed explicit plugin inputs disappeared from the POM")
         for d in deps:
             g,a,v = (d.findtext("m:" + k, namespaces=NS) for k in ("groupId","artifactId","version"))
             values = {x[-1] for x in members if x[:2] == [g,a] and len(x) == 4}

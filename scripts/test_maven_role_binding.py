@@ -11,7 +11,7 @@ import urllib.error
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
-from maven_plugin_realms import bind, NS, COMPILER, CDX, JAR, BOOT, APACHE
+from maven_plugin_realms import bind, NS, COMPILER, DEPENDENCY, CDX, JAR, BOOT, APACHE
 from maven_toolchain import fetch, SPEC
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +19,7 @@ POM = (ROOT/"java-gateway/pom.xml").read_bytes()
 
 
 def sample(phase):
-    required = {COMPILER} if phase == "test" else {COMPILER, CDX, JAR, BOOT}
+    required = {COMPILER, DEPENDENCY} if phase == "test" else {COMPILER, DEPENDENCY, CDX, JAR, BOOT}
     source = ET.fromstring(POM)
     rows = []
     files = {}
@@ -30,6 +30,8 @@ def sample(phase):
         if (g,a) not in required:continue
         v=p.findtext("m:version",namespaces=NS) or source.findtext("m:parent/m:version",namespaces=NS)
         item(g,a,v)
+        if (g,a)==DEPENDENCY:
+            rows.append(f"plugin>{g}:{a}:{v}|{g}:{a}:jar:{v}")
         for d in p.findall("m:dependencies/m:dependency",NS):
             dg,da,dv=(d.findtext("m:"+k,namespaces=NS) for k in ("groupId","artifactId","version"))
             rows.append(f"plugin>{g}:{a}:{v}|{dg}:{da}:jar:{dv}")
@@ -46,7 +48,7 @@ class PluginRoles(unittest.TestCase):
             rows,files=sample(phase)
             result=bind("\n".join(rows),files,POM,phase)
             self.assertEqual(result["phase"],phase)
-            self.assertEqual(len(result["realms"]),2 if phase=="test" else 4)
+            self.assertEqual(len(result["realms"]),3 if phase=="test" else 5)
             for realm in result["realms"].values():
                 for x in [realm["plugin"],*realm["included"].values()]:
                     self.assertEqual(x["sha256"], files[x["file"]])
@@ -60,6 +62,19 @@ class PluginRoles(unittest.TestCase):
         with self.assertRaises(ValueError):bind("\n".join(rows),wrong,POM,"package")
         rows,files=sample("test")
         with self.assertRaisesRegex(ValueError,"Surefire"):bind("\n".join(rows[:-1]),files,POM,"test")
+    def test_dependency_properties_role_required_in_both_lifecycles(self):
+        for phase in ("test", "package"):
+            rows, files = sample(phase)
+            self.assertIn("plugin>org.apache.maven.plugins:maven-dependency-plugin:3.11.0", "\n".join(rows))
+            for changed in (
+                [line for line in rows if "maven-dependency-plugin" not in line],
+                [line.replace("maven-dependency-plugin:3.11.0", "maven-dependency-plugin:3.10.0") for line in rows],
+            ):
+                oldpath = "org/apache/maven/plugins/maven-dependency-plugin/3.10.0/maven-dependency-plugin-3.10.0.jar"
+                with self.assertRaises(ValueError):
+                    bind("\n".join(changed), dict(files, **{oldpath: "sha256:" + "1"*64}), POM, phase)
+            missing = {k:v for k,v in files.items() if "maven-dependency-plugin/" not in k}
+            with self.assertRaises(ValueError):bind("\n".join(rows),missing,POM,phase)
     def test_allowlist_discards_settings_and_unrelated_realms(self):
         awk=shutil.which("awk") or (str(Path("C:/Program Files/Git/usr/bin/awk.exe")) if Path("C:/Program Files/Git/usr/bin/awk.exe").is_file() else None)
         if not awk:self.skipTest("POSIX awk not installed")
