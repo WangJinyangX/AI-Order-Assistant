@@ -363,6 +363,16 @@ async function verifyRecommendationRequotes(
       );
     if (options["cart-ack-loss-only"] === "true") {
       const target = products[1], confirm = { name: "确认本次报价并创建订单", exact: true };
+      const targetDish = "奶茶" + suffix;
+      // Independently read the same real Java menu the Agent will search.
+      // Validate the actual seeded default SKU identity, not a fixture response.
+      const searched = await request(customer, "/campus-assistant/search?campusId=" + east +
+        "&keyword=" + encodeURIComponent(targetDish));
+      const exactDish = searched.filter((item) => item.name.split(" / ", 1)[0] === targetDish);
+      check("synthetic_default_sku_matches_real_java_search_dto", exactDish.length === 1 &&
+        exactDish[0].name === targetDish + " / 默认规格" && exactDish[0].type === "SKU" &&
+        target.type === "SKU" && target.name === exactDish[0].name &&
+        exactDish[0].id === target.id && exactDish[0].merchantId === stores[1].id);
       const body = (quantity, expectedVersion) => ({
         productType: target.type, productId: target.id, quantity, expectedVersion, remark: "",
       });

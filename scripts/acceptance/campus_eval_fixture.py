@@ -70,13 +70,31 @@ def plan(messages):
         if prepare not in results and "暂时不要" not in question:
             items = results[menu]
             if explicit:
-                items = [item for item in items if item["name"] == keyword]
+                # The real Java DTO uses "dish / specification", even for the
+                # automatically created default SKU. Require its single exact
+                # generated dish and default specification; never pick from
+                # ambiguous variants or a bundle with the same title.
+                items = [item for item in items if item["name"].partition(" / ")[0] == keyword]
+                if (len(items) != 1 or items[0]["type"] != "SKU"
+                        or items[0]["name"] != f"{keyword} / 默认规格"):
+                    items = []
             if "谷雨食堂" in question:
                 items = [item for item in items if item["merchantName"] == "谷雨食堂"]
             if len(items) == 1:
                 product = items[0]
-                version = next((row["version"] for row in results[cart]
-                                if row["product_id"] == product["id"]), 0)
+                if explicit:
+                    # This scenario updates an existing real cart row. A missing,
+                    # duplicate or mismatched snapshot must not invent a version.
+                    matching = [row for row in results[cart]
+                                if row["product_type"] == product["type"]
+                                and row["product_id"] == product["id"]]
+                    if (len(matching) != 1 or type(matching[0]["version"]) is not int
+                            or matching[0]["version"] <= 0):
+                        return "请先核对当前购物车。"
+                    version = matching[0]["version"]
+                else:
+                    version = next((row["version"] for row in results[cart]
+                                    if row["product_id"] == product["id"]), 0)
                 return [(prepare, {
                     "productType": product["type"], "productId": product["id"],
                     "quantity": 2 if "两杯" in question else 1, "expectedVersion": version,
