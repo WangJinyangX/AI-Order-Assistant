@@ -84,6 +84,7 @@ def execute(req: CampusRequest, name: str, raw: str) -> dict:
         category = "invalid_tool_arguments"
         if isinstance(exc, JavaApiError):
             category = (
+                "java_result_unconfirmed" if name == "prepare_campus_cart" and exc.mutation_unconfirmed else
                 "cart_version_conflict"
                 if name == "prepare_campus_cart" and "版本" in exc.msg
                 else exc.category
@@ -92,7 +93,7 @@ def execute(req: CampusRequest, name: str, raw: str) -> dict:
         if name == "prepare_campus_cart" and isinstance(exc, JavaApiError):
             if exc.not_sent:
                 write_state["writeState"] = "not_started"
-            elif category in {"java_timeout", "java_network_error", "java_invalid_response"}:
+            elif category in {"java_timeout", "java_network_error", "java_invalid_response", "java_result_unconfirmed"}:
                 write_state["writeState"] = "unknown"
         return {
             **write_state,

@@ -47,10 +47,12 @@ def close_http_client() -> None:
 class JavaApiError(Exception):
     """Java 后端返回失败或网络异常。"""
 
-    def __init__(self, msg: str, category: str = "java_business_rejection", *, not_sent: bool = False):
+    def __init__(self, msg: str, category: str = "java_business_rejection", *,
+                 not_sent: bool = False, mutation_unconfirmed: bool = False):
         self.msg = msg
         self.category = category
         self.not_sent = not_sent
+        self.mutation_unconfirmed = mutation_unconfirmed
         super().__init__(msg)
 
 
@@ -185,4 +187,12 @@ class JavaClient:
                         "Java 后端响应数据不符合约定", "java_invalid_response"
                     ) from None
             return data
-        raise JavaApiError(body.get("msg") or f"Java 后端返回失败（code={code}）")
+        message = body.get("msg")
+        if message is not None and not isinstance(message, str):
+            raise JavaApiError("Java 后端错误消息不符合约定", "java_invalid_response")
+        # A negative envelope proves an error, not necessarily rollback. Keep the
+        # distinction as structured metadata for mutating tools; ordinary 4xx
+        # validation and version conflicts remain declared business rejections.
+        unconfirmed = (resp.is_server_error or resp.is_redirect or resp.status_code == 408 or
+                       body.get("errorCode") in ("DATABASE_RESULT_UNCONFIRMED", "DATABASE_TIMEOUT", "DUPLICATE_RESOURCE"))
+        raise JavaApiError(message or f"Java 后端返回失败（code={code}）", mutation_unconfirmed=unconfirmed)
