@@ -379,7 +379,7 @@ async function verifyRecommendationRequotes(
       await page.locator("#address").selectOption(String(address));
       await clickMutation(page, page.locator("#quoteButton"), "/checkouts/quotes");
       await page.getByRole("button", confirm).waitFor();
-      let chats = 0, observed, intervening, routeFailure;
+      let chats = 0, observed, intervening, routeFailure, httpStatus;
       let phase = "start";
       let resolveRoute;
       const routeDone = new Promise((resolve) => { resolveRoute = resolve; });
@@ -393,7 +393,8 @@ async function verifyRecommendationRequotes(
           phase = "await-backend";
           upstream = await route.fetch({ maxRetries: 0, timeout: 45000 });
           phase = "assert-backend-reply";
-          assert.equal(upstream.status(), 200);
+          httpStatus = upstream.status();
+          assert.equal(httpStatus, 200);
           observed = await upstream.json();
           assert.equal(observed.code, 1);
           assert.equal(observed.data.outcome, "degraded");
@@ -437,7 +438,8 @@ async function verifyRecommendationRequotes(
       } catch (error) {
         fs.mkdirSync(path.dirname(output), {recursive: true});
         fs.writeFileSync(output, JSON.stringify({passed: false, phase, errorClass: error.name,
-          chatRequests: chats, receivedResponse: Boolean(observed), independentEditApplied: Boolean(intervening),
+          chatRequests: chats, httpStatus: httpStatus ?? null,
+          receivedResponse: Boolean(observed), independentEditApplied: Boolean(intervening),
           model: "local-scripted"}, null, 2), {flag: "wx"});
         throw new Error("isolated cart acknowledgement scenario failed at " + phase +
           " (" + error.name + ")");

@@ -235,7 +235,8 @@ jobs:
           YAML
           stack=(docker compose --env-file .local/campus-fixture.env -p ai-order-eval-cart-ci -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/eval-fixture.yml -f deploy/compose/cart-ack-loss-fixture.yml -f .local/campus-fixture-images.yml -f .local/cart-loss-port.yml)
           trap '"${stack[@]}" down --volumes' EXIT
-          "${stack[@]}" up -d --no-build --pull never --wait --wait-timeout 180 model-fixture gateway
+          "${stack[@]}" up -d --no-build --pull never --wait --wait-timeout 180 model-fixture gateway agent
+          python -B scripts/acceptance/verify_cart_fixture_services.py --report load/results/cart-ack-services.json
           node scripts/browser/test-campus-browser.cjs --base-url http://127.0.0.1:19093 --cart-ack-loss-only true --playwright-module "$RUNNER_TEMP/browser/node_modules/playwright" --report load/results/cart-ack-loss.json
           test "$("${stack[@]}" logs --no-color agent | grep -Fc 'cart-loss-fixture: acknowledged write')" -eq 1
       - name: Scan the actual resolved test and source inputs
