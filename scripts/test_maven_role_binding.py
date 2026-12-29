@@ -11,7 +11,7 @@ import urllib.error
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
-from maven_plugin_realms import bind, NS, COMPILER, DEPENDENCY, CDX, JAR, BOOT, APACHE
+from maven_plugin_realms import bind, NS, COMPILER, DEPENDENCY, RESOURCES, CDX, JAR, BOOT, APACHE, TEST_COMPRESS
 from maven_toolchain import fetch, SPEC
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +19,7 @@ POM = (ROOT/"java-gateway/pom.xml").read_bytes()
 
 
 def sample(phase):
-    required = {COMPILER, DEPENDENCY} if phase == "test" else {COMPILER, DEPENDENCY, CDX, JAR, BOOT}
+    required = {COMPILER, DEPENDENCY, RESOURCES} if phase == "test" else {COMPILER, DEPENDENCY, RESOURCES, CDX, JAR, BOOT}
     source = ET.fromstring(POM)
     rows = []
     files = {}
@@ -37,6 +37,7 @@ def sample(phase):
             rows.append(f"plugin>{g}:{a}:{v}|{dg}:{da}:jar:{dv}")
             item(dg,da,dv)
     if phase=="test":
+        item(*TEST_COMPRESS)
         item(APACHE,"maven-surefire-plugin","3.5.4")
         rows.append("plugin>org.apache.maven.plugins:maven-surefire-plugin:3.5.4|org.apache.maven.plugins:maven-surefire-plugin:jar:3.5.4")
     return rows,files
@@ -48,7 +49,10 @@ class PluginRoles(unittest.TestCase):
             rows,files=sample(phase)
             result=bind("\n".join(rows),files,POM,phase)
             self.assertEqual(result["phase"],phase)
-            self.assertEqual(len(result["realms"]),3 if phase=="test" else 5)
+            self.assertEqual(len(result["realms"]),4 if phase=="test" else 6)
+            self.assertEqual(bool(result["testResolverInputs"]),phase == "test")
+            for row in result["testResolverInputs"].values():
+                self.assertEqual(row["sha256"], files[row["file"]])
             for realm in result["realms"].values():
                 for x in [realm["plugin"],*realm["included"].values()]:
                     self.assertEqual(x["sha256"], files[x["file"]])
@@ -75,6 +79,39 @@ class PluginRoles(unittest.TestCase):
                     bind("\n".join(changed), dict(files, **{oldpath: "sha256:" + "1"*64}), POM, phase)
             missing = {k:v for k,v in files.items() if "maven-dependency-plugin/" not in k}
             with self.assertRaises(ValueError):bind("\n".join(rows),missing,POM,phase)
+    def test_remediated_real_plugins_require_exact_realms_and_files(self):
+        for phase in ("test", "package"):
+            rows, files = sample(phase)
+            for token, old_version, new_version in (
+                ("commons-beanutils:jar:", "1.9.4", "1.11.0"),
+                ("plexus-utils:jar:", "3.6.0", "3.6.2"),
+                ("commons-lang3:jar:", "3.16.0", "3.20.0"),
+            ):
+                if not any(token + new_version in line for line in rows):
+                    continue
+                bad_rows = [line.replace(token + new_version, token + old_version) for line in rows]
+                # Even when both old and corrected artifacts physically exist,
+                # the plugin must actually load the corrected realm member.
+                previous_files = dict(files)
+                for line in bad_rows:
+                    dep = line.split("|", 1)[1].split(":")
+                    if token + old_version in line and len(dep) == 4:
+                        g, a, _, v = dep
+                        previous_files[f"{g.replace('.', '/')}/{a}/{v}/{a}-{v}.jar"] = "sha256:" + "2" * 64
+                with self.assertRaisesRegex(ValueError, "Reviewed plugin input not loaded"):
+                    bind("\n".join(bad_rows), previous_files, POM, phase)
+            with self.assertRaises(ValueError):
+                bind("\n".join(line for line in rows if "maven-resources-plugin:" not in line), files, POM, phase)
+        rows, files = sample("test")
+        missing = {k:v for k,v in files.items() if not k.endswith("commons-compress-1.28.0.jar")}
+        with self.assertRaises(ValueError):
+            bind("\n".join(rows), missing, POM, "test")
+        altered_pom = POM.replace(b"<artifactId>commons-compress</artifactId>\n            <version>1.28.0</version>\n            <scope>test</scope>",
+                                  b"<artifactId>commons-compress</artifactId>\n            <version>1.28.0</version>\n            <scope>compile</scope>")
+        self.assertNotEqual(altered_pom,POM)
+        with self.assertRaises(ValueError):
+            bind("\n".join(rows), files, altered_pom, "test")
+
     def test_allowlist_discards_settings_and_unrelated_realms(self):
         awk=shutil.which("awk") or (str(Path("C:/Program Files/Git/usr/bin/awk.exe")) if Path("C:/Program Files/Git/usr/bin/awk.exe").is_file() else None)
         if not awk:self.skipTest("POSIX awk not installed")

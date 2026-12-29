@@ -9,6 +9,8 @@ NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 APACHE = "org.apache.maven.plugins"
 COMPILER = (APACHE, "maven-compiler-plugin")
 DEPENDENCY = (APACHE, "maven-dependency-plugin")
+RESOURCES = (APACHE, "maven-resources-plugin")
+TEST_COMPRESS = ("org.apache.commons", "commons-compress", "1.28.0")
 CDX = ("org.cyclonedx", "cyclonedx-maven-plugin")
 JAR = (APACHE, "maven-jar-plugin")
 BOOT = ("org.springframework.boot", "spring-boot-maven-plugin")
@@ -45,7 +47,7 @@ def bind(text, files, pom, phase):
         require(dep not in role["included"], "Duplicate Maven role member")
         role["included"][dep] = physical(g, artifact, child[-1], cf)
     require(rows, "No actual Maven plugin realm observed")
-    required = {COMPILER, DEPENDENCY} if phase == "test" else {COMPILER, DEPENDENCY, CDX, JAR, BOOT}
+    required = {COMPILER, DEPENDENCY, RESOURCES} if phase == "test" else {COMPILER, DEPENDENCY, RESOURCES, CDX, JAR, BOOT}
     by_plugin = {}
     for realm in rows:
         g,a,v = component(realm)
@@ -56,6 +58,18 @@ def bind(text, files, pom, phase):
     if phase == "test":
         require((APACHE, "maven-surefire-plugin") in by_plugin, "Actual Surefire test executor role missing")
     root = ET.fromstring(pom)
+    # The test-only compression JAR must physically be present in the actual
+    # isolated test resolver. This is not a claim about the Surefire classpath;
+    # its genuine suite reports separately establish what the tests executed.
+    test_inputs = {}
+    if phase == "test":
+        compress = [d for d in root.findall("m:dependencies/m:dependency", NS)
+                    if tuple(d.findtext("m:" + k, namespaces=NS) for k in ("groupId", "artifactId"))
+                    == TEST_COMPRESS[:2]]
+        require(len(compress) == 1 and compress[0].findtext("m:version", namespaces=NS) == TEST_COMPRESS[2]
+                and compress[0].findtext("m:scope", namespaces=NS) == "test",
+                "Reviewed test-only compression dependency changed")
+        test_inputs[":".join(TEST_COMPRESS)] = physical(*TEST_COMPRESS)
     for plugin in root.findall("m:build/m:plugins/m:plugin", NS):
         ga = tuple(plugin.findtext("m:" + k, namespaces=NS) for k in ("groupId", "artifactId"))
         if ga not in required:
@@ -68,12 +82,11 @@ def bind(text, files, pom, phase):
         require(pinned == actual_version, "Different Maven plugin version observed")
         members = [component(x) for x in rows[role]["included"]]
         deps = plugin.findall("m:dependencies/m:dependency", NS)
+        require(deps, "Reviewed explicit plugin inputs disappeared from the POM")
         if ga == DEPENDENCY:
             require(actual_version == "3.11.0" and "properties" in {
                 x.text for x in plugin.findall("m:executions/m:execution/m:goals/m:goal", NS)
             }, "Reviewed dependency-plugin properties goal or version changed")
-        else:
-            require(deps, "Reviewed explicit plugin inputs disappeared from the POM")
         for d in deps:
             g,a,v = (d.findtext("m:" + k, namespaces=NS) for k in ("groupId","artifactId","version"))
             values = {x[-1] for x in members if x[:2] == [g,a] and len(x) == 4}
@@ -81,4 +94,5 @@ def bind(text, files, pom, phase):
         required.remove(ga)
     require(not required, "Required Maven plugin is absent from this POM")
     return {"phase": phase, "pomSHA256":"sha256:" + hashlib.sha256(pom).hexdigest(),
-            "roleSHA256":"sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest(), "realms":rows}
+            "roleSHA256":"sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest(), "realms":rows,
+            "testResolverInputs":test_inputs}
