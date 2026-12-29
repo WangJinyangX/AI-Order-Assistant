@@ -12,6 +12,40 @@ STACK = ["docker", "compose", "--env-file", ".local/campus-fixture.env",
          "-f", "deploy/compose/eval-fixture.yml", "-f", "deploy/compose/cart-ack-loss-fixture.yml",
          "-f", ".local/campus-fixture-images.yml", "-f", ".local/cart-loss-port.yml"]
 SHA = re.compile(r"sha256:[a-f0-9]{64}")
+# Docker may omit Health entirely for a one-shot container. Ask the daemon
+# for one typed scoped record instead of dereferencing the optional map key.
+# Only selected State fields survive parsing; no environment or labels other
+# than the two Compose identity keys are fetched or written.
+INSPECT_FORMAT = (
+    '{"containerId":{{json .Id}},"imageId":{{json .Image}},"state":{{json .State}},'
+    '"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
+    '"service":{{json (index .Config.Labels "com.docker.compose.service")}}}'
+)
+
+
+def inspect_receipt(raw, requested_id, expected_image):
+    row = json.loads(raw)
+    if not isinstance(row, dict) or set(row) != {"containerId", "imageId", "state", "project", "service"}:
+        raise ValueError("Unexpected actual service receipt")
+    state = row["state"]
+    if not isinstance(state, dict) or not isinstance(state.get("Status"), str) or type(state.get("ExitCode")) is not int:
+        raise ValueError("Invalid Docker service state")
+    health = state.get("Health")
+    if health is None:
+        status = "none"
+    elif isinstance(health, dict) and isinstance(health.get("Status"), str):
+        status = health["Status"]
+    else:
+        raise ValueError("Invalid Docker health metadata")
+    if (row["containerId"] != requested_id
+            or not isinstance(row["imageId"], str) or not SHA.fullmatch(row["imageId"])
+            or not isinstance(expected_image, str) or not SHA.fullmatch(expected_image)
+            or not isinstance(row["project"], str) or not isinstance(row["service"], str)):
+        raise ValueError("Unexpected actual scoped service identity")
+    return {"containerId": row["containerId"], "imageId": row["imageId"],
+            "expectedImageId": expected_image, "state": state["Status"], "health": status,
+            "exit": state["ExitCode"], "project": row["project"], "service": row["service"]}
+
 
 
 def validate(rows):
@@ -37,28 +71,28 @@ def command(*args):
     return r.stdout.strip()
 
 
-def capture(rows):
+def capture(rows, progress=None):
+    if progress is None:
+        progress = {}
+    progress.update(phase="compose-config", service=None)
     # Read only this exact checked-in synthetic CI project. Never log the
     # expanded Compose environment or runtime container configuration.
     cfg = json.loads(command(*STACK, "config", "--format", "json"))["services"]
     for service in sorted(SERVICES):
+        progress.update(phase="compose-ps", service=service)
         ids = command(*STACK, "ps", "-a", "-q", service).splitlines()
         if len(ids) != 1 or not re.fullmatch(r"[a-f0-9]{64}", ids[0]):
             raise ValueError("Required isolated service absent: " + service)
         image = cfg[service]["image"]
         if not image or not isinstance(image, str):
             raise ValueError("Missing expected isolated image")
+        progress["phase"] = "expected-image"
         image_id = command("docker", "image", "inspect", "--format", "{{.Id}}", image)
-        # Inspect only safe typed fields, never an environment or private configuration.
-        fields = command("docker", "container", "inspect", "--format",
-                         '{{.Id}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|{{.State.ExitCode}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}',
-                         ids[0]).split("|")
-        if len(fields) != 7:
-            raise ValueError("Unexpected actual service receipt")
-        cid, actual, state, health, exit_code, project, label = fields
-        rows[service] = {"containerId": cid, "imageId": actual, "expectedImageId": image_id,
-                         "state": state, "health": health, "exit": int(exit_code),
-                         "project": project, "service": label}
+        progress["phase"] = "container-inspect"
+        raw = command("docker", "container", "inspect", "--format", INSPECT_FORMAT, ids[0])
+        progress["phase"] = "receipt-parse"
+        rows[service] = inspect_receipt(raw, ids[0], image_id)
+    progress.update(phase="validate-complete-stack", service=None)
     validate(rows)
     # Both the simulated provider and Python service come from the exact same
     # candidate agent image; the provider runs its explicit synthetic command.
@@ -74,13 +108,16 @@ def main():
     if args.report != Path("load/results/cart-ack-services.json"):
         raise ValueError("Only fixed private CI service receipt allowed")
     rows = {}
+    progress = {}
     try:
-        capture(rows)
+        capture(rows, progress)
     except (ValueError, OSError, subprocess.SubprocessError, KeyError) as exc:
         with args.report.open("x", encoding="utf8") as f:
             json.dump({"status": "incomplete_fixture", "project": PROJECT,
                        "services": rows, "absent": sorted(SERVICES-set(rows)),
-                       "errorClass": type(exc).__name__}, f, indent=2)
+                       "errorClass": type(exc).__name__, "failurePhase": progress.get("phase"),
+                       "failedService": progress.get("service"),
+                       "commandReturnCode": exc.returncode if isinstance(exc, subprocess.CalledProcessError) else None}, f, indent=2)
         raise
     with args.report.open("x", encoding="utf8") as f:
         json.dump({"status": "actual_healthy_complete_stack", "project": PROJECT, "services": rows}, f, indent=2)
