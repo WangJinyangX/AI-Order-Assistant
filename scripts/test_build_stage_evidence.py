@@ -136,3 +136,73 @@ class StagePlanTests(unittest.TestCase):
         for change in ({"Id": "sha256:"+"b"*64}, {"Architecture": "arm64"}, {"RootFS": {"Layers": []}}):
             with self.assertRaises(ValueError):
                 verify_export({"a": {"containerimage.config.digest": d}}, "a", image | change)
+
+
+    def test_local_index_content_id_is_not_a_daemon_handle(self):
+        import json,tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from scan_build_stages import copy_from, check_scan_identity
+        from stage_local_image import bind_reference, bound_reference
+        def digest(c): return "sha256:"+c*64
+        root,manifest,cfg,layer=(digest(c) for c in "abcd")
+        tag="ai-order-review-gateway--build:sabc123"
+        cid="9"*64
+        expected={"imageId":manifest,"configDigest":cfg,"manifestDigest":manifest,
+                  "buildOutputDigest":root,"diffIds":[layer],"platform":"linux/amd64"}
+        actual={"Id":manifest,"Os":"linux","Architecture":"amd64","RootFS":{"Layers":[layer]}}
+        calls=[]
+        def daemon(args, capture=True):
+            calls.append(args)
+            if args[:3]==["docker","image","inspect"]:
+                if args[-1]!=tag:
+                    raise ValueError("No such image: selected manifest is not a local handle")
+                return root if "--format" in args else json.dumps([actual])
+            if args[:2]==["docker","create"]:
+                self.assertEqual(args[-1],tag); self.assertIn("--platform",args)
+                self.assertIn("--pull",args); return cid
+            if args[:2]==["docker","inspect"]:return root
+            if args[:2]==["docker","cp"]:return ""
+            if args[:2]==["docker","rm"]:return cid
+            raise AssertionError(args)
+        with self.assertRaises(ValueError):
+            bind_reference(daemon,manifest,expected)
+        bound=bind_reference(daemon,tag,expected)
+        with patch("scan_build_stages.run",side_effect=daemon):
+            copy_from(bound,"/verified-input",Path("safe-test-output"))
+        self.assertEqual([x[-1] for x in calls if x[:2]==["docker","create"]],[tag])
+        self.assertTrue(any(x[:2]==["docker","rm"] for x in calls))
+        wrong=bound|{"localRootId":digest("e")}
+        with self.assertRaises(ValueError):
+            copy_from_checked=False
+            with bound_reference(daemon,wrong):copy_from_checked=True
+        self.assertFalse(copy_from_checked)
+        actual["RootFS"]["Layers"]=[digest("e")]
+        with self.assertRaises(ValueError):
+            with bound_reference(daemon,bound):pass
+        actual["RootFS"]["Layers"]=[layer]
+        raw={"Metadata":{"ImageID":cfg,"DiffIDs":[layer]}}
+        sbom={"metadata":{"component":{"properties":[
+             {"name":"aquasecurity:trivy:ImageID","value":cfg},
+             {"name":"aquasecurity:trivy:DiffID","value":layer}]}}}
+        check_scan_identity(raw,sbom,bound)
+        with self.assertRaises(ValueError):
+            check_scan_identity({"Metadata":{"ImageID":cfg,"DiffIDs":[root]}},sbom,bound)
+        wrong_sbom={"metadata":{"component":{"properties":[
+            {"name":"aquasecurity:trivy:ImageID","value":cfg}]}}}
+        with self.assertRaises(ValueError):
+            check_scan_identity(raw,wrong_sbom,bound)
+
+    def test_local_reference_is_rechecked_after_copy_or_scan(self):
+        from stage_local_image import bind_reference,bound_reference
+        import json
+        root="sha256:"+"a"*64;cfg="sha256:"+"b"*64;man="sha256:"+"c"*64;l="sha256:"+"d"*64
+        actual={"Id":man,"Os":"linux","Architecture":"amd64","RootFS":{"Layers":[l]}}
+        current=[root]
+        def daemon(args):
+            return current[0] if "--format" in args else json.dumps([actual])
+        obj=bind_reference(daemon,"reviewed:runtime",{"imageId":man,"configDigest":cfg,
+                "manifestDigest":man,"buildOutputDigest":root,"diffIds":[l]})
+        with self.assertRaises(ValueError):
+            with bound_reference(daemon,obj) as r:
+                self.assertEqual(r,"reviewed:runtime");current[0]=cfg

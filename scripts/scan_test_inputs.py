@@ -20,6 +20,7 @@ from scan_build_stages import read_bytes_hash, run, scan_target
 from scan_deployment_images import SCANNER, SEVERITIES
 from dependency_scan_coverage import audit_coverage, coordinate, maven_realm
 from stage_registry import platform_receipt
+from stage_local_image import bind_reference
 
 
 def locked_files(tree, patterns):
@@ -134,18 +135,53 @@ def main():
         if helper in index["images"]:
             continue
         try:
-            local, = json.loads(run(["docker","image","inspect","--platform",PLATFORM,helper]))
+            observed_ref = event["reference"]
+            checked(isinstance(observed_ref, str) and observed_ref and not observed_ref.startswith("-"),
+                    "missing observed test reference")
+            root_at_review = run(["docker", "image", "inspect", "--format", "{{.Id}}", observed_ref]).strip()
+            local, = json.loads(run(["docker","image","inspect","--platform",PLATFORM,observed_ref]))
             local_id = local["Id"]
-            checked(local["Os"]=="linux" and local["Architecture"]=="amd64", "test image platform mismatch")
+            checked(helper in (root_at_review, local_id) and
+                    local["Os"]=="linux" and local["Architecture"]=="amd64",
+                    "observed test reference or platform changed")
             official = sorted(local.get("RepoDigests") or [])
             inspected = platform_receipt(official[0]) if official else None
             if inspected:
                 checked(local_id in (inspected["configDigest"],inspected["manifestDigest"]),
                         "test reference platform differs")
-            info = scan_target(out,cache,"helper-"+str(number),"image",helper,
-                               {helper,local_id,*([] if not inspected else [inspected["configDigest"]])})
-            index["images"][helper] = info | {"registry": inspected, "imageId": local_id,
-                                               "diffIds": local["RootFS"]["Layers"]}
+            # Verify the actual root observed when the container was created,
+            # not a later tag lookup or the selected content ID.
+            ref = official[0] if inspected else event["reference"]
+            ordinary = run(["docker", "image", "inspect", "--format", "{{.Id}}", ref]).strip()
+            if inspected:
+                identity = {"rawPlatform": inspected, "imageId": local_id,
+                            "configDigest": inspected["configDigest"],
+                            "manifestDigest": inspected["manifestDigest"],
+                            "diffIds": local["RootFS"]["Layers"]}
+            else:
+                # Local helpers have no official registry descriptor. Retain their
+                # exact saved selected bytes instead of inventing a registry digest.
+                import tempfile
+                from stage_export_archive import bind
+                checked(ordinary == helper, "local test helper reference changed")
+                with tempfile.TemporaryDirectory(prefix="ai-order-test-helper-") as temp:
+                    ar = Path(temp) / "image.tar"
+                    run(["docker", "image", "save", "--output", str(ar), ref])
+                    proof = bind(ar, {"id": ordinary, "platformId": local_id,
+                                      "orderedDiffIDs": local["RootFS"]["Layers"]})
+                raw = out / ("helper-" + str(number) + "-oci.json")
+                raw.write_text(json.dumps(proof, sort_keys=True) + "\n", encoding="utf-8")
+                identity = {"imageId": local_id, "configDigest": proof["configDigest"],
+                            "manifestDigest": proof["selectedManifest"],
+                            "diffIds": proof["orderedDiffIDs"], "localRootId": ordinary,
+                            "archiveProofFile": raw.name, "archiveProofSHA256": read_bytes_hash(raw)}
+                if ordinary != proof["configDigest"]:
+                    identity["buildOutputDigest"] = ordinary
+            bound = bind_reference(run, ref, identity)
+            checked(helper in {bound["localRootId"], bound["imageId"], bound["configDigest"],
+                               bound["manifestDigest"]}, "helper reference no longer denotes created input")
+            info = scan_target(out,cache,"helper-"+str(number),"image",ref,bound)
+            index["images"][helper] = info | {"registry": inspected, **bound}
         except (ValueError, OSError, RuntimeError, IndexError) as exc:
             index["errors"]["helper:"+helper] = str(exc)
         save()
