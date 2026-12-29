@@ -88,7 +88,14 @@ def execute(req: CampusRequest, name: str, raw: str) -> dict:
                 if name == "prepare_campus_cart" and "版本" in exc.msg
                 else exc.category
             )
+        write_state = {}
+        if name == "prepare_campus_cart" and isinstance(exc, JavaApiError):
+            if exc.not_sent:
+                write_state["writeState"] = "not_started"
+            elif category in {"java_timeout", "java_network_error", "java_invalid_response"}:
+                write_state["writeState"] = "unknown"
         return {
+            **write_state,
             "ok": False,
             "message": exc.msg if isinstance(exc, JavaApiError) else "工具参数无效",
             "errorCategory": category,
@@ -340,13 +347,25 @@ def run(req: CampusRequest) -> dict:
                 call = {"tool": c.function.name, "status": "ok" if result["ok"] else "error"}
                 if not result["ok"]:
                     call["errorCategory"] = result.get("errorCategory", "tool_rejected")
-                if c.function.name == "prepare_campus_cart" and result["ok"]:
+                write_state = result.get("writeState")
+                if c.function.name == "prepare_campus_cart" and (result["ok"] or write_state):
+                    if write_state:
+                        call["status"] = write_state
                     raw_args = json.loads(c.function.arguments)
                     call["item"] = {
                         key: raw_args.get(key)
                         for key in ("productType", "productId", "quantity", "expectedVersion")
                     }
                 calls.append(call)
+                if write_state:
+                    # The connection may disappear after Java commits. Reading the cart
+                    # can show its current contents, but cannot attribute a concurrent edit.
+                    reply = ("本次加购未发出。" if write_state == "not_started" else
+                             "未收到可确认的加购结果，不能判断这项修改是否已提交。")
+                    if any(x["tool"] == "prepare_campus_cart" and x["status"] == "ok" for x in calls):
+                        reply += "此前已确认的加购仍然有效。"
+                    reply += "后续操作已停止，请核对页面购物车的当前数量后重新报价，不要重复加购。"
+                    return _completed_reply(req, history, calls, None, reply)
                 if completion_target and not result["ok"]:
                     return incomplete_cart()
                 if not result["ok"] and result.get("errorCategory") in {

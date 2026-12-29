@@ -47,9 +47,10 @@ def close_http_client() -> None:
 class JavaApiError(Exception):
     """Java 后端返回失败或网络异常。"""
 
-    def __init__(self, msg: str, category: str = "java_business_rejection"):
+    def __init__(self, msg: str, category: str = "java_business_rejection", *, not_sent: bool = False):
         self.msg = msg
         self.category = category
+        self.not_sent = not_sent
         super().__init__(msg)
 
 
@@ -147,7 +148,11 @@ class JavaClient:
                 timeout=httpx.Timeout(seconds, connect=min(1.0, seconds), pool=min(0.5, seconds)),
             )
         except BudgetExceeded:
-            raise JavaApiError("本轮已到截止时间，请使用菜单继续点餐", "agent_deadline") from None
+            raise JavaApiError("本轮已到截止时间，请使用菜单继续点餐", "agent_deadline", not_sent=True) from None
+        except (httpx.ConnectTimeout, httpx.PoolTimeout):
+            raise JavaApiError("Java 后端连接超时", "java_timeout", not_sent=True) from None
+        except httpx.ConnectError:
+            raise JavaApiError("无法连接 Java 后端", "java_network_error", not_sent=True) from None
         except httpx.TimeoutException:
             raise JavaApiError("Java 后端请求超时，请稍后重试", "java_timeout") from None
         except httpx.HTTPError:

@@ -1,0 +1,12 @@
+# Disposable test overlay only. Apply after isolated.yml and eval-fixture.yml.
+# The gateway, cart service and database remain real. Never load for normal use.
+services:
+  agent:
+    command: [python, /fixture/cart_ack_loss.py]
+    environment:
+      PYTHONPATH: /app
+      LLM_API_KEY: eval-fixture-key
+      LLM_BASE_URL: http://model-fixture:8801/v1
+      CART_ACK_LOSS_FIXTURE: isolated-synthetic-only
+    volumes:
+      - ./scripts/acceptance/cart_ack_loss.py:/fixture/cart_ack_loss.py:ro

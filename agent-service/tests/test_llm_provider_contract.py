@@ -72,6 +72,30 @@ def loopback_provider(*, drop_third=False, retries=0):
 
 
 class LlmProviderContractTest(unittest.TestCase):
+    def test_sdk_wrapped_cancellation_never_retries_or_dispatches_tools(self):
+        # The synchronous SDK wraps an executor cancellation in APIConnectionError.
+        # Ordinary connection failures retain their existing bounded retry policy.
+        from concurrent.futures import CancelledError
+
+        cancelled = CancelledError()
+        requests = []
+
+        def cancel(request):
+            requests.append(request.method)
+            raise cancelled
+
+        with OpenAI(
+            api_key="contract-key", base_url="https://provider.invalid/v1", max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(cancel)),
+        ) as client, patch.object(llm, "_OPENAI_CLIENT", client), patch.multiple(
+            llm.settings, llm_api_key="contract-key", llm_max_retries=1, evaluation_run_id="",
+        ), patch.object(llm, "charge_provider_attempt", wraps=llm.charge_provider_attempt) as charge:
+            with self.assertRaises(CancelledError) as caught:
+                llm.chat_with_tools([{"role": "user", "content": "查询菜单"}], [])
+            self.assertIs(cancelled, caught.exception)
+        self.assertEqual(["POST"], requests)
+        self.assertEqual(1, charge.call_count)
+
     def three_tool_turns(self):
         messages = [{"role": "user", "content": "私密菜单查询"}]
         tools = [{"type": "function", "function": {

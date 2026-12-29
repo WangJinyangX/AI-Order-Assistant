@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from asyncio import CancelledError as TaskCancelled
+from concurrent.futures import CancelledError as FutureCancelled
 import time
 import json
 import logging
@@ -61,6 +63,18 @@ def close_llm_client() -> None:
         if _OPENAI_CLIENT is not None:
             _OPENAI_CLIENT.close()
             _OPENAI_CLIENT = None
+
+
+def _cancellation(error: BaseException | None) -> BaseException | None:
+    # The synchronous SDK can wrap a cancelled worker in APIConnectionError.
+    # Do not convert cancellation into a second provider call or a fallback.
+    seen = set()
+    while error is not None and id(error) not in seen:
+        if isinstance(error, (TaskCancelled, FutureCancelled)):
+            return error
+        seen.add(id(error))
+        error = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
+    return None
 
 
 def _failure_category(error: Exception) -> tuple[str, bool]:
@@ -159,6 +173,9 @@ def chat_with_tools(
         except (BudgetExceeded, CapacityExceeded) as error:
             raise LLMError(str(error)) from None
         except (APIError, TimeoutError, ConnectionError) as error:
+            cancelled = _cancellation(error)
+            if cancelled is not None:
+                raise cancelled from None
             last_category, retryable = _failure_category(error)
             if last_category == "model_connection_error":
                 _log_connection_failure(error)

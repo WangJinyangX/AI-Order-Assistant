@@ -361,6 +361,71 @@ async function verifyRecommendationRequotes(
       products.push(
         (await request(customer, "/campus-menu/" + m.id))[0].product,
       );
+    if (options["cart-ack-loss-only"] === "true") {
+      const target = products[1], confirm = { name: "确认本次报价并创建订单", exact: true };
+      const body = (quantity, expectedVersion) => ({
+        productType: target.type, productId: target.id, quantity, expectedVersion, remark: "",
+      });
+      const current = async () => {
+        const rows = (await request(customer, "/cart")).filter((r) => r.product_id === target.id && r.product_type === target.type);
+        assert.equal(rows.length, 1, "one persisted cart row");
+        return rows[0];
+      };
+      assert.deepEqual(await request(customer, "/cart"), []);
+      await request(customer, "/cart", "PUT", body(1, null));
+      const original = await current(), beforeOrders = await request(customer, "/checkouts?scope=all");
+      const page = await open(customer, "/campus/");
+      await page.locator("#campus").selectOption(String(east));
+      await page.locator("#address").selectOption(String(address));
+      await clickMutation(page, page.locator("#quoteButton"), "/checkouts/quotes");
+      await page.getByRole("button", confirm).waitFor();
+      let chats = 0, observed, intervening;
+      // Forward the real chat unchanged. While its response is in flight to the
+      // browser, apply a separate synthetic user edit through the normal API.
+      await page.route("**/campus-assistant/chat", async (route) => {
+        chats++;
+        const upstream = await route.fetch({ maxRetries: 0 });
+        try {
+          assert.equal(upstream.status(), 200);
+          observed = await upstream.json();
+          const written = await current();
+          assert.equal(written.quantity, 2);
+          assert.equal(written.version, original.version + 1);
+          await request(customer, "/cart", "PUT", body(3, written.version));
+          intervening = await current();
+          await route.fulfill({ response: upstream });
+        } catch (error) {
+          errors.push(error.message);
+          await route.abort();
+        } finally {
+          await upstream.dispose();
+        }
+      });
+      await page.locator("#campusPrompt").fill("请帮我把奶茶加入购物车，两杯。");
+      await page.locator("#campusChat button").click();
+      await page.getByText(/已同步购物车：.*× 3/).waitFor();
+      assert.deepEqual(errors, []);
+      assert.equal(chats, 1);
+      assert.equal(observed.code, 1);
+      assert.equal(observed.data.outcome, "degraded");
+      const writes = observed.data.toolCalls.filter((c) => c.tool === "prepare_campus_cart");
+      assert.deepEqual(writes.map((c) => c.status), ["unknown"]);
+      assert.equal(observed.data.toolCalls.at(-1).tool, "prepare_campus_cart");
+      assert.equal(writes[0].item.expectedVersion, original.version);
+      assert.equal(await page.getByRole("button", confirm).count(), 0);
+      const fresh = await current();
+      assert.equal(fresh.quantity, 3);
+      assert.equal(fresh.version, original.version + 2);
+      assert.deepEqual(fresh, intervening);
+      assert.deepEqual(await request(customer, "/checkouts?scope=all"), beforeOrders);
+      check("real_java_commit_python_unknown_concurrent_edit_and_browser_reconciliation", true);
+      fs.mkdirSync(path.dirname(output), {recursive: true});
+      fs.writeFileSync(output, JSON.stringify({checks, passed: true, model: "local-scripted",
+        requestedQuantity: 2, reconciledQuantity: fresh.quantity,
+        previousVersion: original.version, reconciledVersion: fresh.version, prepareCount: writes.length,
+        otherCheckoutCreated: false, browserObservedUnknown: true}, null, 2), {flag: "wx"});
+      return;
+    }
     const campaign = (name) => ({
       name,
       thresholdAmount: 20,
