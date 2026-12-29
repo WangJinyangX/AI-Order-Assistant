@@ -153,6 +153,7 @@ chmod -R a+rX /scan
 def scan_resolved_build_inputs(exports, out, cache, report, persist):
     """Audit each builder's real resolved manifests, not just the linked runtime executables."""
     from stage_copied_inputs import GO
+    from dependency_scan_coverage import audit_coverage, go_graph, maven_realm
     for service, (stage, _) in GO.items():
         target = service + "--" + stage
         try:
@@ -168,7 +169,12 @@ def scan_resolved_build_inputs(exports, out, cache, report, persist):
                     (out/(target+"-"+file+".txt")).write_bytes((inputs/file).read_bytes())
                 result = scan_target(out, cache, target+"-resolved-go", "fs", "/inputs",
                                      extra_mounts=[(inputs, "/inputs")])
-            report["buildInputs"][target] = result | {"resolvedManifests": locks, "imageId": origin}
+            graph = run(["docker","run","--rm","--network","none","--read-only","--entrypoint","cat",origin,
+                         "/build-inputs/go-modules.txt"])
+            coverage = audit_coverage(out,cache,target+"-go",go_graph(graph),[out/result["report"]],
+                                      run,SCANNER,SEVERITIES)
+            report["buildInputs"][target] = result | {"resolvedManifests": locks, "imageId": origin,
+                                                        "coordinateCoverage": coverage}
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
             report["errors"]["resolved:"+target] = str(exc)
         persist()
@@ -188,7 +194,9 @@ find /build-inputs/m2 -type f \( -name '*.pom' -o -name '*.jar' \) -exec sha256s
         checked(len(index) == len(rows), "duplicate Maven input path")
         receipt = out/"maven-production-inputs.json"
         receipt.write_text(json.dumps(index, indent=2, sort_keys=True)+"\n", encoding="utf-8")
-        report["productionMaven"] = {"imageId": origin, "files": len(index), "manifest": receipt.name,
+        coverage = audit_coverage(out,cache,"production-maven",maven_realm(index),
+                                  [out/report["images"][origin]["report"]], run,SCANNER,SEVERITIES)
+        report["productionMaven"] = {"coordinateCoverage":coverage, "imageId": origin, "files": len(index), "manifest": receipt.name,
                                       "sha256": read_bytes_hash(receipt)}
     except (ValueError, OSError, RuntimeError, KeyError) as exc:
         report["errors"]["production-maven"] = str(exc)
@@ -257,7 +265,8 @@ def main():
         report["errors"]["copied-inputs"] = str(exc)
     findings = sum(i["findings"] for i in report["images"].values())
     findings += sum(i.get("findings", 0) for i in report["stages"].values())
-    findings += sum(i["findings"] for i in report["buildInputs"].values())
+    findings += sum(i["findings"] + i["coordinateCoverage"]["findings"] for i in report["buildInputs"].values())
+    findings += report.get("productionMaven",{}).get("coordinateCoverage",{}).get("findings",0)
     report["findings"] = findings
     report["status"] = "scan-complete-no-findings" if not report["errors"] and not findings else "review-required"
     report["finished"] = datetime.now(UTC).isoformat()

@@ -230,14 +230,16 @@ jobs:
       - name: Scan the actual resolved test and source inputs
         run: |
           python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl
-      - name: Preserve original test-stage reports even on findings
+      - name: Seal exact test-stage reports for the owner
+        id: seal_test
         if: ${{ !cancelled() }}
+        run: python -B scripts/seal_source_scan_evidence.py seal --kind test
+      - name: Retain sealed test-stage evidence and a public count-and-digest receipt
+        if: ${{ !cancelled() && steps.seal_test.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: test-stage-audit-${{ github.sha }}-${{ github.run_attempt }}
-          path: |
-            .local/test-stage-scan/*.json
-            load/results/test-images-at-create.jsonl
+          path: .local/sealed-audit/test/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

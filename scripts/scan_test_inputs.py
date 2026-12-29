@@ -17,7 +17,8 @@ import sysconfig
 
 from build_stage_evidence import DIGEST, PLATFORM, ROOT, checked
 from scan_build_stages import read_bytes_hash, run, scan_target
-from scan_deployment_images import SCANNER
+from scan_deployment_images import SCANNER, SEVERITIES
+from dependency_scan_coverage import audit_coverage, coordinate, maven_realm
 from stage_registry import platform_receipt
 
 
@@ -93,13 +94,35 @@ def main():
     checked(chromium.is_file(), "actual installed Chromium not found")
     write("installed-browser.json", {"sha256": read_bytes_hash(chromium),
                                      "version": run([str(chromium), "--version"]).strip()})
-    write("resolved-python-metadata.json", sorted(({"name": d.metadata["Name"], "version": d.version,
+    python_metadata = sorted(({"name": d.metadata["Name"], "version": d.version,
           "metadataSha256": hashlib.sha256((d.read_text("METADATA") or "").encode("utf-8")).hexdigest()}
-          for d in metadata.distributions(path=[str(py)])), key=lambda entry: entry["name"].lower()))
+          for d in metadata.distributions(path=[str(py)])), key=lambda entry: entry["name"].lower())
+    write("resolved-python-metadata.json", python_metadata)
+    npm_installed = set()
+    npm_uninstalled = {}
+    for name, row in npm_lock["packages"].items():
+        if not name:
+            continue
+        path = (npm/name/"package.json").resolve()
+        checked(path.is_relative_to(npm), "unexpected resolved npm location")
+        if not path.is_file():
+            checked(row.get("optional") is True, "required locked npm package not installed")
+            npm_uninstalled[name] = {"version":row["version"],"optional":True}
+            continue
+        pkg = json.loads(path.read_bytes())
+        checked(pkg["version"] == row["version"], "installed npm version differs from actual lock")
+        npm_installed.add(coordinate("npm",pkg["name"],pkg["version"]))
+    write("optional-npm-not-installed.json", npm_uninstalled)
+    resolved = {"test-maven": maven_realm(maven_files),"test-node": npm_installed,
+                "test-python":{coordinate("pypi",p["name"],p["version"]) for p in python_metadata}}
     for name, folder in {"source": manifest, "test-maven": maven, "test-node": npm, "test-python": py}.items():
         try:
             index["targets"][name] = scan_target(out, cache, name, "fs", "/inputs",
                                                  extra_mounts=[(folder, "/inputs")])
+            if name in resolved:
+                info = index["targets"][name]
+                info["coordinateCoverage"] = audit_coverage(out,cache,name,resolved[name],[out/info["report"]],
+                                                            run,SCANNER,SEVERITIES)
         except (ValueError, OSError, RuntimeError) as exc:
             index["errors"][name] = str(exc)
         save()
@@ -127,6 +150,7 @@ def main():
             index["errors"]["helper:"+helper] = str(exc)
         save()
     count = sum(r["findings"] for r in [*index["targets"].values(),*index["images"].values()])
+    count += sum(r.get("coordinateCoverage",{}).get("findings",0) for r in index["targets"].values())
     index.update(vulnerabilityFindings=count, finished=datetime.now(timezone.utc).isoformat(),
                  status="review-required" if count or index["errors"] else "scanned-no-known-vulnerabilities")
     save()
