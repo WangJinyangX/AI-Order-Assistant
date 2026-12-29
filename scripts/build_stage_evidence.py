@@ -14,6 +14,9 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+
+from stage_export_archive import bind as bind_archive, INDEXES, MANIFESTS
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,7 +112,35 @@ def invoke(argv, *, env=None, stdin=None):
     return result.stdout
 
 
-def verify_export(metadata, target, image):
+def needs_archive(item):
+    desc=item.get("containerimage.descriptor")
+    return "containerimage.config.digest" not in item or (isinstance(desc,dict) and desc.get("mediaType") in INDEXES)
+
+
+def verify_export(metadata, target, image, *, archive=None, default_id=None, proof_path=None):
+    # config-only/classic path keeps the existing mandatory checks. A descriptor-only
+    # solve is not guessed from inspect: its selected actual bytes must prove lineage.
+    item = metadata.get(target, {})
+    if needs_archive(item):
+        desc = item.get("containerimage.descriptor")
+        root = item.get("containerimage.digest", desc.get("digest") if isinstance(desc,dict) else None)
+        checked(isinstance(desc,dict) and isinstance(root,str) and DIGEST.fullmatch(root)
+                and desc.get("digest")==root and type(desc.get("size")) is int and desc["size"]>0
+                and desc.get("mediaType") in INDEXES | MANIFESTS, f"no exact solve descriptor: {target}")
+        expected_config=item.get("containerimage.config.digest")
+        checked(expected_config is None or (isinstance(expected_config,str) and DIGEST.fullmatch(expected_config)),
+                f"invalid solve config for index: {target}")
+        checked(archive is not None and default_id == root and image.get("Os")=="linux"
+                and image.get("Architecture")=="amd64", f"wrong loaded solve or platform: {target}")
+        layers=image["RootFS"]["Layers"]
+        proof=bind_archive(archive,{"id":default_id,"platformId":image["Id"],"orderedDiffIDs":layers},
+                           root=root,expected_config=expected_config,descriptor=desc)
+        checked(proof.get("selectedManifest") and proof_path is not None, f"no saved selected platform: {target}")
+        raw=(json.dumps(proof,sort_keys=True,separators=(",",":"))+"\n").encode()
+        with proof_path.open("xb") as output: output.write(raw)
+        return {"imageId":image["Id"],"configDigest":proof["configDigest"],"manifestDigest":proof["selectedManifest"],
+                "diffIds":proof["orderedDiffIDs"],"platform":PLATFORM,"buildOutputDigest":root,
+                "archiveProofFile":proof_path.name,"archiveProofSHA256":hashlib.sha256(raw).hexdigest()}
     expected = metadata.get(target, {}).get("containerimage.config.digest")
     checked(isinstance(expected, str) and DIGEST.fullmatch(expected), f"no solve config digest: {target}")
     manifest = metadata[target].get("containerimage.digest")
@@ -181,7 +212,21 @@ def main():
         for tag in spec["tags"]:
             images = json.loads(invoke(["docker", "image", "inspect", "--platform", PLATFORM, tag]))
             checked(len(images) == 1, f"ambiguous {target} export")
-            ledger["exports"][target] = verify_export(metadata, target, images[0])
+            if not needs_archive(metadata.get(target, {})):
+                item = verify_export(metadata, target, images[0])
+            else:
+                default_id=invoke(["docker","image","inspect","--format","{{.Id}}",tag]).strip()
+                # The default save (no --platform) retains the Buildx index. Release each
+                # target's ephemeral tar immediately; keep only verified selected documents.
+                with tempfile.TemporaryDirectory(prefix="ai-order-reviewed-export-") as tmp:
+                    archive=Path(tmp)/"output.tar"
+                    subprocess.run(["docker","image","save","--output",str(archive),tag],check=True)
+                    proof=output/(target+"-"+str(spec["tags"].index(tag))+"-oci.json")
+                    item=verify_export(metadata,target,images[0],archive=archive,default_id=default_id,proof_path=proof)
+            if target in ledger["exports"]:
+                checked(all(ledger["exports"][target][k]==item[k] for k in
+                            ("imageId","configDigest","manifestDigest","diffIds","platform")),"target tag identities differ")
+            ledger["exports"][target] = item
             save()
     ledger["status"] = "built-and-identity-verified"
     save()

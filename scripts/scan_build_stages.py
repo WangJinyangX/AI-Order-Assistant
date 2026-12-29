@@ -40,11 +40,15 @@ def image_info(ref, *, pull=False, expected=None):
     image_id = info["Id"]
     checked(DIGEST.fullmatch(image_id), "invalid image config digest")
     receipt = platform_receipt(ref) if pull else expected
-    checked(receipt and image_id in {receipt["configDigest"], receipt["manifestDigest"]},
-            "local platform image does not match verified config/manifest")
+    handles = {receipt["configDigest"],receipt["manifestDigest"]} if receipt else set()
+    extra={}
+    if expected and "buildOutputDigest" in expected:
+        extra={k:expected[k] for k in ("buildOutputDigest","archiveProofFile","archiveProofSHA256")}
+        handles.add(extra["buildOutputDigest"])
+    checked(image_id in handles,"local platform image does not match verified config/manifest")
     return {"imageId": image_id, "platform": PLATFORM, "diffIds": info["RootFS"]["Layers"],
             "configDigest": receipt["configDigest"], "manifestDigest": receipt["manifestDigest"],
-            **({"rawPlatform": receipt} if pull else {})}
+            **extra, **({"rawPlatform": receipt} if pull else {})}
 
 
 def read_bytes_hash(file):
@@ -247,6 +251,11 @@ def main():
             target = stage["target"]
             try:
                 identity = proof["exports"][target]
+                if "archiveProofFile" in identity:
+                    original=args.build_evidence.parent/identity["archiveProofFile"]
+                    checked(original.parent==args.build_evidence.parent and not original.is_symlink()
+                            and read_bytes_hash(original)=="sha256:"+identity["archiveProofSHA256"],
+                            f"{target}: selected stage proof missing or changed")
                 checked(image_info(identity["imageId"], expected=identity) == identity, f"{target}: export changed")
                 if stage["base"] == "scratch":
                     checked(target == "mysql--runtime-rpms", "unknown OS-less staging contract")

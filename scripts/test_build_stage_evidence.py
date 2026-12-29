@@ -82,6 +82,46 @@ class StagePlanTests(unittest.TestCase):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 describe("test", "\n".join(lines))
 
+    def test_actual_index_only_receipt_seals_selected_raw_documents_and_rejects_mismatch(self):
+        import base64,hashlib,json,tarfile,tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from test_stage_export_archive import image as make_image
+        from scan_build_stages import image_info
+        with tempfile.TemporaryDirectory() as folder:
+            d=Path(folder);archive=d/"single.tar"
+            old,root,cfg=make_image(archive)
+            with tarfile.open(archive) as tar:
+                desc=json.load(tar.extractfile("index.json"))["manifests"][0]
+            image={"Id":old["platformId"],"Os":"linux","Architecture":"amd64","RootFS":{"Layers":old["orderedDiffIDs"]}}
+            meta={"app":{"containerimage.digest":root,"containerimage.descriptor":desc}}
+            path=d/"app-0-oci.json"
+            receipt=verify_export(meta,"app",image,archive=archive,default_id=root,proof_path=path)
+            self.assertEqual((receipt["buildOutputDigest"],receipt["manifestDigest"],receipt["configDigest"]),
+                             (root,old["platformId"],cfg))
+            proof=json.loads(path.read_bytes())
+            self.assertEqual(len(proof["absentOtherPlatformOrAttestation"]),1)
+            self.assertEqual(proof["orderedDiffIDs"],old["orderedDiffIDs"])
+            self.assertEqual(receipt["archiveProofSHA256"],hashlib.sha256(path.read_bytes()).hexdigest())
+            for sha in (root,old["platformId"],cfg):
+                self.assertEqual("sha256:"+hashlib.sha256(base64.b64decode(proof["sealedDocuments"][sha])).hexdigest(),sha)
+            with patch("scan_build_stages.run",return_value=json.dumps([image])):
+                self.assertEqual(image_info(receipt["imageId"],expected=receipt),receipt)
+            # Some stores return both root index and config; neither may contradict the actual selected bytes.
+            both={"app":dict(meta["app"],**{"containerimage.config.digest":cfg})}
+            agreed=verify_export(both,"app",image,archive=archive,default_id=root,proof_path=d/"both.json")
+            self.assertEqual(agreed["configDigest"],cfg)
+            both["app"]["containerimage.config.digest"]="sha256:"+"9"*64
+            with self.assertRaises(ValueError):
+                verify_export(both,"app",image,archive=archive,default_id=root,proof_path=d/"both-mismatch.json")
+            for desc_change, image_change, handle in (
+                    ({"size":desc["size"]+1},{},root), ({"digest":cfg},{},root),
+                    ({"mediaType":"other"},{},root), ({},{"Architecture":"arm64"},root),
+                    ({},{"RootFS":{"Layers":[root]}},root), ({},{},old["platformId"])):
+                changed={"app":dict(meta["app"],**{"containerimage.descriptor":desc|desc_change})}
+                with self.subTest(change=(desc_change,image_change,handle)), self.assertRaises(ValueError):
+                    verify_export(changed,"app",image|image_change,archive=archive,default_id=handle,proof_path=d/"must-not-exist.json")
+
     def test_metadata_must_match_actual_export_and_platform(self):
         d = "sha256:" + "a"*64
         image = {"Id": d, "Os": "linux", "Architecture": "amd64", "RootFS": {"Layers": [d]}}
