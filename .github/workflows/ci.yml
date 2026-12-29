@@ -39,6 +39,7 @@ jobs:
         run: |
           python -B -m unittest discover -s scripts -p test_python_installer_evidence.py -v
           python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
+          python -B -m unittest discover -s scripts -p test_maven_role_binding.py -v
           python -B -m unittest discover -s scripts/distribution-tests -p 'test_distribution*.py' -v
           python -B -m unittest discover -s scripts/distribution-tests -p test_container_distribution.py -v
           AI_ORDER_CONTAINER_PUBLICATION_DOCKER_TEST=1 python -B -m unittest discover -s scripts/distribution-tests -p test_container_publication.py -v
@@ -83,7 +84,9 @@ jobs:
           python -u ../scripts/record_test_image_identities.py ../load/results/mysql-container-events.jsonl ../load/results/test-images-at-create.jsonl &
           event_pid=$!
           trap 'kill -TERM "$event_pid" 2>/dev/null || true; wait "$event_pid" || true' EXIT
-          mvn -Dmaven.repo.local="$RUNNER_TEMP/ai-order-test-m2" -q test
+          set -o pipefail
+          mvn -B -ntp -X -Dstyle.color=never -Dmaven.repo.local="$RUNNER_TEMP/ai-order-test-m2" test 2>&1 | awk -f maven-realm.awk | LC_ALL=C sort -u > ../load/results/maven-test-realm.txt
+          test -s ../load/results/maven-test-realm.txt
         working-directory: java-gateway
       - name: Require a complete Java test report for every suite
         working-directory: java-gateway

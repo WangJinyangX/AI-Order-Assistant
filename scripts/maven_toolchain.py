@@ -7,8 +7,10 @@ import re
 import shutil
 from urllib.parse import quote
 from zipfile import ZipFile
+import tempfile
+import time
+import urllib.error
 import urllib.request
-from urllib.parse import urlsplit
 
 SPEC = Path(__file__).with_name("maven-toolchain-3.10.3.json")
 
@@ -19,20 +21,44 @@ def sha(path, name="sha256"):
 
 
 def fetch(archive, spec):
-    url=spec["source"];parsed=urlsplit(url)
-    if parsed.scheme!="https" or parsed.netloc!="repo.maven.apache.org" or parsed.query or parsed.fragment or archive.exists():
+    url = spec["source"]
+    canonical = "https://downloads.apache.org/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip"
+    if url != canonical or archive.exists() or archive.is_symlink():
         raise ValueError("Unexpected archive source or existing destination")
+
     class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self,req,fp,code,msg,headers,newurl):return None
-    total=0
-    with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(url,headers={"Accept-Encoding":"identity"}),timeout=90) as response, archive.open("xb") as out:
-        if response.status!=200:raise ValueError("Official Maven archive not returned")
-        while block:=response.read(1024*1024):
-            total+=len(block)
-            if total>spec["bytes"]:raise ValueError("Official Maven archive exceeds pinned length")
-            out.write(block)
-    if total!=spec["bytes"] or sha(archive)!=spec["sha256"] or sha(archive,"sha512")!=spec["sha512"]:
-        raise ValueError("Official Maven archive identity differs; do not execute it")
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = urllib.request.build_opener(NoRedirect())
+    request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
+    # Only publish the verified object. Never retry a checksum error, follow a
+    # different endpoint, or retry before a service-specified cooldown.
+    with tempfile.TemporaryDirectory(dir=archive.parent) as td:
+        path = Path(td) / "download.zip"
+        for attempt in range(3):
+            try:
+                with opener.open(request, timeout=90) as response, path.open("wb") as out:
+                    if response.status != 200 or response.url != url:
+                        raise ValueError("Unexpected official Maven response")
+                    total = 0
+                    while block := response.read(1024*1024):
+                        total += len(block)
+                        if total > spec["bytes"]:
+                            raise ValueError("Maven archive exceeds pinned size")
+                        out.write(block)
+                break
+            except urllib.error.HTTPError as exc:
+                retry = exc.headers.get("Retry-After")
+                if exc.code not in (429, 502, 503, 504) or attempt == 2:
+                    raise
+                if retry is not None and (not retry.isdecimal() or int(retry) > 30):
+                    raise
+                time.sleep(max(2 ** attempt, int(retry or 0)))
+        if path.stat().st_size != spec["bytes"] or sha(path) != spec["sha256"] or sha(path,"sha512") != spec["sha512"]:
+            raise ValueError("Official Maven archive identity differs; do not execute it")
+        with path.open("rb") as source, archive.open("xb") as target:
+            shutil.copyfileobj(source, target)
 
 
 def unpack(archive, dest, spec):

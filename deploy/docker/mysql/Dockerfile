@@ -4,12 +4,13 @@ FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d78
 # Repair the actual builder OS before downloading or invoking other tools.
 RUN apk upgrade --no-cache \
     && apk add --no-cache "busybox>=1.38.0-r13" "busybox-binsh>=1.38.0-r13" "ssl_client>=1.38.0-r13"
+ENV CGO_ENABLED=0
 WORKDIR /src/gosu
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu.tar.gz
 RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 -C /src/gosu
 COPY go.mod go.sum ./
 RUN go mod download \
-    && CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -ldflags='-s -w' -o /out/gosu . \
+    && go build -mod=readonly -trimpath -buildvcs=false -ldflags='-s -w' -o /out/gosu . \
     && mkdir -p /build-inputs \
     && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt \
     && go mod graph > /build-inputs/go-module-edges.txt \

@@ -5,14 +5,15 @@ RUN apk upgrade --no-cache && mkdir -p /build-inputs \
     && mvn -B -Dstyle.color=never --version > /build-inputs/maven-version.txt \
     && cat /build-inputs/maven-version.txt && java -version
 WORKDIR /app
-COPY pom.xml .
+COPY pom.xml maven-realm.awk ./
 COPY src ./src
 # A build-only, unshared local repository lets the same stage inventory the
 # Maven plugins and resolved build inputs; never copy it into the runtime.
 RUN --mount=type=secret,id=maven_settings \
-    set --; \
+    set -eu -o pipefail; set --; \
     if [ -f /run/secrets/maven_settings ]; then set -- -C -s /run/secrets/maven_settings; fi; \
-    mvn "$@" -B -ntp -Dmaven.repo.local=/build-inputs/m2 -Dmaven.wagon.http.retryHandler.count=3 -Daether.connector.http.retryHandler.count=3 -Dmaven.test.skip=true package
+    mvn "$@" -B -X -Dstyle.color=never -ntp -Dmaven.repo.local=/build-inputs/m2 -Dmaven.wagon.http.retryHandler.count=3 -Daether.connector.http.retryHandler.count=3 -Dmaven.test.skip=true package 2>&1 | awk -f maven-realm.awk | LC_ALL=C sort -u > /build-inputs/maven-package-realm.txt \
+    && test -s /build-inputs/maven-package-realm.txt
 
 FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runtime-system
 WORKDIR /app

@@ -97,6 +97,13 @@ def main():
     checked(any("maven-surefire-plugin/" in key for key in maven_files), "test Maven plugins not captured")
     checked(any("testcontainers/" in key for key in maven_files), "test Maven dependency payload missing")
     write("resolved-maven-artifact-sha256.json", maven_files)
+    from maven_plugin_realms import bind
+    realm_source = ROOT/"load/results/maven-test-realm.txt"
+    realm = out/"maven-test-realm.txt"
+    shutil.copyfile(realm_source, realm)
+    binding = bind(realm.read_text(encoding="utf8"), maven_files, (ROOT/"java-gateway/pom.xml").read_bytes(), "test")
+    write("maven-test-realm-bound.json", binding)
+    index["mavenRealms"] = {"lifecycle":"test","raw":realm.name,"rawSHA256":read_bytes_hash(realm),"bound":"maven-test-realm-bound.json","boundSHA256":read_bytes_hash(out/"maven-test-realm-bound.json")}
     npm_lock = json.loads((npm/"package-lock.json").read_text(encoding="utf-8"))
     checked(npm_lock["packages"]["node_modules/playwright"]["version"] == "1.62.1", "unexpected browser driver")
     write("resolved-browser-packages.json", {name: {key: pkg.get(key) for key in ("version", "integrity", "license")}

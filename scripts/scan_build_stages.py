@@ -291,10 +291,24 @@ find /build-inputs/m2 -type f \( -name '*.pom' -o -name '*.jar' \) -exec sha256s
         checked(len(index) == len(rows), "duplicate Maven input path")
         receipt = out/"maven-production-inputs.json"
         receipt.write_text(json.dumps(index, indent=2, sort_keys=True)+"\n", encoding="utf-8")
+        from maven_plugin_realms import bind
+        realm_file = out/"maven-production-realm.txt"
+        copy_from(origin, "/build-inputs/maven-package-realm.txt", realm_file)
+        project_pom=(Path(__file__).resolve().parents[1]/"java-gateway/pom.xml").read_bytes()
+        # POM is the exact COPY from this solve, and contains project source material.
+        # Check bytes in a private temporary path, do not publish another raw project file.
+        with tempfile.TemporaryDirectory(prefix="ai-order-actual-pom-") as td:
+            actual_pom=Path(td)/"pom.xml"
+            copy_from(origin, "/app/pom.xml", actual_pom)
+            checked(actual_pom.read_bytes()==project_pom,"Maven packaging used different project POM bytes")
+        bound = out/"maven-production-realm-bound.json"
+        binding=bind(realm_file.read_text(encoding="utf8"), index, project_pom, "package")
+        bound.write_text(json.dumps(binding,sort_keys=True,indent=2)+"\n",encoding="utf8")
         coverage = audit_coverage(out,cache,"production-maven",maven_realm(index),
                                   [out/report["images"][origin["imageId"]]["report"]], run,SCANNER,SEVERITIES)
         report["productionMaven"] = {"coordinateCoverage":coverage, "imageId": origin["imageId"], "files": len(index), "manifest": receipt.name,
-                                      "sha256": read_bytes_hash(receipt)}
+                                      "sha256": read_bytes_hash(receipt), "realm":realm_file.name, "realmSHA256":read_bytes_hash(realm_file),
+                                      "boundRealm":bound.name, "boundRealmSHA256":read_bytes_hash(bound)}
     except (ValueError, OSError, RuntimeError, KeyError) as exc:
         report["errors"]["production-maven"] = str(exc)
     persist()
