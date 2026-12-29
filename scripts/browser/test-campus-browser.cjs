@@ -396,8 +396,11 @@ async function verifyRecommendationRequotes(
           httpStatus = upstream.status();
           assert.equal(httpStatus, 200);
           observed = await upstream.json();
+          phase = "assert-backend-code";
           assert.equal(observed.code, 1);
+          phase = "assert-backend-outcome";
           assert.equal(observed.data.outcome, "degraded");
+          phase = "assert-backend-write-status";
           const actualWrites = observed.data.toolCalls.filter((c) => c.tool === "prepare_campus_cart");
           assert.deepEqual(actualWrites.map((c) => c.status), ["unknown"]);
           phase = "assert-one-real-write";
@@ -425,7 +428,9 @@ async function verifyRecommendationRequotes(
           }
         }
       });
-      await page.locator("#campusPrompt").fill("请帮我把验收商品【奶茶" + suffix + "】加入购物车，两杯。");
+      // The real production authorization accepts the generated title itself,
+      // not the old bracket-marked test-only wording.
+      await page.locator("#campusPrompt").fill("请帮我把奶茶" + suffix + "加入购物车，两杯。");
       await page.locator("#campusChat button").click();
       let waitTimer;
       try {
@@ -437,9 +442,18 @@ async function verifyRecommendationRequotes(
         assert.deepEqual(errors, []);
       } catch (error) {
         fs.mkdirSync(path.dirname(output), {recursive: true});
+        // Persist only comparisons against the known synthetic response contract.
+        // Never include the actual response code/outcome, text, item, or request.
+        const received = observed !== undefined && observed !== null;
+        const calls = observed?.data?.toolCalls;
+        const writes = Array.isArray(calls) ? calls.filter((c) => c?.tool === "prepare_campus_cart") : null;
         fs.writeFileSync(output, JSON.stringify({passed: false, phase, errorClass: error.name,
           chatRequests: chats, httpStatus: httpStatus ?? null,
           receivedResponse: Boolean(observed), independentEditApplied: Boolean(intervening),
+          replyCodeIsSuccess: received ? observed.code === 1 : null,
+          replyOutcomeIsDegraded: received ? observed.data?.outcome === "degraded" : null,
+          toolCallsArray: Array.isArray(calls), prepareCount: writes?.length ?? null,
+          solePrepareUnknown: writes ? writes.length === 1 && writes[0].status === "unknown" : null,
           model: "local-scripted"}, null, 2), {flag: "wx"});
         throw new Error("isolated cart acknowledgement scenario failed at " + phase +
           " (" + error.name + ")");

@@ -1,0 +1,63 @@
+"""Bind the disposable cart acknowledgement model fixture to real command syntax."""
+import json
+from pathlib import Path
+import runpy
+import unittest
+
+from app.agent.campus.authorization import _authorizes_cart_write, _matches_quantity
+
+
+ROOT = Path(__file__).resolve().parents[2]
+PLAN = runpy.run_path(str(ROOT / "scripts/acceptance/campus_eval_fixture.py"))["plan"]
+TITLE = "奶茶m5a01b"
+PROMPT = f"请帮我把{TITLE}加入购物车，两杯。"
+
+
+def user(content=PROMPT):
+    return [{"role": "user", "content": content}]
+
+
+def result(messages, name, data, serial):
+    call_id = f"fixture_{serial}"
+    return messages + [
+        {"role": "assistant", "content": None, "tool_calls": [
+            {"id": call_id, "function": {"name": name}},
+        ]},
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps({"data": data})},
+    ]
+
+
+class CartAckFixtureTest(unittest.TestCase):
+    def target(self, title=TITLE, ident=21):
+        return {"name": title, "id": ident, "type": "SKU", "merchantName": "合成验收店"}
+
+    def test_generated_prompt_uses_existing_authorized_command_and_quantity(self):
+        self.assertTrue(_authorizes_cart_write(PROMPT))
+        self.assertTrue(_matches_quantity(PROMPT, 2))
+        self.assertFalse(_matches_quantity(PROMPT, 1))
+        self.assertFalse(_authorizes_cart_write(f"请帮我把验收商品【{TITLE}】加入购物车，两杯。"))
+        browser = (ROOT / "scripts/browser/test-campus-browser.cjs").read_text(encoding="utf8")
+        self.assertIn('fill("请帮我把奶茶" + suffix + "加入购物车，两杯。")', browser)
+
+    def test_same_fixture_searches_exact_target_and_uses_current_cart_version(self):
+        messages = user()
+        self.assertEqual(PLAN(messages), [("search_campus_menu", {"keyword": TITLE})])
+        messages = result(messages, "search_campus_menu", [
+            self.target(), self.target(TITLE + "其他", ident=22),
+        ], 1)
+        self.assertEqual(PLAN(messages), [("get_campus_cart", {})])
+        messages = result(messages, "get_campus_cart", [{"product_id": 21, "version": 7}], 2)
+        self.assertEqual(PLAN(messages), [("prepare_campus_cart", {
+            "productType": "SKU", "productId": 21, "quantity": 2, "expectedVersion": 7,
+        })])
+
+    def test_exact_fixture_cannot_choose_missing_or_ambiguous_product(self):
+        for products in ([self.target(TITLE + "其他", ident=22)], [self.target(), self.target(ident=22)]):
+            with self.subTest(products=len(products)):
+                messages = result(user(), "search_campus_menu", products, 1)
+                messages = result(messages, "get_campus_cart", [], 2)
+                self.assertIsInstance(PLAN(messages), str)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -60,7 +60,7 @@ def plan(messages):
         keyword = "招牌饭" if "招牌饭" in question else "奶茶"
         # This exact generated product title is used only by the isolated
         # cross-layer acknowledgement fixture. Never widen its selection.
-        explicit = re.search(r"验收商品【(奶茶[a-z0-9]+)】", question)
+        explicit = re.fullmatch(r"请帮我把(奶茶[a-z0-9]+)加入购物车，两杯。", question)
         if explicit:
             keyword = explicit.group(1)
         if menu not in results:
