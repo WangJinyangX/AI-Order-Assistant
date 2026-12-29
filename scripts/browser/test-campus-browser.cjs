@@ -379,32 +379,71 @@ async function verifyRecommendationRequotes(
       await page.locator("#address").selectOption(String(address));
       await clickMutation(page, page.locator("#quoteButton"), "/checkouts/quotes");
       await page.getByRole("button", confirm).waitFor();
-      let chats = 0, observed, intervening;
-      // Forward the real chat unchanged. While its response is in flight to the
-      // browser, apply a separate synthetic user edit through the normal API.
+      let chats = 0, observed, intervening, routeFailure;
+      let phase = "start";
+      let resolveRoute;
+      const routeDone = new Promise((resolve) => { resolveRoute = resolve; });
+      // Wait for the actual backend exchange, not a 30s locator deadline that
+      // starts before the gateway's contractually allowed 35s Agent duration.
+      // Reconciliation and one-write assertions remain strict after the response.
       await page.route("**/campus-assistant/chat", async (route) => {
         chats++;
-        const upstream = await route.fetch({ maxRetries: 0 });
+        let upstream;
         try {
+          phase = "await-backend";
+          upstream = await route.fetch({ maxRetries: 0, timeout: 45000 });
+          phase = "assert-backend-reply";
           assert.equal(upstream.status(), 200);
           observed = await upstream.json();
+          assert.equal(observed.code, 1);
+          assert.equal(observed.data.outcome, "degraded");
+          const actualWrites = observed.data.toolCalls.filter((c) => c.tool === "prepare_campus_cart");
+          assert.deepEqual(actualWrites.map((c) => c.status), ["unknown"]);
+          phase = "assert-one-real-write";
           const written = await current();
           assert.equal(written.quantity, 2);
           assert.equal(written.version, original.version + 1);
+          phase = "apply-real-independent-edit";
           await request(customer, "/cart", "PUT", body(3, written.version));
           intervening = await current();
+          phase = "deliver-observed-response";
           await route.fulfill({ response: upstream });
+          phase = "await-browser-reconciliation";
         } catch (error) {
-          errors.push(error.message);
-          await route.abort();
+          // Only synthetic stage and stable error class are reportable. No raw
+          // model message, session state or request body goes to the CI log.
+          routeFailure = error;
+          try { await route.abort(); } catch {}
         } finally {
-          await upstream.dispose();
+          try {
+            if (upstream) await upstream.dispose();
+          } catch (error) {
+            if (!routeFailure) routeFailure = error;
+          } finally {
+            resolveRoute();
+          }
         }
       });
-      await page.locator("#campusPrompt").fill("请帮我把奶茶加入购物车，两杯。");
+      await page.locator("#campusPrompt").fill("请帮我把验收商品【奶茶" + suffix + "】加入购物车，两杯。");
       await page.locator("#campusChat button").click();
-      await page.getByText(/已同步购物车：.*× 3/).waitFor();
-      assert.deepEqual(errors, []);
+      let waitTimer;
+      try {
+        await Promise.race([routeDone, new Promise((_, reject) => {
+          waitTimer = setTimeout(() => reject(new Error("declared backend exchange window expired")), 55000);
+        })]);
+        if (routeFailure) throw routeFailure;
+        await page.getByText(/已同步购物车：.*× 3/).waitFor();
+        assert.deepEqual(errors, []);
+      } catch (error) {
+        fs.mkdirSync(path.dirname(output), {recursive: true});
+        fs.writeFileSync(output, JSON.stringify({passed: false, phase, errorClass: error.name,
+          chatRequests: chats, receivedResponse: Boolean(observed), independentEditApplied: Boolean(intervening),
+          model: "local-scripted"}, null, 2), {flag: "wx"});
+        throw new Error("isolated cart acknowledgement scenario failed at " + phase +
+          " (" + error.name + ")");
+      } finally {
+        clearTimeout(waitTimer);
+      }
       assert.equal(chats, 1);
       assert.equal(observed.code, 1);
       assert.equal(observed.data.outcome, "degraded");

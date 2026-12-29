@@ -18,14 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "21", cache: maven }
+        with: { distribution: temurin, java-version: "21" }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: |
-            agent-service/requirements.txt
-            agent-service/requirements.lock.txt
+      - name: Select exact verified official Maven test launcher
+        shell: bash
+        run: |
+          python -B scripts/maven_toolchain.py fetch "$RUNNER_TEMP/apache-maven-3.10.3-bin.zip"
+          python -B scripts/maven_toolchain.py unpack "$RUNNER_TEMP/apache-maven-3.10.3-bin.zip" "$RUNNER_TEMP/ai-order-maven"
+          echo "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3/bin" >> "$GITHUB_PATH"
+          echo "MAVEN_HOME=$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" >> "$GITHUB_ENV"
       - name: Check formatting across tracked text files
         run: python scripts/check-format.py
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -34,6 +37,8 @@ jobs:
         with: { go-version: "1.27.5", cache: false }
       - name: Verify source materials and image distribution failure gates
         run: |
+          python -B -m unittest discover -s scripts -p test_python_installer_evidence.py -v
+          python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
           python -B -m unittest discover -s scripts/distribution-tests -p 'test_distribution*.py' -v
           python -B -m unittest discover -s scripts/distribution-tests -p test_container_distribution.py -v
           AI_ORDER_CONTAINER_PUBLICATION_DOCKER_TEST=1 python -B -m unittest discover -s scripts/distribution-tests -p test_container_publication.py -v
@@ -124,10 +129,13 @@ jobs:
             done < <(grep -E '<<< (FAILURE|ERROR)!|Caused by:|AssertionFailedError|Exception:' "${report}" | head -n 20 || true)
           done
       - name: Isolate the actual Python acceptance dependencies
+        working-directory: agent-service
         run: |
-          python -m venv "$RUNNER_TEMP/ai-order-test-python"
+          mkdir -p ../load/results
+          python -B install-locked.py --venv "$RUNNER_TEMP/ai-order-test-python" --work "$RUNNER_TEMP/ai-order-test-python-tools" --inventory ../load/results/python-installed.json
+          cp "$RUNNER_TEMP/ai-order-test-python-tools/installer-inputs.json" ../load/results/python-installer-inputs.json
           echo "$RUNNER_TEMP/ai-order-test-python/bin" >> "$GITHUB_PATH"
-      - run: pip install -r requirements.txt -r requirements.lock.txt && pip check && python -m compileall -q app && python -m unittest discover -s tests -v
+      - run: python -m compileall -q app && python -m unittest discover -s tests -v
         working-directory: agent-service
       - name: Verify deterministic model fixture credentials after installing HTTP dependencies
         run: python -B -m unittest discover -s scripts/acceptance -p test_model_fixture_credentials.py -v
@@ -229,7 +237,7 @@ jobs:
           test "$("${stack[@]}" logs --no-color agent | grep -Fc 'cart-loss-fixture: acknowledged write')" -eq 1
       - name: Scan the actual resolved test and source inputs
         run: |
-          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl
+          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --maven-home "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl --python-work "$RUNNER_TEMP/ai-order-test-python-tools"
       - name: Seal exact test-stage reports for the owner
         id: seal_test
         if: ${{ !cancelled() }}

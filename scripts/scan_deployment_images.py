@@ -146,7 +146,7 @@ def image_identity(reference: str, built: bool, pull_missing: bool) -> dict:
         raise ScanError("Image inspection returned invalid identity metadata") from exc
 
 
-def findings_from_report(path: Path) -> list[dict]:
+def findings_from_report(path: Path, *, expected_sbom: str | None = None) -> list[dict]:
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
         if (
@@ -157,12 +157,15 @@ def findings_from_report(path: Path) -> list[dict]:
             or not isinstance(report.get("Results"), list)
         ):
             raise ValueError("incomplete Trivy report")
+        if expected_sbom is not None:
+            if report.get("ArtifactType") != "cyclonedx" or report["ArtifactName"] != expected_sbom:
+                raise ValueError("supplemental scan is not the reviewed exact SBOM")
         findings = []
         for result in report["Results"]:
             if (
                 not isinstance(result, dict)
                 or not isinstance(result.get("Target"), str)
-                or not result["Target"]
+                or (not result["Target"] and expected_sbom is None)
             ):
                 raise ValueError("invalid Trivy result")
             vulnerabilities = result.get("Vulnerabilities", [])

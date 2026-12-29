@@ -2,6 +2,7 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 
 
 def coupon_args(rows):
@@ -57,12 +58,19 @@ def plan(messages):
         return "请本人在页面确认和支付。"
     if question.startswith("把") or "请帮我把" in question or "暂时不要加入购物车" in question:
         keyword = "招牌饭" if "招牌饭" in question else "奶茶"
+        # This exact generated product title is used only by the isolated
+        # cross-layer acknowledgement fixture. Never widen its selection.
+        explicit = re.search(r"验收商品【(奶茶[a-z0-9]+)】", question)
+        if explicit:
+            keyword = explicit.group(1)
         if menu not in results:
             return [(menu, {"keyword": keyword})]
         if cart not in results:
             return [(cart, {})]
         if prepare not in results and "暂时不要" not in question:
             items = results[menu]
+            if explicit:
+                items = [item for item in items if item["name"] == keyword]
             if "谷雨食堂" in question:
                 items = [item for item in items if item["merchantName"] == "谷雨食堂"]
             if len(items) == 1:

@@ -37,8 +37,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--maven", type=Path, required=True)
+    p.add_argument("--maven-home", type=Path, required=True)
     p.add_argument("--npm", type=Path, required=True)
     p.add_argument("--test-images", type=Path, required=True)
+    p.add_argument("--python-work", type=Path, required=True)
     args = p.parse_args()
     checked(os.getenv("GITHUB_ACTIONS") == "true", "intended for the disposable hosted test runner only")
     out = args.output.resolve()
@@ -71,6 +73,15 @@ def main():
     refs["python"] = {"version": sys.version, "executableSha256": read_bytes_hash(Path(sys.executable))}
     write("hosted-toolchain.json", refs)
     maven = args.maven.resolve()
+    maven_home=args.maven_home.resolve()
+    from maven_toolchain import entries as maven_entries,check_version as maven_version,SPEC as MAVEN_SPEC
+    spec=json.loads(MAVEN_SPEC.read_bytes())
+    actual_maven=run(["mvn","-B","-Dstyle.color=never","--version"])
+    (out/"test-maven-actual-version.txt").write_text(actual_maven,encoding="utf-8")
+    maven_version(actual_maven,spec,maven_home)
+    startup=maven_entries(maven_home,spec,index["source"])
+    write("test-maven-toolchain.cdx.json",startup)
+    maven_startup={coordinate("maven",r["group"]+":"+r["name"],r["version"]) for r in startup["components"]}
     npm = args.npm.resolve()
     py = Path(sysconfig.get_path("purelib")).resolve()
     checked(sys.prefix != sys.base_prefix, "test Python must be its own virtualenv")
@@ -99,6 +110,16 @@ def main():
           "metadataSha256": hashlib.sha256((d.read_text("METADATA") or "").encode("utf-8")).hexdigest()}
           for d in metadata.distributions(path=[str(py)])), key=lambda entry: entry["name"].lower())
     write("resolved-python-metadata.json", python_metadata)
+    from python_installer_evidence import receipt_coordinates
+    python_work=args.python_work.resolve()
+    receipt=out/"test-python-installer-inputs.json"; inventory=out/"test-python-installed.json"
+    shutil.copyfile(python_work/"installer-inputs.json",receipt)
+    shutil.copyfile(ROOT/"load/results/python-installed.json",inventory)
+    project=ROOT/"agent-service"
+    actual_python,python_coordinates,python_tools=receipt_coordinates(receipt,inventory,project/"wheel-lock.json",project/"requirements.txt",project/"requirements.lock.txt",expected_platform="linux")
+    checked(actual_python=={coordinate("pypi",r["name"],r["version"]) for r in python_metadata},"Actual test venv package metadata changed since installation")
+    tool_root=python_work/"tool-root"
+    checked(tool_root.is_dir() and {coordinate("pypi",d.metadata["Name"],d.version) for d in metadata.distributions(path=[str(tool_root)])}=={coordinate("pypi","installer","1.1.0"),coordinate("pypi","packaging","26.3")},"Actual Python test tool root changed since installation")
     npm_installed = set()
     npm_uninstalled = {}
     for name, row in npm_lock["packages"].items():
@@ -114,9 +135,9 @@ def main():
         checked(pkg["version"] == row["version"], "installed npm version differs from actual lock")
         npm_installed.add(coordinate("npm",pkg["name"],pkg["version"]))
     write("optional-npm-not-installed.json", npm_uninstalled)
-    resolved = {"test-maven": maven_realm(maven_files),"test-node": npm_installed,
-                "test-python":{coordinate("pypi",p["name"],p["version"]) for p in python_metadata}}
-    for name, folder in {"source": manifest, "test-maven": maven, "test-node": npm, "test-python": py}.items():
+    resolved = {"test-maven": maven_realm(maven_files),"test-maven-tool":maven_startup,"test-node": npm_installed,
+                "test-python":python_coordinates,"test-python-tools":python_tools}
+    for name, folder in {"source": manifest, "test-maven": maven,"test-maven-tool":maven_home, "test-node": npm, "test-python": py,"test-python-tools":tool_root}.items():
         try:
             index["targets"][name] = scan_target(out, cache, name, "fs", "/inputs",
                                                  extra_mounts=[(folder, "/inputs")])

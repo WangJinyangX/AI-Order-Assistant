@@ -48,6 +48,17 @@ def inventory_purls(raw):
         for p in row.get("Packages") or []:
             key = normalize_purl((p.get("Identifier") or {}).get("PURL"))
             if key:
+                if key.startswith("pkg:golang/"):
+                    # The scanner normalizes the PURL path case even for actual
+                    # case-sensitive Go proxy identities. Recover only the exact
+                    # reported Name/Version and require the identifier to agree.
+                    name, version = p.get("Name"), p.get("Version")
+                    if not isinstance(name, str) or not isinstance(version, str):
+                        continue
+                    exact = coordinate("golang", name, version)
+                    normalized = coordinate("golang", name.lower(), version)
+                    checked(key in (exact, normalized), "Go inventory name/version mismatch")
+                    key = exact
                 seen.add(key)
     return seen
 
@@ -65,13 +76,14 @@ def maven_realm(relative_files):
     return expected
 
 
-def go_graph(text):
+def go_graph(text, *, mains=None):
     expected = set()
-    mains = 0
+    observed_mains = set()
     for line in text.splitlines():
         pieces = line.split()
         if len(pieces) == 1:
-            mains += 1
+            checked(pieces[0] not in observed_mains, "duplicate Go main module")
+            observed_mains.add(pieces[0])
             continue
         if len(pieces) == 5 and pieces[2] == "=>":
             name, ver = pieces[3:]
@@ -79,8 +91,27 @@ def go_graph(text):
             checked(len(pieces) == 2, "unversioned or local Go replacement; review explicitly")
             name, ver = pieces
         expected.add(coordinate("golang", name, ver))
-    checked(mains == 1 and expected, "incomplete actual Go module set")
+    checked(expected and (len(observed_mains) == 1 if mains is None
+                          else bool(mains) and observed_mains == mains),
+            "incomplete actual Go module set")
     return expected
+
+
+def go_role_graph(text, expected, mains):
+    selected=set()
+    for line in text.splitlines():
+        pieces=line.split()
+        if not pieces:continue
+        if len(pieces)==1:
+            checked(pieces[0] in mains,"Build/test references unexpected workspace module")
+            continue
+        if len(pieces)==5 and pieces[2]=="=>": name,version=pieces[3:]
+        else:
+            checked(len(pieces)==2,"Unexpected actual module role row")
+            name,version=pieces
+        selected.add(coordinate("golang",name,version))
+    checked(selected and selected<=expected,"Actual build/test module roles differ from selected full resolver graph")
+    return selected
 
 
 def cyclone_components(purls):
@@ -125,7 +156,7 @@ def audit_coverage(out, cache, label, actual, originals, run, scanner, severitie
         scanned = inventory_purls(json.loads(original.read_bytes()))
         info.update(matchedSupplement=sorted(missing & scanned),stillMissing=sorted(missing-scanned),
                     supplementalSBOMSha256=read_bytes_hash(inventory),supplementalReportSha256=read_bytes_hash(original),
-                    supplementFindings=len(findings_from_report(original)))
+                    supplementFindings=len(findings_from_report(original, expected_sbom="/reports/"+inventory.name)))
         save()
         checked(not info["stillMissing"], label+": an actually resolved coordinate is absent even in supplemental raw scan")
     return {"expectedCount":len(actual),"matchedPrimary":len(actual & primary),"matchedSupplement":len(missing),

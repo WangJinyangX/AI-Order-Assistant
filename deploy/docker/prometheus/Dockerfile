@@ -1,5 +1,8 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS build
+# Repair the actual builder OS before downloading or invoking other tools.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache "busybox>=1.38.0-r13" "busybox-binsh>=1.38.0-r13" "ssl_client>=1.38.0-r13"
 WORKDIR /src
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2
 ADD --checksum=sha256:5691de55569c79ac40b5ddef0336cfd13f8b50ae85e541f401af16be45b9a270 https://codeload.github.com/prometheus/prometheus/tar.gz/e2e28adeee2c5883d000fc82aca6008cfbf7e96d /tmp/source.tar.gz
@@ -21,7 +24,17 @@ RUN --mount=type=cache,id=ai-order-go-mod,target=/go/pkg/mod \
     -o /out/ ./cmd/prometheus ./cmd/promtool \
     && go mod verify \
     && mkdir -p /build-inputs \
-    && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt
+    && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt \
+    && go mod graph > /build-inputs/go-module-edges.txt \
+    && go list -mod=readonly -tags netgo,builtinassets -deps -f '{{with .Module}}{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/prometheus ./cmd/promtool > /build-inputs/go-build-selected.txt.unsorted \
+    && sort -u /build-inputs/go-build-selected.txt.unsorted > /build-inputs/go-build-selected.txt \
+    && rm /build-inputs/go-build-selected.txt.unsorted \
+    && go list -mod=readonly -deps -test -f '{{with .Module}}{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}{{end}}' golang.org/x/net/html golang.org/x/crypto/bcrypt > /build-inputs/go-test-selected.txt.unsorted \
+    && sort -u /build-inputs/go-test-selected.txt.unsorted > /build-inputs/go-test-selected.txt \
+    && rm /build-inputs/go-test-selected.txt.unsorted \
+    && go list -mod=readonly -m -f '{{if .Main}}{{.Path}}{{end}}' all > /build-inputs/go-main-modules.txt.raw \
+    && sed '/^$/d' /build-inputs/go-main-modules.txt.raw > /build-inputs/go-main-modules.txt \
+    && rm /build-inputs/go-main-modules.txt.raw
 
 # Retain the upstream user, storage layout, entrypoint and default configuration.
 FROM prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06

@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-FROM maven:3.9-eclipse-temurin-21@sha256:8f6ac126f7810bb5549c4cd122d2bf0e9cda5bdeb0838aa928f09e779fd8bef8 AS build
+FROM maven:3.10.3-eclipse-temurin-21-alpine@sha256:b89cbcae2f19f63762f2d10964c2e3d87000ad8532ff04c4cebc19ef0d115f2e AS build
+# Maintain Java 21 while using the supported Maven patch line and exact Alpine base.
+RUN apk upgrade --no-cache && mkdir -p /build-inputs \
+    && mvn -B -Dstyle.color=never --version > /build-inputs/maven-version.txt \
+    && cat /build-inputs/maven-version.txt && java -version
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src

@@ -186,6 +186,18 @@ class StagePlanTests(unittest.TestCase):
              {"name":"aquasecurity:trivy:ImageID","value":cfg},
              {"name":"aquasecurity:trivy:DiffID","value":layer}]}}}
         check_scan_identity(raw,sbom,bound)
+        # Real containerd scanners report the verified root descriptor ID.
+        raw_root={"Metadata":{"ImageID":root,"DiffIDs":[layer],"ImageConfig":{
+            "architecture":"amd64","os":"linux","rootfs":{"diff_ids":[layer]}}}}
+        cdx_root={"metadata":{"component":{"properties":[
+            {"name":"aquasecurity:trivy:ImageID","value":root},
+            {"name":"aquasecurity:trivy:DiffID","value":layer}]}}}
+        check_scan_identity(raw_root,cdx_root,bound)
+        with self.assertRaises(ValueError):
+            check_scan_identity(raw_root,cdx_root,bound | {"localRootId":digest("e")})
+        raw_root["Metadata"]["ImageConfig"]["architecture"]="arm64"
+        with self.assertRaises(ValueError):
+            check_scan_identity(raw_root,cdx_root,bound)
         with self.assertRaises(ValueError):
             check_scan_identity({"Metadata":{"ImageID":cfg,"DiffIDs":[root]}},sbom,bound)
         wrong_sbom={"metadata":{"component":{"properties":[

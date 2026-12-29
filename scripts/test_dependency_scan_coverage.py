@@ -29,7 +29,8 @@ class ActualCoordinates(unittest.TestCase):
             raw.write_text(json.dumps(os_only))
             self.assertFalse(inventory_purls(os_only))
             def missing(_):
-                (root/"check-exact-inputs.trivy.json").write_text(json.dumps(os_only))
+                (root/"check-exact-inputs.trivy.json").write_text(json.dumps(os_only | {
+                    "ArtifactName":"/reports/check-exact-inputs.cdx.json","ArtifactType":"cyclonedx"}))
             with self.assertRaisesRegex(ValueError,"actually resolved coordinate"):
                 audit_coverage(root,"cache","check",keys,[raw],missing,"scanner",["LOW"])
             result = json.loads((root/"check-coverage.json").read_bytes())
@@ -48,9 +49,36 @@ class ActualCoordinates(unittest.TestCase):
                 sbom = json.loads((root/"check-exact-inputs.cdx.json").read_bytes())
                 self.assertEqual([{"bom-ref":"pkg:npm/%40scope/tool@2","group":"@scope","name":"tool",
                                  "purl":"pkg:npm/%40scope/tool@2","type":"library","version":"2"}],sbom["components"])
-                result = {"SchemaVersion":2,"ArtifactName":"supplement","Results":[{"Target":"npm","Class":"lang-pkgs",
+                result = {"SchemaVersion":2,"ArtifactName":"/reports/check-exact-inputs.cdx.json",
+                          "ArtifactType":"cyclonedx","Results":[{"Target":"","Class":"lang-pkgs",
                           "Packages":[{"Identifier":{"PURL":"pkg:npm/%40scope/tool@2"}}],
                           "Vulnerabilities":[{"VulnerabilityID":"SYNTHETIC-EXAMPLE","PkgName":"@scope/tool","Severity":"LOW"}]}]}
                 (root/"check-exact-inputs.trivy.json").write_text(json.dumps(result))
             result = audit_coverage(root,"cache","check",keys,[path],scanned,"scanner",["LOW"])
             self.assertEqual((1,1,1),(result["matchedPrimary"],result["matchedSupplement"],result["findings"]))
+
+
+    def test_go_workspace_roots_must_match_actual_declared_main_modules(self):
+        graph = "workspace/a\nworkspace/b\nexample.net/dep v1.2.3\n"
+        with self.assertRaises(ValueError): go_graph(graph)
+        with self.assertRaises(ValueError): go_graph(graph, mains={"workspace/a"})
+        self.assertEqual(go_graph(graph, mains={"workspace/a","workspace/b"}),
+                         {"pkg:golang/example.net/dep@v1.2.3"})
+        with self.assertRaises(ValueError):
+            go_graph(graph+"workspace/a\n", mains={"workspace/a","workspace/b"})
+
+    def test_go_scanner_lowercase_purl_keeps_actual_case_sensitive_module_name(self):
+        raw = {"Results":[{"Packages":[{"Name":"github.com/Owner/Module","Version":"v1.2.3",
+                  "Identifier":{"PURL":"pkg:golang/github.com/owner/module@v1.2.3"}}]}]}
+        self.assertEqual(inventory_purls(raw),{"pkg:golang/github.com/Owner/Module@v1.2.3"})
+        raw["Results"][0]["Packages"][0]["Name"]="github.com/Other/Module"
+        with self.assertRaises(ValueError): inventory_purls(raw)
+
+
+    def test_actual_role_graph_keeps_full_graph_and_rejects_unknown_module(self):
+        from dependency_scan_coverage import go_role_graph
+        expected={"pkg:golang/example.net/dep@v1.2.3","pkg:golang/example.net/other@v2.0.0"}
+        self.assertEqual(go_role_graph("\nworkspace/a \nexample.net/dep v1.2.3\n",expected,{"workspace/a"}),{"pkg:golang/example.net/dep@v1.2.3"})
+        with self.assertRaises(ValueError):go_role_graph("workspace/a\n",expected,{"workspace/a"})
+        with self.assertRaises(ValueError):go_role_graph("example.net/dep v1.2.4\n",expected,{"workspace/a"})
+        with self.assertRaises(ValueError):go_role_graph("unknown/root\nexample.net/dep v1.2.3\n",expected,{"workspace/a"})

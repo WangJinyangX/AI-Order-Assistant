@@ -76,8 +76,17 @@ def number_of_packages(report):
 
 def check_scan_identity(raw, cdx, identity):
     meta = raw.get("Metadata", {})
-    checked(meta.get("ImageID") in {identity["configDigest"], identity["imageId"]} and
+    # Containerd-backed Docker reports the loaded root descriptor rather than
+    # the config ID. This root was independently bound to one selected platform
+    # before the scan, and the actual scanned ordered layer chain must still match.
+    handles = {identity["configDigest"], identity["imageId"], identity["localRootId"]}
+    checked(meta.get("ImageID") in handles and
             meta.get("DiffIDs") == identity["diffIds"], "Trivy measured other selected image/layers")
+    image_config = meta.get("ImageConfig")
+    if image_config:
+        checked(image_config.get("architecture") == "amd64" and image_config.get("os") == "linux" and
+                (image_config.get("rootfs") or {}).get("diff_ids") == identity["diffIds"],
+                "Trivy embedded selected platform or layer chain differs")
     properties = cdx.get("metadata", {}).get("component", {}).get("properties", [])
     ids = [p["value"] for p in properties if p["name"] == "aquasecurity:trivy:ImageID"]
     layers = [p["value"] for p in properties if p["name"] == "aquasecurity:trivy:DiffID"]
@@ -180,7 +189,7 @@ chmod -R a+rX /scan
 def scan_resolved_build_inputs(exports, out, cache, report, persist):
     """Audit each builder's real resolved manifests, not just the linked runtime executables."""
     from stage_copied_inputs import GO
-    from dependency_scan_coverage import audit_coverage, go_graph, maven_realm
+    from dependency_scan_coverage import audit_coverage, coordinate, go_graph, go_role_graph, maven_realm
     for service, (stage, _) in GO.items():
         target = service + "--" + stage
         try:
@@ -200,13 +209,70 @@ def scan_resolved_build_inputs(exports, out, cache, report, persist):
                 graph = run(["docker","run","--rm","--platform",PLATFORM,"--pull","never",
                              "--network","none","--read-only","--entrypoint","cat",reference,
                              "/build-inputs/go-modules.txt"])
-            coverage = audit_coverage(out,cache,target+"-go",go_graph(graph),[out/result["report"]],
-                                      run,SCANNER,SEVERITIES)
+            mains = None
+            if service == "prometheus":
+                with bound_reference(run, origin) as reference:
+                    workspace = run(["docker","run","--rm","--platform",PLATFORM,"--pull","never",
+                                     "--network","none","--read-only","--entrypoint","cat",reference,
+                                     "/build-inputs/go-main-modules.txt"])
+                (out/(target+"-workspace-mains.txt")).write_text(workspace,encoding="utf-8")
+                mains = set(workspace.splitlines())
+                checked(mains and len(mains) == len(workspace.splitlines()), "invalid workspace main modules")
+            expected=go_graph(graph,mains=mains)
+            actual_mains={line.split()[0] for line in graph.splitlines() if len(line.split())==1}
+            role_records={}
+            for file in ("go-module-edges.txt","go-build-selected.txt",*([] if service=="mysql" else ["go-test-selected.txt"])):
+                with bound_reference(run,origin) as reference:
+                    content=run(["docker","run","--rm","--platform",PLATFORM,"--pull","never","--network","none","--read-only","--entrypoint","cat",reference,"/build-inputs/"+file])
+                path=out/(target+"-"+file);path.write_text(content,encoding="utf-8")
+                checked(content.strip(),"Missing actual Go build graph/roles")
+                role_records[file]={"path":path.name,"sha256":read_bytes_hash(path)}
+                if not file.endswith("edges.txt"):
+                    role_records[file]["coordinates"]=sorted(go_role_graph(content,expected,actual_mains))
+            coverage = audit_coverage(out,cache,target+"-go",expected,[out/result["report"]],run,SCANNER,SEVERITIES)
             report["buildInputs"][target] = result | {"resolvedManifests": locks, "imageId": origin["imageId"],
-                                                        "coordinateCoverage": coverage}
+                                                        "coordinateCoverage": coverage,"actualRoles":role_records}
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
             report["errors"]["resolved:"+target] = str(exc)
         persist()
+
+    try:
+        from python_installer_evidence import receipt_coordinates
+        origin = exports["agent--installed"]
+        receipt = out/"agent-python-installer-inputs.json"
+        inventory = out/"agent-python-installed.json"
+        copy_from(origin,"/app/build-tools/installer-inputs.json",receipt)
+        copy_from(origin,"/app/python-installed.json",inventory)
+        project = Path(__file__).resolve().parents[1]/"agent-service"
+        actual,packages,tools=receipt_coordinates(receipt,inventory,project/"wheel-lock.json",project/"requirements.txt",project/"requirements.lock.txt",expected_platform="linux")
+        coverage=audit_coverage(out,cache,"production-python",packages|tools,
+                                [out/report["images"][origin["imageId"]]["report"]],run,SCANNER,SEVERITIES)
+        report["productionPython"]={"imageId":origin["imageId"],"actualPackages":len(actual),"actualToolAndVendorCoordinates":len((packages|tools)-actual),"receipt":receipt.name,"receiptSha256":read_bytes_hash(receipt),"inventory":inventory.name,"inventorySha256":read_bytes_hash(inventory),"coordinateCoverage":coverage}
+    except (ValueError,OSError,RuntimeError,KeyError,TypeError) as exc:
+        report["errors"]["production-python"]=str(exc)
+    persist()
+
+    try:
+        from maven_toolchain import entries as maven_entries,check_version as maven_version,SPEC as MAVEN_SPEC
+        origin=exports["gateway--build"]
+        log=out/"production-maven-actual-version.txt"
+        copy_from(origin,"/build-inputs/maven-version.txt",log)
+        spec=json.loads(MAVEN_SPEC.read_bytes())
+        checked(maven_version(log.read_text(encoding="utf-8"),spec)=="/usr/share/maven","Actual stage Maven used another installation")
+        with tempfile.TemporaryDirectory(prefix="ai-order-maven-launcher-") as temp:
+            home=Path(temp)
+            for folder in ("boot","lib"):
+                dest=home/folder;dest.mkdir()
+                copy_from(origin,"/usr/share/maven/"+folder+"/.",dest)
+            startup=maven_entries(home,spec,report["source"])
+        sbom=out/"production-maven-toolchain.cdx.json"
+        sbom.write_text(json.dumps(startup,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+        coords={coordinate("maven",r["group"]+":"+r["name"],r["version"]) for r in startup["components"]}
+        coverage=audit_coverage(out,cache,"production-maven-tool",coords,[out/report["images"][origin["imageId"]]["report"]],run,SCANNER,SEVERITIES)
+        report["productionMavenTool"]={"imageId":origin["imageId"],"actualJars":len(startup["components"]),"sbom":sbom.name,"sha256":read_bytes_hash(sbom),"coordinateCoverage":coverage}
+    except (ValueError,OSError,RuntimeError,KeyError,TypeError) as exc:
+        report["errors"]["production-maven-tool"]=str(exc)
+    persist()
 
     try:
         origin = exports["gateway--build"]
@@ -324,6 +390,8 @@ def main():
     findings += sum(i.get("findings", 0) for i in report["stages"].values())
     findings += sum(i["findings"] + i["coordinateCoverage"]["findings"] for i in report["buildInputs"].values())
     findings += report.get("productionMaven",{}).get("coordinateCoverage",{}).get("findings",0)
+    findings += report.get("productionMavenTool",{}).get("coordinateCoverage",{}).get("findings",0)
+    findings += report.get("productionPython",{}).get("coordinateCoverage",{}).get("findings",0)
     report["findings"] = findings
     report["status"] = "scan-complete-no-findings" if not report["errors"] and not findings else "review-required"
     report["finished"] = datetime.now(UTC).isoformat()

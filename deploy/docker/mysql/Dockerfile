@@ -1,6 +1,9 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Rebuild gosu 1.20 with the patched Go standard library and x/sys dependency.
 FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS gosu-build
+# Repair the actual builder OS before downloading or invoking other tools.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache "busybox>=1.38.0-r13" "busybox-binsh>=1.38.0-r13" "ssl_client>=1.38.0-r13"
 WORKDIR /src/gosu
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu.tar.gz
 RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 -C /src/gosu
@@ -8,7 +11,11 @@ COPY go.mod go.sum ./
 RUN go mod download \
     && CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -ldflags='-s -w' -o /out/gosu . \
     && mkdir -p /build-inputs \
-    && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt
+    && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt \
+    && go mod graph > /build-inputs/go-module-edges.txt \
+    && go list -mod=readonly -deps -f '{{with .Module}}{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}{{end}}' . > /build-inputs/go-build-selected.txt.unsorted \
+    && sort -u /build-inputs/go-build-selected.txt.unsorted > /build-inputs/go-build-selected.txt \
+    && rm /build-inputs/go-build-selected.txt.unsorted
 
 FROM scratch AS runtime-rpms
 ADD --checksum=sha256:a43e19eabea6162c627920573aa0356a88443ea8228c07d65a631cac4e1346ec https://yum.oracle.com/repo/OracleLinux/OL9/baseos/latest/x86_64/getPackage/openssl-3.5.10-1.0.1.el9_9.x86_64.rpm /runtime-rpms/openssl-3.5.10-1.0.1.el9_9.x86_64.rpm
@@ -49,8 +56,9 @@ RUN --mount=from=runtime-rpms,source=/runtime-rpms,target=/runtime-rpms,ro \
     && command -v mysql \
     && command -v mysqldump \
     && command -v mysqladmin
-FROM runtime-system AS runtime
 COPY --from=gosu-build --chmod=0755 /out/gosu /usr/local/bin/gosu
+RUN gosu --version && test "$(gosu mysql id -u)" = "$(id -u mysql)"
+FROM runtime-system AS runtime
 COPY --chmod=0644 provision-users.sql /usr/local/share/ai-order/provision-users.sql
 COPY --chmod=0644 init-users.sh /docker-entrypoint-initdb.d/01-ai-order-users.sh
 RUN chmod 755 /usr/local/share/ai-order
