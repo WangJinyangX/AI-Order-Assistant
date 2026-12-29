@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS build
 WORKDIR /src
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2
@@ -17,7 +18,9 @@ RUN --mount=type=cache,id=ai-order-go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=ai-order-go-build,target=/root/.cache/go-build \
     go build -mod=readonly -p 2 -tags netgo -trimpath \
     -ldflags='-s -w -X github.com/prometheus/common/version.Version=0.34.2 -X github.com/prometheus/common/version.Revision=e8349048265ccc0871c3d0d668b05eacc68baf50 -X github.com/prometheus/common/version.Branch=security-xnet0.64.0-xcrypto0.60.0' \
-    -o /out/ ./cmd/alertmanager ./cmd/amtool
+    -o /out/ ./cmd/alertmanager ./cmd/amtool \
+    && mkdir -p /build-inputs \
+    && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt
 
 # Retain the upstream user, storage layout, entrypoint and default configuration.
 FROM prom/alertmanager:v0.34.2@sha256:39d8bb3966c694a124428a3a88fbcffd40bd069129ecd47c059f8a3f17c55f3b

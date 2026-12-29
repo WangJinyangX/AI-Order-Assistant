@@ -7,7 +7,9 @@
 
 顾客可以跨店选菜、自提或等骑手配送。商家分店接单备餐，平台调度骑手，骑手核验交接。Python Agent 负责对话，Java 服务核验价格、库存和权限。**只有顾客能在页面确认下单和支付。** 本地演示默认模拟支付与退款，图片保存在本地。
 
-**v0.4.1 安装入口** · [Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.1) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。
+如果加购时网络中断，开发候选 v0.5.0 会说明哪些写入还不能确认，并重新读取服务端购物车里的实际数量。它不会自动再加一份、沿用失效报价或代你下单。若另一设备同时改了数量，以重新读到的购物车为准；结算前仍需重新确认。[交易结果与边界](docs/campus-commerce.md)
+
+**当前已发布的 v0.4.1 安装入口** · [Release 与对应源材料](https://github.com/WangJinyangX/AI-Order-Assistant/releases/tag/v0.4.1) · [Gateway 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-gateway) · [Agent 镜像](https://github.com/WangJinyangX/AI-Order-Assistant/pkgs/container/ai-order-assistant-agent)。
 
 [快速开始](#快速开始) · [体验第一笔订单](#体验第一笔订单) · [AI 点餐如何工作](#ai-点餐如何工作) · [上线准入](docs/production-readiness.md) · [更多文档](#更多文档)
 

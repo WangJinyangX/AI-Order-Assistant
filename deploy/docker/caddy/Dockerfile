@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS build
 WORKDIR /src
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOMAXPROCS=2
@@ -14,11 +15,14 @@ COPY main.go ./
 RUN --mount=type=cache,id=ai-order-go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=ai-order-go-build,target=/root/.cache/go-build \
     go mod verify \
-    && go build -mod=readonly -trimpath -ldflags='-s -w' -o /out/caddy .
+    && go build -mod=readonly -trimpath -ldflags='-s -w' -o /out/caddy . \
+    && mkdir -p /build-inputs \
+    && go list -mod=readonly -m -f '{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}} {{.Version}}{{end}}' all > /build-inputs/go-modules.txt
 
 # Preserve the upstream image's default command, directories and environment.
-FROM caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5
+FROM caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5 AS runtime-system
 RUN apk upgrade --no-cache
+FROM runtime-system AS runtime
 COPY --from=build /out/caddy /usr/bin/caddy
 ARG VCS_REF=development
 LABEL org.opencontainers.image.revision=$VCS_REF \

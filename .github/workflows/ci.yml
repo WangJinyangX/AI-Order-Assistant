@@ -75,10 +75,10 @@ jobs:
       - id: maven
         run: |
           mkdir -p ../load/results
-          docker events --filter type=container --filter label=org.testcontainers=true --format '{{json .}}' > ../load/results/mysql-container-events.jsonl &
+          python -u ../scripts/record_test_image_identities.py ../load/results/mysql-container-events.jsonl ../load/results/test-images-at-create.jsonl &
           event_pid=$!
-          trap 'kill "$event_pid" 2>/dev/null || true' EXIT
-          mvn -q test
+          trap 'kill -TERM "$event_pid" 2>/dev/null || true; wait "$event_pid" || true' EXIT
+          mvn -Dmaven.repo.local="$RUNNER_TEMP/ai-order-test-m2" -q test
         working-directory: java-gateway
       - name: Require a complete Java test report for every suite
         working-directory: java-gateway
@@ -123,6 +123,10 @@ jobs:
               echo "::error file=${report},title=Surefire failure::${line}"
             done < <(grep -E '<<< (FAILURE|ERROR)!|Caused by:|AssertionFailedError|Exception:' "${report}" | head -n 20 || true)
           done
+      - name: Isolate the actual Python acceptance dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/ai-order-test-python"
+          echo "$RUNNER_TEMP/ai-order-test-python/bin" >> "$GITHUB_PATH"
       - run: pip install -r requirements.txt -r requirements.lock.txt && pip check && python -m compileall -q app && python -m unittest discover -s tests -v
         working-directory: agent-service
       - name: Verify deterministic model fixture credentials after installing HTTP dependencies
@@ -160,7 +164,9 @@ jobs:
           python scripts/operations/test-alert-delivery.py --receiver-image ai-order-clean-agent:latest --output-directory .local/ci-alert-delivery
       - name: Verify complete browser workflows
         run: |
-          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright@1.62.1
+          mkdir -p "$RUNNER_TEMP/browser"
+          printf '%s\n' '{"name":"ai-order-ci-browser","private":true,"version":"1.0.0"}' > "$RUNNER_TEMP/browser/package.json"
+          npm install --prefix "$RUNNER_TEMP/browser" --save-exact --ignore-scripts playwright@1.62.1
           node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps chromium
           node scripts/browser/test-campus-recovery.cjs "$RUNNER_TEMP/browser/node_modules/playwright"
           node scripts/browser/test-campus-event-edit.cjs "$RUNNER_TEMP/browser/node_modules/playwright"
@@ -206,6 +212,35 @@ jobs:
             --base-url http://127.0.0.1:19092 --override .local/campus-fixture-images.yml \
             --env-file .local/campus-fixture.env --model gpt-6-luna --configuration fixture \
             --run-id "ci-fixture-$GITHUB_RUN_ID" --runs 1 --output load/results/campus-eval
+      - name: Verify committed cart write with a lost acknowledgement
+        env:
+          CAMPUS_EVAL_FIXTURE_IMAGE: ai-order-clean-agent
+        shell: bash
+        run: |
+          cat > .local/cart-loss-port.yml <<'YAML'
+          services:
+            gateway:
+              ports: !override ["127.0.0.1:19093:9090"]
+          YAML
+          stack=(docker compose --env-file .local/campus-fixture.env -p ai-order-eval-cart-ci -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/eval-fixture.yml -f deploy/compose/cart-ack-loss-fixture.yml -f .local/campus-fixture-images.yml -f .local/cart-loss-port.yml)
+          trap '"${stack[@]}" down --volumes' EXIT
+          "${stack[@]}" up -d --no-build --pull never --wait --wait-timeout 180 model-fixture gateway
+          node scripts/browser/test-campus-browser.cjs --base-url http://127.0.0.1:19093 --cart-ack-loss-only true --playwright-module "$RUNNER_TEMP/browser/node_modules/playwright" --report load/results/cart-ack-loss.json
+          test "$("${stack[@]}" logs --no-color agent | grep -Fc 'cart-loss-fixture: acknowledged write')" -eq 1
+      - name: Scan the actual resolved test and source inputs
+        run: |
+          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl
+      - name: Preserve original test-stage reports even on findings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: test-stage-audit-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .local/test-stage-scan/*.json
+            load/results/test-images-at-create.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Show deployment failure details
         if: failure()
         run: docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml logs --tail 100 gateway agent
@@ -228,6 +263,7 @@ jobs:
             load/results/browser-full.json
             load/results/browser-full-failure-*.png
             load/results/campus-browser.json
+            load/results/cart-ack-loss.json
             load/results/campus-eval/*.json
             load/results/role-experience.json
             load/results/campus-safety.json

@@ -1,0 +1,269 @@
+"""Scan exported immutable stages and raw bases from an already verified solve.
+
+Collect all evidence even when one component has findings. Evidence not present,
+malformed, or from a different image is not a clean scan. Raw entries, inputs
+and post-install layers are distinguishable in the report.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+from build_stage_evidence import DIGEST, PLATFORM, checked
+from scan_deployment_images import SCANNER, SEVERITIES, findings_from_report
+from stage_copied_inputs import verify_handoff
+from stage_registry import platform_receipt
+
+
+def run(argv, *, capture=True):
+    proc = subprocess.run(argv, capture_output=capture, text=True, encoding="utf-8", errors="replace")
+    if proc.returncode:
+        # Deliberately omit stdout (may contain image configuration).
+        raise ValueError(f"{argv[0]} {argv[1]} exited {proc.returncode}")
+    return proc.stdout
+
+
+def image_info(ref, *, pull=False, expected=None):
+    if pull:
+        run(["docker", "pull", "--platform", PLATFORM, ref])
+    info, = json.loads(run(["docker", "image", "inspect", "--platform", PLATFORM, ref]))
+    checked(info["Architecture"] == "amd64" and info["Os"] == "linux", "image platform mismatch")
+    if pull:
+        digest = ref.split("@", 1)[1]
+        checked(any(r.endswith("@" + digest) for r in info.get("RepoDigests") or []),
+                "pulled repository digest mismatch")
+    image_id = info["Id"]
+    checked(DIGEST.fullmatch(image_id), "invalid image config digest")
+    receipt = platform_receipt(ref) if pull else expected
+    checked(receipt and image_id in {receipt["configDigest"], receipt["manifestDigest"]},
+            "local platform image does not match verified config/manifest")
+    return {"imageId": image_id, "platform": PLATFORM, "diffIds": info["RootFS"]["Layers"],
+            "configDigest": receipt["configDigest"], "manifestDigest": receipt["manifestDigest"],
+            **({"rawPlatform": receipt} if pull else {})}
+
+
+def read_bytes_hash(file):
+    with file.open("rb") as stream:
+        return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def copy_from(image, src, dst):
+    # Opaque container ID; never start an image solely to extract its bytes.
+    cid = run(["docker", "create", "--network", "none", "--entrypoint", "/not-started", image]).strip()
+    checked(len(cid) == 64 and all(c in "0123456789abcdef" for c in cid), "invalid temporary container ID")
+    try:
+        run(["docker", "cp", f"{cid}:{src}", str(dst)])
+    finally:
+        run(["docker", "rm", "-v", cid])
+
+
+def number_of_packages(report):
+    return sum(len(row.get("Packages") or []) for row in report.get("Results") or [])
+
+
+def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=()):
+    common = ["docker", "run", "--rm", "-v", f"{cache}:/cache", "-v", f"{out}:/reports"]
+    for local, dest in extra_mounts:
+        checked(Path(local).is_dir() and dest == "/inputs", "unexpected scan bind")
+        common += ["-v", f"{Path(local).resolve()}:{dest}:ro"]
+    if kind == "image":
+        common += ["-v", "/var/run/docker.sock:/var/run/docker.sock:ro"]
+    common += [SCANNER, kind, "--cache-dir", "/cache", "--ignorefile", "/dev/null",
+               "--skip-db-update", "--skip-java-db-update", "--timeout", "40m", "--quiet"]
+    if kind == "image":
+        common += ["--image-src", "docker"]
+    if kind == "fs":
+        common += ["--include-dev-deps"]
+    flags = ["--scanners", "vuln,license", "--license-full", "--list-all-pkgs", "--severity", ",".join(SEVERITIES)]
+    report = out / (name + ".trivy.json")
+    sbom = out / (name + ".cdx.json")
+    run(common + flags + ["--format", "json", "--output", "/reports/"+report.name, target])
+    raw = json.loads(report.read_text(encoding="utf-8"))
+    if image is not None:
+        checked(raw.get("Metadata", {}).get("ImageID") in image, "Trivy scanned the wrong image")
+    findings = findings_from_report(report)
+    checked(number_of_packages(raw) > 0, f"{name}: no packages detected; manual evidence required")
+    run(common + ["--format", "cyclonedx", "--output", "/reports/"+sbom.name, target])
+    cdx = json.loads(sbom.read_text(encoding="utf-8"))
+    checked(cdx.get("bomFormat") == "CycloneDX" and cdx.get("components"), "incomplete CycloneDX report")
+    return {"report": report.name, "reportSha256": read_bytes_hash(report), "sbom": sbom.name,
+            "sbomSha256": read_bytes_hash(sbom), "packages": number_of_packages(raw),
+            "findings": len(findings), "fixable": sum(bool(f["fixedVersion"]) for f in findings)}
+
+
+def verify_staged_rpms(rows, directory):
+    expected = {Path(row["path"]).name: row["digest"] for row in rows}
+    checked(len(expected) == len(rows) and bool(rows), "invalid scratch input set")
+    actual = {file.name: read_bytes_hash(file) for file in directory.iterdir()
+              if file.is_file() and not file.is_symlink()}
+    checked(actual == expected and len(actual) == len(list(directory.iterdir())),
+            "staged RPM filenames, count or bytes differ from recipe")
+    return expected
+
+
+def rpm_database(out, cache, meta, scratch_image, mysql_base):
+    # Populate a fresh Oracle RPM-only database from the actual exported scratch
+    # bytes. The database is NOT the final runtime; do not scan the final image
+    # twice or declare a clean scan from an OS-less scratch manifest.
+    with tempfile.TemporaryDirectory(prefix="ai-order-staged-rpms-") as temp:
+        inputs = Path(temp) / "rpm"
+        inputs.mkdir()
+        copy_from(scratch_image, "/runtime-rpms/.", inputs)
+        entries = [row for row in meta["materials"] if row["stage"] == "runtime-rpms"]
+        expected = verify_staged_rpms(entries, inputs)
+        root = out / "rpm-root"
+        root.mkdir()
+        script = """set -eu
+mkdir -p /scan/etc /scan/var/lib/rpm /scan/var/tmp
+cp -L /etc/os-release /scan/etc/os-release
+for pkg in /inputs/*.rpm; do
+  rpm --checksig --verbose "$pkg"
+  rpm -qp --queryformat 'INPUT %{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\\n' "$pkg"
+done
+rpm --root /scan --dbpath /var/lib/rpm --initdb
+for key in /etc/pki/rpm-gpg/RPM-GPG-KEY-oracle*; do
+  test -f "$key"
+  rpm --root /scan --dbpath /var/lib/rpm --import "$key"
+done
+rpm --root /scan --dbpath /var/lib/rpm -i --nodeps --noscripts --notriggers --justdb /inputs/*.rpm
+rpm --root /scan --dbpath /var/lib/rpm -qa --queryformat 'RECORDED %{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\\n'
+chmod -R a+rX /scan
+"""
+        result = run(["docker", "run", "--rm", "--network", "none", "--read-only", "--user", "0:0",
+                      "--tmpfs", "/tmp", "-v", f"{inputs}:/inputs:ro", "-v", f"{root}:/scan",
+                      "--entrypoint", "/bin/sh", mysql_base, "-ec", script])
+        (out / "rpm-signatures-and-metadata.txt").write_text(result, encoding="utf-8")
+        src = {line.removeprefix("INPUT ") for line in result.splitlines() if line.startswith("INPUT ")}
+        dest = {line.removeprefix("RECORDED ") for line in result.splitlines()
+                if line.startswith("RECORDED ") and not line.startswith("RECORDED gpg-pubkey ")}
+        checked(src == dest and len(src) == len(expected), "isolated RPM database differs from exported RPMs")
+    info = scan_target(out, cache, "mysql--runtime-rpms", "rootfs", "/reports/rpm-root")
+    report = json.loads((out / info["report"]).read_text(encoding="utf-8"))
+    scanned = {p["Name"] for row in report["Results"] if row.get("Class") == "os-pkgs"
+               for p in row.get("Packages") or []}
+    checked({s.split()[0] for s in src} <= scanned, "scanner did not inventory all staged RPMs")
+    return info | {"inputHashes": expected, "artifactKind": "OS-less staged RPM inputs"}
+
+
+def scan_resolved_build_inputs(exports, out, cache, report, persist):
+    """Audit each builder's real resolved manifests, not just the linked runtime executables."""
+    from stage_copied_inputs import GO
+    for service, (stage, _) in GO.items():
+        target = service + "--" + stage
+        try:
+            origin = exports[target]["imageId"]
+            source = "/src/gosu" if service == "mysql" else "/src"
+            with tempfile.TemporaryDirectory(prefix="ai-order-go-manifests-") as temp:
+                inputs = Path(temp)
+                locks = {}
+                for file in ("go.mod", "go.sum"):
+                    copy_from(origin, source+"/"+file, inputs/file)
+                    checked((inputs/file).is_file() and (inputs/file).stat().st_size > 0, "missing resolved Go input")
+                    locks[file] = read_bytes_hash(inputs/file)
+                    (out/(target+"-"+file+".txt")).write_bytes((inputs/file).read_bytes())
+                result = scan_target(out, cache, target+"-resolved-go", "fs", "/inputs",
+                                     extra_mounts=[(inputs, "/inputs")])
+            report["buildInputs"][target] = result | {"resolvedManifests": locks, "imageId": origin}
+        except (ValueError, OSError, RuntimeError, KeyError) as exc:
+            report["errors"]["resolved:"+target] = str(exc)
+        persist()
+
+    try:
+        origin = exports["gateway--build"]["imageId"]
+        script = r"""set -eu
+find /build-inputs/m2 -type f \( -name '*.pom' -o -name '*.jar' \) -exec sha256sum {} +
+"""
+        inventory = run(["docker", "run", "--rm", "--network", "none", "--read-only", "--entrypoint", "/bin/sh",
+                         origin, "-ec", script])
+        rows = sorted(x.split(maxsplit=1) for x in inventory.splitlines())
+        checked(rows and all(len(row) == 2 and DIGEST.fullmatch("sha256:"+row[0]) and
+                             row[1].startswith("/build-inputs/m2/") for row in rows), "invalid actual Maven inventory")
+        checked(any("/spring-boot-maven-plugin/" in row[1] for row in rows), "production packaging plugin missing")
+        index = {path.removeprefix("/build-inputs/m2/"): "sha256:"+digest for digest, path in rows}
+        checked(len(index) == len(rows), "duplicate Maven input path")
+        receipt = out/"maven-production-inputs.json"
+        receipt.write_text(json.dumps(index, indent=2, sort_keys=True)+"\n", encoding="utf-8")
+        report["productionMaven"] = {"imageId": origin, "files": len(index), "manifest": receipt.name,
+                                      "sha256": read_bytes_hash(receipt)}
+    except (ValueError, OSError, RuntimeError, KeyError) as exc:
+        report["errors"]["production-maven"] = str(exc)
+    persist()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--build-evidence", type=Path, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--cache-volume", required=True)
+    args = p.parse_args()
+    proof = json.loads(args.build_evidence.read_text(encoding="utf-8"))
+    checked(proof["status"] == "built-and-identity-verified", "no verified solve")
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    cache = args.cache_volume
+    checked(cache.startswith("ai-order-") and all(c.isalnum() or c == "-" for c in cache), "unexpected cache volume")
+    report = {"source": proof["source"], "scanner": SCANNER, "started": datetime.now(UTC).isoformat(),
+              "images": {}, "rawRefs": {}, "stages": {}, "buildInputs": {}, "errors": {}, "status": "incomplete"}
+    def save():
+        (out / "stage-scan-index.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
+    save()
+    trivy = ["docker", "run", "--rm", "-v", f"{cache}:/cache", SCANNER]
+    for flag in ("--download-db-only", "--download-java-db-only"):
+        run(trivy + ["image", "--cache-dir", "/cache", flag, "--quiet"])
+    version = json.loads(run(trivy + ["version", "--cache-dir", "/cache", "--format", "json"]))
+    checked(version.get("Version") and version.get("VulnerabilityDB", {}).get("UpdatedAt")
+            and version.get("JavaDB", {}).get("UpdatedAt"), "missing scanner/database identity")
+    (out / "scanner-version.json").write_text(json.dumps(version, indent=2)+"\n", encoding="utf-8")
+    by_id = {}
+    def record_image(info):
+        image = info["imageId"]
+        if image not in by_id:
+            by_id[image] = scan_target(out, cache, "image-"+image.split(":")[1], "image", image, {image, info["configDigest"]})
+            report["images"][image] = info | by_id[image]
+        return image
+    refs = {SCANNER} | {m["frontend"] for m in proof["recipes"].values()}
+    refs |= {s["base"] for m in proof["recipes"].values() for s in m["stages"] if s["origin"] == "registry"}
+    for ref in sorted(refs):
+        try:
+            report["rawRefs"][ref] = record_image(image_info(ref, pull=True))
+        except (ValueError, OSError, RuntimeError) as exc:
+            report["errors"]["raw:"+ref] = str(exc)
+        save()
+    for service, meta in proof["recipes"].items():
+        for stage in meta["stages"]:
+            target = stage["target"]
+            try:
+                identity = proof["exports"][target]
+                checked(image_info(identity["imageId"], expected=identity) == identity, f"{target}: export changed")
+                if stage["base"] == "scratch":
+                    checked(target == "mysql--runtime-rpms", "unknown OS-less staging contract")
+                    original, = [s["base"] for s in meta["stages"] if s["base"].startswith("mysql:")]
+                    result = rpm_database(out, cache, meta, identity["imageId"], report["rawRefs"][original])
+                    report["stages"][target] = identity | result
+                else:
+                    report["stages"][target] = {"imageId": record_image(identity)}
+            except (ValueError, OSError, RuntimeError, KeyError) as exc:
+                report["errors"]["stage:"+target] = str(exc)
+            save()
+    scan_resolved_build_inputs(proof["exports"], out, cache, report, save)
+    try:
+        report["verifiedFileCopies"] = verify_handoff(proof["exports"], out)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        report["errors"]["copied-inputs"] = str(exc)
+    findings = sum(i["findings"] for i in report["images"].values())
+    findings += sum(i.get("findings", 0) for i in report["stages"].values())
+    findings += sum(i["findings"] for i in report["buildInputs"].values())
+    report["findings"] = findings
+    report["status"] = "scan-complete-no-findings" if not report["errors"] and not findings else "review-required"
+    report["finished"] = datetime.now(UTC).isoformat()
+    save()
+    return 0 if report["status"] == "scan-complete-no-findings" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
