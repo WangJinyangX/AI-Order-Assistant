@@ -14,13 +14,14 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import tempfile
 
 from build_stage_evidence import DIGEST, PLATFORM, ROOT, checked
 from scan_build_stages import read_bytes_hash, run, scan_target
 from scan_deployment_images import SCANNER, SEVERITIES
 from dependency_scan_coverage import audit_coverage, coordinate, maven_realm
 from stage_registry import platform_receipt
-from stage_local_image import bind_reference
+from stage_local_image import bind_reference, docker_api_versions, selected_image, LEGACY_INSPECTION
 
 
 def locked_files(tree, patterns):
@@ -31,6 +32,28 @@ def locked_files(tree, patterns):
                 continue
             result[str(file.relative_to(tree))] = read_bytes_hash(file)
     return result
+
+
+TEST_SCAN_MODES = {"source":"fs", "test-maven":"rootfs", "test-maven-tool":"rootfs", "test-node":"fs",
+                   "test-python":"rootfs", "test-python-tools":"rootfs"}
+
+
+def copy_resolved_maven_poms(maven, files, destination):
+    """Expose only exact resolved project POM bytes; never Maven settings."""
+    rows = {name:value for name,value in files.items() if name.endswith(".pom")}
+    checked(rows and not any(destination.iterdir()), "source POM cache must be exact and initially empty")
+    for name, expected in rows.items():
+        relative = Path(name)
+        src, target = maven/relative, destination/relative
+        checked(not relative.is_absolute() and ".." not in relative.parts
+                and src.resolve() == src.absolute() and src.is_file() and not src.is_symlink()
+                and src.resolve().is_relative_to(maven.resolve())
+                and read_bytes_hash(src) == expected, "actual resolver POM changed")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, target)
+        checked(read_bytes_hash(target) == expected, "copied source resolver POM bytes changed")
+    checked(locked_files(destination, ["*.pom"]) == rows, "copied Maven POM source cache incomplete")
+    return rows
 
 
 def main():
@@ -71,6 +94,11 @@ def main():
         refs[cmd] = {"executableSha256": read_bytes_hash(binary),
                      "version": (proc.stdout+"\n"+proc.stderr).strip().splitlines()[:6]}
     refs["python"] = {"version": sys.version, "executableSha256": read_bytes_hash(Path(sys.executable))}
+    api_versions = docker_api_versions(run)
+    legacy = api_versions == ("1.48", "1.48")
+    checked(legacy or all(int(x.split(".")[1]) >= 49 for x in api_versions), "unsupported Docker API for helper image identity")
+    refs["docker"]["apiVersions"] = list(api_versions)
+    refs["docker"]["inspectionMode"] = LEGACY_INSPECTION if legacy else "explicit-platform"
     write("hosted-toolchain.json", refs)
     maven = args.maven.resolve()
     maven_home=args.maven_home.resolve()
@@ -146,8 +174,16 @@ def main():
                 "test-python":python_coordinates,"test-python-tools":python_tools}
     for name, folder in {"source": manifest, "test-maven": maven,"test-maven-tool":maven_home, "test-node": npm, "test-python": py,"test-python-tools":tool_root}.items():
         try:
-            index["targets"][name] = scan_target(out, cache, name, "fs", "/inputs",
-                                                 extra_mounts=[(folder, "/inputs")])
+            if name == "source":
+                with tempfile.TemporaryDirectory(prefix="ai-order-source-maven-poms-") as td:
+                    poms = Path(td).resolve()
+                    actual_poms = copy_resolved_maven_poms(maven, maven_files, poms)
+                    write("source-maven-pom-cache-sha256.json", actual_poms)
+                    index["targets"][name] = scan_target(out, cache, name, TEST_SCAN_MODES[name], "/inputs",
+                                                           extra_mounts=[(folder, "/inputs")], maven_poms=poms)
+            else:
+                index["targets"][name] = scan_target(out, cache, name, TEST_SCAN_MODES[name], "/inputs",
+                                                       extra_mounts=[(folder, "/inputs")])
             if name in resolved:
                 info = index["targets"][name]
                 info["coordinateCoverage"] = audit_coverage(out,cache,name,resolved[name],[out/info["report"]],
@@ -167,7 +203,7 @@ def main():
             checked(isinstance(observed_ref, str) and observed_ref and not observed_ref.startswith("-"),
                     "missing observed test reference")
             root_at_review = run(["docker", "image", "inspect", "--format", "{{.Id}}", observed_ref]).strip()
-            local, = json.loads(run(["docker","image","inspect","--platform",PLATFORM,observed_ref]))
+            local = selected_image(run, observed_ref, api_148=legacy)
             local_id = local["Id"]
             checked(helper in (root_at_review, local_id) and
                     local["Os"]=="linux" and local["Architecture"]=="amd64",
@@ -177,6 +213,9 @@ def main():
             if inspected:
                 checked(local_id in (inspected["configDigest"],inspected["manifestDigest"]),
                         "test reference platform differs")
+            if legacy:
+                checked(inspected and helper == root_at_review == local_id == inspected["configDigest"],
+                        "legacy helper requires actual original single-platform registry config")
             # Verify the actual root observed when the container was created,
             # not a later tag lookup or the selected content ID.
             ref = official[0] if inspected else event["reference"]
@@ -186,10 +225,11 @@ def main():
                             "configDigest": inspected["configDigest"],
                             "manifestDigest": inspected["manifestDigest"],
                             "diffIds": local["RootFS"]["Layers"]}
+                if legacy:
+                    identity.update(inspectionMode=LEGACY_INSPECTION, observedCreateId=helper)
             else:
                 # Local helpers have no official registry descriptor. Retain their
                 # exact saved selected bytes instead of inventing a registry digest.
-                import tempfile
                 from stage_export_archive import bind
                 checked(ordinary == helper, "local test helper reference changed")
                 with tempfile.TemporaryDirectory(prefix="ai-order-test-helper-") as temp:

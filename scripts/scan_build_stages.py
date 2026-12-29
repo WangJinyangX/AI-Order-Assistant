@@ -21,11 +21,28 @@ from stage_registry import platform_receipt
 from stage_local_image import bind_reference, bound_reference, check_created_container
 
 
+def diagnostic(stderr):
+    """Keep the error family and a digest, never arbitrary command output."""
+    if stderr is None:
+        return "stderr-not-captured"
+    low = stderr.lower()
+    families = (
+        ("unsupported-option-or-api", ("unknown flag", "unknown shorthand flag", "requires api version")),
+        ("transport-timeout", ("i/o timeout", "context deadline exceeded", "connection timed out")),
+        ("certificate-validation", ("x509:", "certificate verify failed", "certificate signed by unknown authority")),
+        ("authentication-or-limit", ("unauthorized", "authentication required", "403 forbidden", "429 too many requests")),
+        ("dependency-resolution", ("failed to resolve", "failed to parse", "failed to fetch")),
+        ("missing-or-permission", ("permission denied", "no such file or directory", "no such image")),
+    )
+    family = next((name for name, phrases in families if any(p in low for p in phrases)), "unclassified")
+    return f"{family}; stderrUtf8SHA256={hashlib.sha256(stderr.encode('utf-8')).hexdigest()}"
+
+
 def run(argv, *, capture=True):
     proc = subprocess.run(argv, capture_output=capture, text=True, encoding="utf-8", errors="replace")
     if proc.returncode:
         # Deliberately omit stdout (may contain image configuration).
-        raise ValueError(f"{argv[0]} {argv[1]} exited {proc.returncode}")
+        raise ValueError(f"{argv[0]} {argv[1]} exited {proc.returncode}; {diagnostic(proc.stderr)}")
     return proc.stdout
 
 
@@ -95,12 +112,22 @@ def check_scan_identity(raw, cdx, identity):
             Counter(layers) == Counter(identity["diffIds"]), "SBOM differs from scanned image layers")
 
 
-def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=()):
+def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=(), maven_poms=None):
     common = ["docker", "run", "--rm", "--platform", PLATFORM, "--pull", "never",
               "-v", f"{cache}:/cache", "-v", f"{out}:/reports"]
     for local, dest in extra_mounts:
         checked(Path(local).is_dir() and dest == "/inputs", "unexpected scan bind")
         common += ["-v", f"{Path(local).resolve()}:{dest}:ro"]
+    if maven_poms is not None:
+        # Only the independently copied actual .pom files, not the user's
+        # settings.xml, Maven credentials or unrelated cache, may enter the
+        # source scanner's dedicated HOME for parent/BOM resolution.
+        pom_cache = Path(maven_poms).resolve()
+        checked(name == "source" and kind == "fs" and target == "/inputs" and pom_cache.is_dir(), "unexpected source Maven input")
+        entries = list(pom_cache.rglob("*"))
+        checked(any(p.is_file() for p in entries) and all(not p.is_symlink() and (p.is_dir() or (p.is_file() and p.suffix == ".pom"))
+                   for p in entries), "source Maven cache must contain only resolved POM files")
+        common += ["-e", "HOME=/scan-home", "-v", f"{pom_cache}:/scan-home/.m2/repository:ro"]
     if kind == "image":
         common += ["-v", "/var/run/docker.sock:/var/run/docker.sock:ro"]
     common += [SCANNER, kind, "--cache-dir", "/cache", "--ignorefile", "/dev/null",
@@ -119,9 +146,9 @@ def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=()):
         run(common + flags + ["--format", "json", "--output", "/reports/"+report.name, target])
         raw = json.loads(report.read_text(encoding="utf-8"))
         findings = findings_from_report(report)
-        checked(number_of_packages(raw) > 0, f"{name}: no packages detected; manual evidence required")
         run(common + ["--format", "cyclonedx", "--output", "/reports/"+sbom.name, target])
         cdx = json.loads(sbom.read_text(encoding="utf-8"))
+        checked(number_of_packages(raw) > 0, f"{name}: no packages detected; manual evidence required")
     if kind == "image":
         check_scan_identity(raw, cdx, image)
     checked(cdx.get("bomFormat") == "CycloneDX" and cdx.get("components"), "incomplete CycloneDX report")

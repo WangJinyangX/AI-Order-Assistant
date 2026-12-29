@@ -1,7 +1,29 @@
 """Keep selected content identity distinct from a Docker-loadable reference."""
 from contextlib import contextmanager
 import json
+import re
 from build_stage_evidence import DIGEST, PLATFORM, checked
+
+
+LEGACY_INSPECTION = "api-1.48-single-platform-config"
+
+
+def docker_api_versions(run):
+    output = run(["docker", "version", "--format", "{{.Client.APIVersion}}/{{.Server.APIVersion}}"]).strip()
+    checked(re.fullmatch(r"1\.\d+/1\.\d+", output) is not None, "unrecognized Docker API capability")
+    return tuple(output.split("/"))
+
+
+def selected_image(run, reference, *, api_148=False):
+    # This is a deliberate capability selection, never fallback on an error.
+    args = ["docker", "image", "inspect"]
+    if api_148:
+        checked(docker_api_versions(run) == ("1.48", "1.48"), "legacy selected image requires exact API 1.48")
+    else:
+        args += ["--platform", PLATFORM]
+    selected, = json.loads(run(args + [reference]))
+    checked(selected["Os"] == "linux" and selected["Architecture"] == "amd64", "selected image platform mismatch")
+    return selected
 
 
 def reference_root(run, reference, identity):
@@ -9,8 +31,24 @@ def reference_root(run, reference, identity):
     if not isinstance(reference, str) or not reference or reference.startswith("-"):
         raise ValueError("missing verified local reference")
     root = run(["docker", "image", "inspect", "--format", "{{.Id}}", reference]).strip()
-    selected, = json.loads(run(["docker", "image", "inspect", "--platform", PLATFORM, reference]))
+    legacy = identity.get("inspectionMode") == LEGACY_INSPECTION
+    checked(identity.get("inspectionMode") in (None, LEGACY_INSPECTION), "unknown image inspection mode")
+    selected = selected_image(run, reference, api_148=legacy)
     raw = identity.get("rawPlatform", {})
+    if legacy:
+        # API 1.48 exposes a classic single platform config, not an index
+        # selection. Only accept an independently selected official registry
+        # config whose exact ID is the originally observed create/root ID.
+        # Reject multi-index/local-only or merely tag-based evidence here.
+        checked(raw and raw.get("platform") == PLATFORM and identity.get("buildOutputDigest") is None
+                and DIGEST.fullmatch(raw.get("manifestDigest", ""))
+                and selected["Id"] == root == identity["configDigest"] == identity["imageId"]
+                == raw.get("configDigest") == identity.get("observedCreateId")
+                and identity["manifestDigest"] == raw["manifestDigest"]
+                and len(raw.get("compressedLayers", [])) == len(identity["diffIds"]) > 0
+                and all(DIGEST.fullmatch(d) for d in raw["compressedLayers"])
+                and all(DIGEST.fullmatch(d) for d in identity["diffIds"]),
+                "legacy helper did not bind exact registry selected configuration and original create identity")
     expected = {identity["configDigest"], identity["manifestDigest"],
                 raw.get("indexOrManifestDigest")}
     if identity.get("buildOutputDigest"):
