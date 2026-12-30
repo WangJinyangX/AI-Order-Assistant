@@ -47,6 +47,8 @@ def reference_root(run, reference, identity):
                 and DIGEST.fullmatch(identity.get("ownerBuildMetadataSHA256",""))
                 and DIGEST.fullmatch(identity.get("ownerArchiveSHA256",""))
                 and DIGEST.fullmatch(identity.get("ownerBuildOutputDigest",""))
+                and identity.get("ownerOutputBinding") in {"exact-descriptor-ancestry","classic-config-and-ordered-layer-content"}
+                and identity.get("ownerClassicArchive") is (identity["ownerOutputBinding"]=="classic-config-and-ordered-layer-content")
                 and identity.get("ownerApi") == list(docker_api_versions(run))
                 and root == identity.get("localRootId")
                 and root in {identity["configDigest"],identity["ownerBuildOutputDigest"]}

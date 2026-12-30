@@ -49,6 +49,50 @@ class SameBuildProof(unittest.TestCase):
         with self.assertRaises(ValueError):
             fixture.validate_metadata(self.metadata,self.local,self.mani,dict(proof,savedAncestry=[]))
 
+    def test_classic_docker_save_regenerates_manifest_but_not_config_or_layers(self):
+        packed=[dig("e"),dig("f")]
+        config=json.dumps({"os":"linux","architecture":"amd64",
+                           "rootfs":{"type":"layers","diff_ids":[self.l1,self.l2]}}).encode()
+        cfg=fixture.data_hash(config)
+        manifest=json.dumps({"schemaVersion":2,
+                     "config":{"digest":cfg,"size":len(config),"mediaType":"application/vnd.oci.image.config.v1+json"},
+                     "layers":[{"digest":d,"size":100} for d in packed]}).encode()
+        saved=fixture.data_hash(manifest)
+        save_manifest=[{"Config":"blobs/sha256/"+cfg[7:],"Layers":["blobs/sha256/"+d[7:] for d in packed]}]
+        save_bytes=json.dumps(save_manifest).encode()
+        proof=dict(self.proof,configDigest=cfg,selectedManifest=saved,savedAncestry=[saved],
+                   actualDockerSaveManifest=save_manifest,
+                   actualDockerSaveManifestSHA256=fixture.data_hash(save_bytes),
+                   actualDockerSaveManifestBase64=base64.b64encode(save_bytes).decode(),
+                   orderedPackedLayers=packed,
+                   sealedDocuments={cfg:base64.b64encode(config).decode(),saved:base64.b64encode(manifest).decode()})
+        local=dict(self.local,Id=cfg)
+        build={"containerimage.config.digest":cfg,"containerimage.digest":self.mani,
+               "containerimage.descriptor":{"digest":self.mani,"mediaType":"application/vnd.oci.image.manifest.v1+json","size":623}}
+        result=fixture.validate_metadata(build,local,cfg,proof)
+        self.assertTrue(result["ownerClassicArchive"])
+        self.assertEqual(result["ownerOutputBinding"],"classic-config-and-ordered-layer-content")
+        self.assertEqual(result["manifestDigest"],saved)
+        self.assertEqual(result["ownerBuildOutputDigest"],self.mani)
+        # Genuine classic Moby exporter result is config itself, not a manifest.
+        output={"containerimage.config.digest":cfg,"containerimage.digest":cfg,
+                "containerimage.descriptor":{"digest":cfg,"size":len(config),
+                    "mediaType":"application/vnd.docker.container.image.v1+json"}}
+        self.assertEqual(fixture.build_projection(output,dig("a"))["outputDigest"],cfg)
+        self.assertEqual(fixture.validate_metadata(output,local,cfg,proof)["manifestDigest"],saved)
+        for bad in (proof|{"sealedDocuments":{}},proof|{"orderedPackedLayers":packed[::-1]},
+                    proof|{"savedAncestry":[self.mani]},proof|{"selectedManifest":self.mani}):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                fixture.validate_metadata(build,local,cfg,bad)
+        for bad in (output|{"containerimage.descriptor":output["containerimage.descriptor"]|{"size":999}},
+                    output|{"containerimage.descriptor":output["containerimage.descriptor"]|{"mediaType":"application/vnd.oci.image.manifest.v1+json"}},
+                    build|{"containerimage.config.digest":None},
+                    build|{"containerimage.descriptor":build["containerimage.descriptor"]|{"mediaType":"unknown"}}):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                fixture.validate_metadata(bad,local,cfg,proof)
+        with self.assertRaises(ValueError):
+            fixture.validate_metadata(build,local,self.mani,proof)
+
     def test_owner_mode_checks_actual_reference_and_old_legacy_is_not_fallback(self):
         identity=fixture.validate_metadata(self.metadata,self.local,self.cfg,self.proof)|{
            "inspectionMode":OWNED_TEST_INSPECTION,"ownedFixtureScope":"ai-order-junit-"+"a"*32,

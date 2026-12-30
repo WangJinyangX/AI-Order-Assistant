@@ -38,6 +38,8 @@ ARCHIVE_IDENTITY = "archive-identity.json"
 PRIVATE_ORIGINALS = "runner-private; original not retained in uploaded artifact"
 MEDIA_TYPES = {"application/vnd.oci.image.index.v1+json", "application/vnd.oci.image.manifest.v1+json",
                "application/vnd.docker.distribution.manifest.list.v2+json", "application/vnd.docker.distribution.manifest.v2+json"}
+CONFIG_MEDIA_TYPES = {"application/vnd.oci.image.config.v1+json",
+                      "application/vnd.docker.container.image.v1+json"}
 RECIPE = ROOT / "deploy/docker/mysql"
 CI_TAG = "ai-order-assistant-mysql-runtime:8.4.13.1-security1"
 CLASSES = {
@@ -169,6 +171,45 @@ def receipt_identity(receipt):
     return result
 
 
+def verify_classic_saved_selection(proof, expected):
+    """Bind independently regenerated Docker-save metadata to actual content.
+
+    A classic image store is keyed by config. Docker save can regenerate the
+    manifest from the selected local config and layers. The original build
+    output descriptor and regenerated manifest have distinct identities.
+    The exact original documents stay runner-private.
+    """
+    selected=proof.get("selectedManifest")
+    ancestry=proof.get("savedAncestry")
+    documents=proof.get("sealedDocuments",{})
+    checked(isinstance(selected,str) and DIGEST.fullmatch(selected) and
+            isinstance(ancestry,list) and bool(ancestry) and ancestry[-1]==selected and
+            expected in documents and selected in documents,
+            "classic save lacks its actual selected configuration and manifest")
+    raw_config=base64.b64decode(documents[expected],validate=True)
+    raw_manifest=base64.b64decode(documents[selected],validate=True)
+    checked(data_hash(raw_config)==expected and data_hash(raw_manifest)==selected,
+            "classic saved document identity differs")
+    config=json.loads(raw_config);manifest=json.loads(raw_manifest)
+    cfg=manifest.get("config",{})
+    layers=manifest.get("layers",[])
+    packed=proof.get("orderedPackedLayers")
+    diff=proof["orderedDiffIDs"]
+    checked(config.get("os")=="linux" and config.get("architecture")=="amd64" and
+            config.get("rootfs",{}).get("type")=="layers" and
+            config["rootfs"].get("diff_ids")==diff and
+            manifest.get("schemaVersion")==2 and cfg.get("digest")==expected and
+            cfg.get("size")==len(raw_config) and cfg.get("mediaType") in CONFIG_MEDIA_TYPES and
+            isinstance(packed,list) and len(packed)==len(diff)==len(layers)>0 and all(
+                isinstance(row,dict) and DIGEST.fullmatch(row.get("digest","")) and
+                type(row.get("size")) is int and row["size"]>0 for row in layers) and
+            [row["digest"] for row in layers]==packed and
+            isinstance(proof["actualDockerSaveManifest"],list) and len(proof["actualDockerSaveManifest"])==1 and
+            proof["actualDockerSaveManifest"][0].get("Layers")==["blobs/sha256/"+d[7:] for d in packed],
+            "classic saved manifest does not bind the verified local content")
+    return len(raw_config)
+
+
 def validate_metadata(metadata, local, root, proof):
     expected = metadata.get("containerimage.config.digest")
     manifest = metadata.get("containerimage.digest")
@@ -176,29 +217,53 @@ def validate_metadata(metadata, local, root, proof):
     checked(isinstance(manifest,str) and DIGEST.fullmatch(manifest) and
             (not desc or desc.get("digest") == manifest), "actual Buildx manifest not recorded")
     if expected is None:
-        checked(desc and root==manifest and manifest in proof["savedAncestry"] and
-                proof["selectedManifest"],"descriptor-only build needs exact saved selected ancestry")
-        expected=proof["configDigest"]
+        if desc.get("mediaType") in CONFIG_MEDIA_TYPES and root==manifest==proof["configDigest"]:
+            expected=proof["configDigest"]
+        else:
+            checked(desc and root==manifest and manifest in proof["savedAncestry"] and
+                    proof["selectedManifest"],"descriptor-only build needs exact saved selected ancestry")
+            expected=proof["configDigest"]
     checked(isinstance(expected,str) and DIGEST.fullmatch(expected),"actual build config not proven")
     raw=base64.b64decode(proof["actualDockerSaveManifestBase64"],validate=True)
     checked(data_hash(raw)==proof["actualDockerSaveManifestSHA256"] and
             json.loads(raw)==proof["actualDockerSaveManifest"],"saved Docker manifest bytes changed")
     checked(proof["configDigest"] == expected and proof["orderedDiffIDs"] == local["RootFS"]["Layers"]
             and local["Os"] == "linux" and local["Architecture"] == "amd64", "saved local image differs from actual build")
+    binding="exact-descriptor-ancestry"
     if root == expected:
         checked(local["Id"] == expected, "classic build selected config differs")
-        # A classic archive can have no OCI descriptor, but its actual saved
-        # config and ordered layers must match the exact same Buildx metadata.
-        checked(not proof["selectedManifest"] or manifest in proof["savedAncestry"],
-                "saved descriptor differs from actual build")
+        if manifest==expected or proof["selectedManifest"]:
+            config_size=verify_classic_saved_selection(proof,expected)
+            media=desc.get("mediaType");size=desc.get("size")
+            if manifest==expected:
+                # The classic Moby exporter can report config as its result.
+                checked(media is None or media in CONFIG_MEDIA_TYPES,
+                        "classic build config descriptor type differs")
+                checked(size is None or type(size) is int and size==config_size,
+                        "classic build config descriptor byte size differs")
+            else:
+                # Preserve the original manifest/index digest separately.
+                # Only the exact config and complete verified layer chain
+                # establish equivalence to this same loaded candidate.
+                checked(metadata.get("containerimage.config.digest")==expected and
+                        (media is None or media in MEDIA_TYPES),
+                        "classic output lacks authoritative selected build config")
+                checked(size is None or type(size) is int and size>0,
+                        "invalid original build output descriptor size")
+        else:
+            checked(desc.get("mediaType") not in CONFIG_MEDIA_TYPES,
+                    "config descriptor cannot claim manifest identity")
+        binding="classic-config-and-ordered-layer-content"
     else:
-        checked(root == manifest and manifest in proof["savedAncestry"] and
+        checked(desc.get("mediaType") not in CONFIG_MEDIA_TYPES and
+                root == manifest and manifest in proof["savedAncestry"] and
                 local["Id"] in (root, proof["selectedManifest"], expected),
                 "actual image root not in same build descriptor chain")
     return {"imageId":local["Id"],"configDigest":expected,
             "manifestDigest":proof["selectedManifest"] or manifest,
             "diffIds":proof["orderedDiffIDs"],"localRootId":root,
-            "ownerBuildOutputDigest":manifest, "ownerClassicArchive":not bool(proof["selectedManifest"])}
+            "ownerBuildOutputDigest":manifest, "ownerClassicArchive":root==expected,
+            "ownerOutputBinding":binding}
 
 
 def build_projection(metadata, original_sha):
@@ -214,7 +279,10 @@ def build_projection(metadata, original_sha):
         checked(isinstance(desc,dict) and desc.get("digest")==manifest,"invalid Buildx output descriptor")
         size=desc.get("size");media=desc.get("mediaType")
         checked((size is None or type(size) is int and 0<size<=2**63-1) and
-                (media is None or isinstance(media,str) and media in MEDIA_TYPES),"invalid Buildx descriptor fields")
+                (media is None or isinstance(media,str) and media in MEDIA_TYPES|CONFIG_MEDIA_TYPES),"invalid Buildx descriptor fields")
+        checked(media not in CONFIG_MEDIA_TYPES or (expected is None or manifest==expected) and
+                type(size) is int and size>0,
+                "invalid typed build config descriptor identity")
         public_desc={"digest":manifest,"size":size,"mediaType":media}
     return {"schema":1,"originalSHA256":original_sha,"originalPublished":False,
             "originalRetention":PRIVATE_ORIGINALS,"outputDigest":manifest,"configDigest":expected,
