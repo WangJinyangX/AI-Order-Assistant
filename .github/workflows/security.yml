@@ -31,6 +31,7 @@ jobs:
           python -B -m unittest discover -s scripts -p test_python_installer_evidence.py -v
           python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
           python -B -m unittest discover -s scripts -p test_maven_role_binding.py -v
+          python -B -m unittest discover -s scripts -p test_public_ci_diagnostics.py -v
       - name: Export original intermediate and runtime images in the same solve
         id: stage_build
         run: python -B scripts/build_stage_evidence.py --ci-runtime-tags --output .local/stage-build
@@ -63,7 +64,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Scan every resolved local and public deployment image
-        run: python -X utf8 -B scripts/scan_deployment_images.py --env-file deploy/compose/ci/compose.env --output-directory security-reports
+        run: python -X utf8 -B scripts/scan_deployment_images.py --env-file deploy/compose/ci/compose.env --output-directory security-reports --public-ci-diagnostic
       - name: Export verified infrastructure images
         shell: bash
         run: |
@@ -99,7 +100,7 @@ jobs:
           if-no-files-found: error
       - name: Collect actual stage, raw base, RPM, SBOM and input-copy evidence
         if: ${{ !cancelled() && steps.stage_build.outcome == 'success' }}
-        run: python -B scripts/scan_build_stages.py --build-evidence .local/stage-build/stages.json --output .local/stage-scan --cache-volume "ai-order-stage-db-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        run: python -B scripts/scan_build_stages.py --build-evidence .local/stage-build/stages.json --output .local/stage-scan --cache-volume "ai-order-stage-db-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --public-ci-diagnostic
       - name: Freeze application image bytes from the audited solve
         if: ${{ !cancelled() && steps.stage_build.outcome == 'success' }}
         shell: bash

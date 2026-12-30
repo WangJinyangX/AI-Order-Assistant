@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+from public_ci_diagnostics import emit_scan
 import re
 import subprocess
 import sys
@@ -412,6 +413,7 @@ def main() -> int:
     parser.add_argument("--output-directory", type=Path, default=ROOT / ".local/security")
     parser.add_argument("--skip-public", action="store_true")
     parser.add_argument("--no-pull-missing", action="store_true")
+    parser.add_argument("--public-ci-diagnostic", action="store_true")
     args = parser.parse_args()
     directory, manifest = scan_deployment(
         args.project_name,
@@ -429,7 +431,8 @@ def main() -> int:
         f"fixable={manifest['fixableVulnerabilities']}; no fixed version={manifest['unfixedVulnerabilities']}; "
         f"{severity_counts}; errors={len(manifest['errors'])}"
     )
-    return 0 if manifest["status"] == "passed" else 1
+    diagnostic_ok = not args.public_ci_diagnostic or emit_scan("deployment-scan", manifest)
+    return 0 if manifest["status"] == "passed" and diagnostic_ok else 1
 
 
 if __name__ == "__main__":

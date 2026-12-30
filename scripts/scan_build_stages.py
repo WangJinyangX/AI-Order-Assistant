@@ -16,6 +16,7 @@ import tempfile
 
 from build_stage_evidence import DIGEST, PLATFORM, checked
 from scan_deployment_images import SCANNER, SEVERITIES, findings_from_report
+from public_ci_diagnostics import emit_scan
 from stage_copied_inputs import verify_handoff
 from stage_registry import platform_receipt
 from stage_local_image import bind_reference, bound_reference, check_created_container
@@ -346,6 +347,7 @@ def main():
     p.add_argument("--build-evidence", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cache-volume", required=True)
+    p.add_argument("--public-ci-diagnostic", action="store_true")
     args = p.parse_args()
     proof = json.loads(args.build_evidence.read_text(encoding="utf-8"))
     checked(proof["status"] == "built-and-identity-verified", "no verified solve")
@@ -437,7 +439,8 @@ def main():
     report["status"] = "scan-complete-no-findings" if not report["errors"] and not findings else "review-required"
     report["finished"] = datetime.now(UTC).isoformat()
     save()
-    return 0 if report["status"] == "scan-complete-no-findings" else 1
+    diagnostic_ok = not args.public_ci_diagnostic or emit_scan("build-stage-scan", report)
+    return 0 if report["status"] == "scan-complete-no-findings" and diagnostic_ok else 1
 
 
 if __name__ == "__main__":

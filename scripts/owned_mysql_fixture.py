@@ -27,6 +27,7 @@ import xml.etree.ElementTree as ET
 from build_stage_evidence import ROOT, DIGEST, PLATFORM, checked, describe
 from stage_export_archive import bind as bind_archive
 from stage_local_image import docker_api_versions, selected_image, bind_reference, OWNED_TEST_INSPECTION
+from public_ci_diagnostics import FixtureDiagnostic
 
 ROLE = "io.ai-order.test-scope"
 INSTANCE = "io.ai-order.test-instance"
@@ -540,9 +541,16 @@ def retire(state,nonce):
     update_json(p,record)
 
 
-def start(state,nonce,clazz,db,*,probe=False):
+def start(state,nonce,clazz,db,*,probe=False,diagnostic=None):
+    # Only the synthetic supervisor passes this typed diagnostic; ordinary Java fixtures are unchanged.
+    def phase(value):
+        if diagnostic is not None:diagnostic.enter(value)
+    def flag(key,value):
+        if diagnostic is not None:diagnostic.flag(key,value)
+    phase("probe-contract")
     checked((clazz==PROBE and db=="owned_failure_probe" and probe) or CLASSES.get(clazz)==db,
             "unreviewed Java fixture contract")
+    phase("probe-candidate")
     r=verify_candidate(state);name=r["scope"]+"-"+nonce
     p=fixture_file(state,nonce)
     checked(not p.exists() and not named_containers(name) and not named_volume(name),"fixture already exists")
@@ -550,6 +558,7 @@ def start(state,nonce,clazz,db,*,probe=False):
     write_json(p,rec)
     labels=["--label",ROLE+"="+r["scope"],"--label",INSTANCE+"="+nonce,"--label",CLASS+"="+clazz]
     try:
+        phase("probe-create")
         checked(docker("volume","create",*labels,name)==name, "owned volume creation differs")
         check_owned_volume(r,rec)
         # Synthetic values only; not inherited from any .env or daily credentials.
@@ -564,17 +573,24 @@ def start(state,nonce,clazz,db,*,probe=False):
         observed=check_owned_container(r,rec,cid)
         rec["imageIdAtCreate"]=observed["image"];rec["reference"]=r["tag"]
         update_json(p,rec)
+        flag("probeCreated",True)
+        phase("probe-start")
         verify_candidate(state)
         docker("container","start",cid)
+        flag("probeStarted",True)
+        phase("probe-route")
         route=docker("port",cid,"3306/tcp")
         m=re.fullmatch(r"127\.0\.0\.1:(\d+)",route)
+        flag("probeRouteValid",bool(m and 0<int(m[1])<=65535))
         checked(m and 0<int(m[1])<=65535,"test MySQL port not loopback")
         # The existing Java JDBC contract still verifies the real published route
         # before returning to any original test. Here wait for authenticated DB readiness.
+        phase("probe-readiness")
         until=time.monotonic()+180
         while True:
             check_owned_container(r,rec,cid)
             try:
+                if diagnostic is not None:diagnostic.attempt()
                 result=subprocess.run(["docker","container","exec","--env","MYSQL_PWD=test",cid,
                        "mysql","--protocol=TCP","-h127.0.0.1","-utest",db,"-Nse","SELECT 1"],
                        cwd=ROOT,capture_output=True,text=True,encoding="utf-8",timeout=10)
@@ -583,6 +599,8 @@ def start(state,nonce,clazz,db,*,probe=False):
                 pass  # bounded initial readiness, not a skipped business query
             checked(time.monotonic()<until,"owned MySQL readiness timed out")
             time.sleep(1)
+        flag("probeReady",True)
+        phase("probe-ready-identity")
         verify_candidate(state)
         rec.update(port=int(m[1]),ready=True)
         update_json(p,rec)
@@ -590,12 +608,21 @@ def start(state,nonce,clazz,db,*,probe=False):
             # Verify the actual final-image initialization contract and original
             # test account, without echoing grants or synthetic passwords.
             root_query="SELECT COUNT(*) FROM mysql.user WHERE User IN ('ai_order_app','ai_order_migrator') AND Host='%';"
+            phase("probe-role-query")
             roles=docker("container","exec","--env","MYSQL_PWD=test",cid,"mysql","--protocol=TCP",
                          "-h127.0.0.1","-uroot","-Nse",root_query)
+            flag("probeRoleCountMatches",roles=="2")
+            phase("probe-user-query")
             user=docker("container","exec","--env","MYSQL_PWD=test",cid,"mysql","--protocol=TCP",
                         "-h127.0.0.1","-utest",db,"-Nse","SELECT DATABASE(),CURRENT_USER()")
+            flag("probeUserMatches",user==db+"\t"+"test@%")
+            phase("probe-grants-query")
             grants=docker("container","exec","--env","MYSQL_PWD=test",cid,"mysql","--protocol=TCP",
                           "-h127.0.0.1","-utest",db,"--raw","-Nse","SHOW GRANTS FOR CURRENT_USER()").splitlines()
+            phase("probe-role-contract")
+            flag("probeSchemaGrantMatches",any("ON `"+db.replace("_","\\_")+"`.*" in g for g in grants))
+            flag("probeNoGlobalGrant",all("ON *.*" not in g or g.startswith("GRANT USAGE ON *.*") for g in grants))
+            flag("probeNoGrantOption",not any("WITH GRANT OPTION" in g.upper() for g in grants))
             checked(roles=="2" and user==db+"\ttest@%" and any("ON `"+db.replace("_","\\_")+"`.*" in g for g in grants)
                     and all("ON *.*" not in g or g.startswith("GRANT USAGE ON *.*") for g in grants)
                     and not any("WITH GRANT OPTION" in g.upper() for g in grants),
@@ -604,16 +631,22 @@ def start(state,nonce,clazz,db,*,probe=False):
             update_json(p,rec)
             # A real deliberately unsatisfied readiness query in this owned
             # synthetic fixture proves the same exception retirement path.
+            phase("probe-intentional-query")
             result=subprocess.run(["docker","container","exec","--env","MYSQL_PWD=test",cid,
                     "mysql","--protocol=TCP","-h127.0.0.1","-utest",db,"-Nse","SELECT fixture_missing_contract_column"],
                     cwd=ROOT,capture_output=True,text=True,encoding="utf-8",timeout=10)
+            flag("probeIntentionalQueryNonzero",result.returncode!=0)
             checked(result.returncode!=0,"expected synthetic readiness-contract failure did not occur")
             rec["actualUnsatisfiedReadiness"]=True
             update_json(p,rec)
+            phase("probe-expected-reject")
             raise ValueError("actual synthetic readiness contract rejected")
         return rec["port"]
     except BaseException:
+        if diagnostic is not None:diagnostic.probe_termination()
+        phase("probe-retire")
         retire(state,nonce)
+        flag("probeRetired",True)
         raise
 
 
@@ -758,38 +791,69 @@ def collections_count(rows):
 
 
 def supervise(state,command,results,require_all):
+    diagnostic=FixtureDiagnostic()
+    try:
+        return _supervise(state,command,results,require_all,diagnostic)
+    except BaseException:
+        diagnostic.fail()
+        raise
+    finally:
+        if hosted():
+            # A failed observation write must not replace an existing primary failure.
+            primary_failed=sys.exc_info()[0] is not None
+            try:diagnostic.save(state)
+            except (OSError,ValueError,TypeError):
+                if not primary_failed:raise
+
+
+def _supervise(state,command,results,require_all,diagnostic):
     receipt=verify_candidate(state)
+    diagnostic.enter("maven-command")
     checked(command and Path(command[0]).name.lower() in ("mvn","mvn.cmd","mvn.exe"),"Maven command required")
     launcher=shutil.which(command[0])
     checked(launcher and Path(launcher).name.lower() in ("mvn","mvn.cmd","mvn.exe"),"Maven launcher unavailable")
     command=[launcher,*command[1:]]
     env=dict(os.environ,AI_ORDER_TEST_FIXTURE_STATE=str(state),AI_ORDER_TEST_PYTHON=sys.executable,
              AI_ORDER_TEST_FIXTURE_SCRIPT=str(Path(__file__).resolve()))
+    diagnostic.enter("build-receipt")
     copy_build_receipts(state,results)
     stop_file=state/"stop-observer"
     event_file=results/"mysql-container-events.jsonl";ids_file=results/"test-images-at-create.jsonl"
     observer_command=[sys.executable,"-u",str(ROOT/"scripts/record_test_image_identities.py"),
             str(event_file),str(ids_file),"--owned-scope",receipt["scope"],"--stop-file",str(stop_file)]
     if hosted():observer_command.append("--hosted")
+    diagnostic.enter("observer-launch")
     observer=subprocess.Popen(observer_command,cwd=ROOT)
     child=None;rc=1;sentinel=None
     def interrupted(signum,frame):raise KeyboardInterrupt()
     old={s:signal.signal(s,interrupted) for s in (signal.SIGINT,signal.SIGTERM)}
     try:
+        diagnostic.enter("observer-ready")
         until=time.monotonic()+10
         while not (event_file.is_file() and ids_file.is_file()):
             checked(observer.poll() is None and time.monotonic()<until,"actual create observer not ready")
             time.sleep(0.05)
+        diagnostic.flag("observerReady",True)
         if require_all:
+            diagnostic.enter("foreign-sentinel")
             sentinel=foreign_sentinel(state,receipt)
+            diagnostic.flag("foreignCreated",True)
             nonce=uuid.uuid4().hex
-            try:start(state,nonce,PROBE,"owned_failure_probe",probe=True)
+            try:start(state,nonce,PROBE,"owned_failure_probe",probe=True,diagnostic=diagnostic)
             except ValueError as ex:
+                diagnostic.flag("probeExpectedSignalAccepted",str(ex)=="actual synthetic readiness contract rejected")
                 checked(str(ex)=="actual synthetic readiness contract rejected","probe failed before actual rejection")
             else:raise ValueError("actual synthetic failure probe did not fail")
+        diagnostic.enter("maven-launch")
         child=subprocess.Popen(command,cwd=ROOT/"java-gateway",env=env)
+        diagnostic.flag("mavenChildLaunched",True)
+        diagnostic.enter("maven-wait")
         rc=child.wait()
+        diagnostic.exit_code(rc)
+        if rc:diagnostic.fail()
     finally:
+        if sys.exc_info()[0] is not None:diagnostic.fail()
+        diagnostic.enter("cleanup")
         # Preserve and retire scoped evidence even if the Maven child failed.
         if child is not None and child.poll() is None:
             child.terminate()
@@ -808,6 +872,8 @@ def supervise(state,command,results,require_all):
             # sentinel if safely identifiable; never wipe other objects.
             try:foreign=retire_sentinel(state,receipt,expect_survival=False)
             except (ValueError,OSError,KeyError,subprocess.SubprocessError):pass
+        diagnostic.flag("cleanupVerified",cleanup)
+        diagnostic.enter("observer-stop")
         alive=observer.poll() is None
         if alive:stop_file.touch(exist_ok=False)
         try:observer.wait(timeout=20)
@@ -815,15 +881,19 @@ def supervise(state,command,results,require_all):
             observer.terminate();observer.wait(timeout=10)
         try:
             observer_ok=alive and observer.returncode==0
+            diagnostic.enter("event-reconcile")
             if rc==0 and require_all and cleanup and observer_ok:
                 events=[json.loads(line) for line in ids_file.read_text("utf-8").splitlines() if line]
                 try:verify_events(events,rows,receipt)
                 except (ValueError,KeyError):observer_ok=False
+            diagnostic.flag("observerVerified",observer_ok)
+            diagnostic.enter("final-receipts")
             publish_receipts(state,results,rows,require_all and rc==0,foreign,cleanup,observer_ok)
             if failure:raise failure
             checked(observer_ok,"test creation event observer failed")
         finally:
             for k,v in old.items():signal.signal(k,v)
+    diagnostic.enter("complete")
     return rc
 
 
