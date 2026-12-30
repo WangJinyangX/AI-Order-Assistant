@@ -117,6 +117,7 @@ def current_linked(raw,source):
     lines=raw.decode("utf8").splitlines()
     need(bool(lines) and lines[0]==source+": go1.27.5")
     coords={("stdlib","1.27.5"),("std","1.27.5")}
+    paths=[]; mains=0; deps=0
     for line in lines[1:]:
         fields=line.strip().split("\t")
         kind=fields[0]
@@ -124,9 +125,14 @@ def current_linked(raw,source):
             need(len(fields) in (3,4) and fields[1] and
                  (fields[2]=="(devel)" or re.fullmatch(r"v[0-9][0-9A-Za-z.+-]*",fields[2])))
             coords.add((fields[1],version_identity(fields[2])))
+            if kind=="mod":mains+=1
+            elif kind=="dep":deps+=1
         else:
             need(kind in ("path","build") and len(fields)==2 and bool(fields[1]))
-    need(len(coords)>1)
+            if kind=="path":paths.append(fields[1])
+    # Preseeded stdlib aliases are not evidence of the actual executable graph.
+    # All four fixed products have one real path, one main module and dependencies.
+    need(len(paths)==1 and mains==1 and deps>0)
     return coords
 
 
@@ -139,10 +145,13 @@ def qualifying_rows(old_raw,old_cdx,current_raw,current_cdx,dst,linked):
     need(not current_findings and any(pkg_purl(p) in current_purls for p in current_packages if isinstance(p,dict)))
     active=[]
     for result in current_raw["Results"]:
-        if type(result) is not dict:continue
-        packages=result.get("Packages") or []
-        need(type(packages) is list)
-        active.extend(p for p in packages if isinstance(p,dict) and pkg_purl(p))
+        need(type(result) is dict)
+        packages=result.get("Packages")
+        if packages is None:packages=[]
+        need(type(packages) is list and all(type(p) is dict for p in packages))
+        # Even a package without a PURL can establish that the old exact
+        # name/version remains present; missing identity is never absence.
+        active.extend(packages)
     ordinals=[]
     for i,v in enumerate(vulns):
         if type(v) is not dict:continue

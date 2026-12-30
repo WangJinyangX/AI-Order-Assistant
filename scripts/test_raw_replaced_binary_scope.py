@@ -84,6 +84,28 @@ class RawReplacementScopeTest(unittest.TestCase):
         self.assertEqual(scope.qualifying_rows(scanner(),cdx(),scanner(False),cdx(False),DEST,{("example.org/example","1.0.0")})[2],[])
 
 
+    def test_current_package_without_purl_still_blocks_same_version(self):
+        current=scanner(False)
+        current["Results"][0]["Packages"].append({"Name":"example.org/example","Version":"v1.0.0"})
+        self.assertEqual(scope.qualifying_rows(scanner(),cdx(),current,cdx(False),DEST,LINKED)[2],[])
+        for malformed in ({"Class":"other","Packages":["not-an-actual-package"]}, "not-an-actual-result"):
+            invalid=copy.deepcopy(current);invalid["Results"].append(malformed)
+            with self.assertRaises(ValueError):
+                scope.qualifying_rows(scanner(),cdx(),invalid,cdx(False),DEST,LINKED)
+
+    def test_linked_main_path_and_actual_dependencies_not_synthetic_stdlib(self):
+        head=b"/out/prometheus: go1.27.5\n"
+        path=b"\tpath\tgithub.com/prometheus/prometheus/cmd/prometheus\n"
+        mod=b"\tmod\tgithub.com/prometheus/prometheus\t(devel)\n"
+        dep=b"\tdep\texample.org/example\tv1.1.0\th1:example\n"
+        replacement=b"\t=>\texample.org/alternate\tv1.2.0\th1:example\n"
+        linked=scope.current_linked(head+path+mod+dep+replacement,"/out/prometheus")
+        self.assertIn(("example.org/example","1.1.0"),linked)
+        self.assertIn(("example.org/alternate","1.2.0"),linked)
+        for raw in (head,head+path+mod,head+path+dep,head+mod+dep,head+path+path+mod+dep,head+path+mod+mod+dep):
+            with self.subTest(rows=len(raw.splitlines())),self.assertRaises(ValueError):
+                scope.current_linked(raw,"/out/prometheus")
+
     def test_current_scope_unknown_or_incomplete_never_resolves(self):
         for case in ("duplicate","empty","current-finding","wrong-target","missing-cdx"):
             raw,current,old_cdx,new_cdx=scanner(),scanner(False),cdx(),cdx(False)
