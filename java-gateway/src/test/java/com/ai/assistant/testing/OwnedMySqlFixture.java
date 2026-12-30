@@ -96,6 +96,10 @@ public final class OwnedMySqlFixture implements AutoCloseable {
     return "jdbc:mysql://127.0.0.1:" + port + "/" + database;
   }
 
+  public String getDatabaseName() {
+    return database;
+  }
+
   public String getUsername() {
     return username;
   }

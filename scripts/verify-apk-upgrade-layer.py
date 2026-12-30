@@ -89,7 +89,77 @@ def _independent_layer_proof(data, history, expected_paths):
     return module["canonical_independent"](data, history, tuple(expected_paths))
 
 
-def prove_layer(blob, history, policy):
+
+# Exact public package-path candidates from the independently reviewed R3
+# contract, limited to bin/sbin/lib/usr outside generated APK databases.
+# No etc account/config, logs, or dynamically discovered paths are exported.
+PUBLIC_REVIEW_MEMBER_PATHS = frozenset((
+    "bin",
+    "bin/busybox",
+    "bin/sh",
+    "lib",
+    "lib/ld-musl-x86_64.so.1",
+    "lib/libc.musl-x86_64.so.1",
+    "sbin",
+    "sbin/apk",
+    "sbin/ldconfig",
+    "usr",
+    "usr/bin",
+    "usr/bin/curl",
+    "usr/bin/getconf",
+    "usr/bin/getent",
+    "usr/bin/iconv",
+    "usr/bin/ldd",
+    "usr/bin/ssl_client",
+    "usr/lib",
+    "usr/lib/engines-3",
+    "usr/lib/engines-3/afalg.so",
+    "usr/lib/engines-3/capi.so",
+    "usr/lib/engines-3/loader_attic.so",
+    "usr/lib/engines-3/padlock.so",
+    "usr/lib/libapk.so.3.0.0",
+    "usr/lib/libbrotlicommon.so.1",
+    "usr/lib/libbrotlicommon.so.1.2.1",
+    "usr/lib/libbrotlidec.so.1",
+    "usr/lib/libbrotlidec.so.1.2.1",
+    "usr/lib/libbrotlienc.so.1",
+    "usr/lib/libbrotlienc.so.1.2.1",
+    "usr/lib/libcrypto.so.3",
+    "usr/lib/libcurl.so.4",
+    "usr/lib/libcurl.so.4.8.0",
+    "usr/lib/libssl.so.3",
+    "usr/lib/libz.so.1",
+    "usr/lib/libz.so.1.4",
+    "usr/lib/libzstd.so.1",
+    "usr/lib/libzstd.so.1.6.0",
+    "usr/lib/ossl-modules",
+    "usr/lib/ossl-modules/legacy.so",
+    "usr/share",
+    "usr/share/udhcpc",
+))
+
+PUBLIC_REVIEW_MEMBER_TYPES = {"0": "regular", "\x00": "regular", "1": "hardlink",
+                              "2": "symlink", "5": "directory"}
+
+
+def public_member_fingerprints(records, transaction_paths):
+    result = []
+    for index, row in enumerate(records):
+        name = row["name"]
+        kind = PUBLIC_REVIEW_MEMBER_TYPES.get(row["type"])
+        if name not in PUBLIC_REVIEW_MEMBER_PATHS or kind is None:
+            continue
+        item = {"ordinal": index, "publicPathSHA256": _sha(name.encode("utf-8")),
+                "kind": kind, "normalizedHeaderSHA256": row["headerSHA256"],
+                "transactionMtimeNormalized": name in transaction_paths}
+        if kind == "regular":
+            item["publicContentSHA256"] = row["digest"]
+        result.append(item)
+    return {"knownPublicMemberFingerprints": result,
+            "unprojectedMemberCount": len(records) - len(result)}
+
+
+def prove_layer(blob, history, policy, *, public_review=None):
     """Bind every distributed member and the allowed generated fields."""
     if history.get("created_by") != COMMAND or history.get("empty_layer"):
         _reject()
@@ -210,4 +280,11 @@ def prove_layer(blob, history, policy):
             _reject()
         proof.update(independentCanonicalAgreement=True, logLineCount=other["logLineCount"],
                      logHeaderIndices=other["logHeaderIndices"], layerDiffID=other["layerDiffID"])
+        if public_review is not None:
+            # Optional diagnostic only. It cannot change the proof or the
+            # subsequent strict policy comparison, including on any failure.
+            try:
+                public_review.update(public_member_fingerprints(records, variable_paths))
+            except (KeyError, TypeError, ValueError, UnicodeError):
+                public_review.clear()
     return proof
