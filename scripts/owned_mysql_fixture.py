@@ -32,6 +32,12 @@ ROLE = "io.ai-order.test-scope"
 INSTANCE = "io.ai-order.test-instance"
 CLASS = "io.ai-order.test-class"
 STATE = "candidate.json"
+INTENT = "build-intent.json"
+BUILD_IDENTITY = "build-metadata-identity.json"
+ARCHIVE_IDENTITY = "archive-identity.json"
+PRIVATE_ORIGINALS = "runner-private; original not retained in uploaded artifact"
+MEDIA_TYPES = {"application/vnd.oci.image.index.v1+json", "application/vnd.oci.image.manifest.v1+json",
+               "application/vnd.docker.distribution.manifest.list.v2+json", "application/vnd.docker.distribution.manifest.v2+json"}
 RECIPE = ROOT / "deploy/docker/mysql"
 CI_TAG = "ai-order-assistant-mysql-runtime:8.4.13.1-security1"
 CLASSES = {
@@ -195,6 +201,112 @@ def validate_metadata(metadata, local, root, proof):
             "ownerBuildOutputDigest":manifest, "ownerClassicArchive":not bool(proof["selectedManifest"])}
 
 
+def build_projection(metadata, original_sha):
+    """Strict typed projection only; default provenance/annotations stay private."""
+    checked(isinstance(metadata,dict) and DIGEST.fullmatch(original_sha),"invalid raw build metadata identity")
+    manifest=metadata.get("containerimage.digest")
+    expected=metadata.get("containerimage.config.digest")
+    desc=metadata.get("containerimage.descriptor")
+    checked(isinstance(manifest,str) and DIGEST.fullmatch(manifest) and
+            (expected is None or isinstance(expected,str) and DIGEST.fullmatch(expected)),"invalid Buildx output digest")
+    public_desc=None
+    if desc is not None:
+        checked(isinstance(desc,dict) and desc.get("digest")==manifest,"invalid Buildx output descriptor")
+        size=desc.get("size");media=desc.get("mediaType")
+        checked((size is None or type(size) is int and 0<size<=2**63-1) and
+                (media is None or isinstance(media,str) and media in MEDIA_TYPES),"invalid Buildx descriptor fields")
+        public_desc={"digest":manifest,"size":size,"mediaType":media}
+    return {"schema":1,"originalSHA256":original_sha,"originalPublished":False,
+            "originalRetention":PRIVATE_ORIGINALS,"outputDigest":manifest,"configDigest":expected,
+            "descriptor":public_desc}
+
+
+def archive_projection(proof, original_sha):
+    """Exact verified digests only; full descriptors and image config stay private."""
+    checked(isinstance(proof,dict) and DIGEST.fullmatch(original_sha),"invalid raw archive identity")
+    def digest_list(name):
+        values=proof[name]
+        checked(isinstance(values,list) and all(isinstance(x,str) and DIGEST.fullmatch(x) for x in values),"invalid archive digest list")
+        return values
+    config,manifest=proof["configDigest"],proof["selectedManifest"]
+    raw_manifest=proof["actualDockerSaveManifestSHA256"]
+    checked(all(isinstance(x,str) and DIGEST.fullmatch(x) for x in (config,raw_manifest)) and
+            (manifest is None or isinstance(manifest,str) and DIGEST.fullmatch(manifest)),"invalid archive identity digests")
+    layers,packed=digest_list("orderedDiffIDs"),digest_list("orderedPackedLayers")
+    checked(layers and len(layers)==len(packed),"invalid archive ordered layer proof")
+    documents=proof["sealedDocuments"]
+    checked(isinstance(documents,dict) and config in documents,"missing original archive documents")
+    for digest,encoded in documents.items():
+        checked(isinstance(digest,str) and DIGEST.fullmatch(digest) and isinstance(encoded,str) and
+                data_hash(base64.b64decode(encoded,validate=True))==digest,"invalid original archive document digest")
+    return {"schema":1,"originalSHA256":original_sha,"originalPublished":False,
+            "originalRetention":PRIVATE_ORIGINALS,"configDigest":config,"selectedManifest":manifest,
+            "savedAncestry":digest_list("savedAncestry"),
+            "absentOtherPlatformOrAttestation":digest_list("absentOtherPlatformOrAttestation"),
+            "orderedDiffIDs":layers,"orderedPackedLayers":packed,
+            "dockerSaveManifestSHA256":raw_manifest,"verifiedDocumentDigests":sorted(documents)}
+
+
+def image_roots():
+    ids=docker("image","ls","-a","--no-trunc","-q").splitlines()
+    checked(all(DIGEST.fullmatch(x) for x in ids),"local image identity inventory unavailable")
+    return sorted(set(ids))
+
+
+def intent_binding(intent):
+    checked(intent.get("schema")==1 and intent.get("project")=="AI-Order-Assistant" and
+            SCOPE_RE.fullmatch(intent.get("scope","")) and intent.get("tag")=="ai-order-fixture-mysql:"+intent["scope"] and
+            re.fullmatch("[a-f0-9]{40}",intent.get("source","")) and intent.get("tagAbsentBeforeBuild") is True and
+            engine()==intent.get("daemon") and list(docker_api_versions(invoke))==intent.get("api"),"owned build intent or daemon differs")
+    checked(isinstance(intent.get("preexistingImageIds"),list) and all(DIGEST.fullmatch(x) for x in intent["preexistingImageIds"]),
+            "owned build preflight image identities unavailable")
+
+
+def observe_loaded(intent):
+    intent_binding(intent)
+    local=selected_image(invoke,intent["tag"],api_148=intent["api"]==["1.48","1.48"])
+    root=docker("image","inspect","--format","{{.Id}}",intent["tag"])
+    layers=local["RootFS"]["Layers"]
+    checked(local["Os"]=="linux" and local["Architecture"]=="amd64" and
+            all(DIGEST.fullmatch(x) for x in (local["Id"],root)) and isinstance(layers,list) and
+            layers and all(DIGEST.fullmatch(x) for x in layers),"owned loaded image identity unavailable")
+    return {"rootId":root,"platformId":local["Id"],"orderedDiffIDs":layers},local
+
+
+def loaded_output_matches(observed, projection):
+    root,platform=observed["rootId"],observed["platformId"]
+    config,manifest=projection["configDigest"],projection["outputDigest"]
+    return ((root==config and platform==config) or (root==manifest and projection["descriptor"] is not None))
+
+
+def cleanup_owned_loaded_tag(state):
+    """Remove only a proven new, exact tag. A partially observed load is not permission."""
+    path=state/INTENT
+    if not path.is_file():return "creation-not-started"
+    intent=json.loads(path.read_bytes());intent_binding(intent)
+    presence=docker("image","ls","--no-trunc","-q",intent["tag"])
+    if not presence:
+        intent["cleanupStatus"]="tag-absent";update_json(path,intent);return "tag-absent"
+    checked(len(set(presence.splitlines()))==1,"owned tag lookup ambiguous")
+    checked(intent.get("buildExitCodeZero") is True and intent.get("actualLoaded") and intent.get("metadataLinkVerified") is True,
+            "owned tag remains; exact successful build identity not proven")
+    raw=state/"build-metadata.json"
+    checked(raw.is_file() and sha(raw)==intent.get("metadataSHA256"),"owned tag remains; build metadata identity differs")
+    projection=build_projection(json.loads(raw.read_bytes()),sha(raw))
+    observed,_=observe_loaded(intent)
+    checked(observed==intent["actualLoaded"] and loaded_output_matches(observed,projection),"owned tag remains; actual image changed")
+    checked(not docker("container","ls","-aq","--filter","ancestor="+intent["tag"]),"candidate image still used by a container")
+    if {observed["rootId"],observed["platformId"]}.intersection(intent["preexistingImageIds"]):
+        tags=json.loads(docker("image","inspect","--format","{{json .RepoTags}}",intent["tag"])) or []
+        checked(isinstance(tags,list) and any(isinstance(tag,str) and tag!=intent["tag"] and tag!="<none>:<none>" for tag in tags),
+                "owned tag remains; removing the only reference could remove a pre-existing image")
+    # Recheck exact same daemon, selected image and tag immediately before mutation.
+    checked(observe_loaded(intent)[0]==observed,"owned tag remains; actual image changed before cleanup")
+    docker("image","rm",intent["tag"])
+    checked(not docker("image","ls","--no-trunc","-q",intent["tag"]),"unique test image tag still exists")
+    intent["cleanupStatus"]="tag-retired";update_json(path,intent);return "tag-retired"
+
+
 def prepare(state, ci_alias=False):
     context = source_context()
     daemon = engine()
@@ -207,42 +319,73 @@ def prepare(state, ci_alias=False):
     scope = "ai-order-junit-" + uuid.uuid4().hex
     tag = "ai-order-fixture-mysql:" + scope
     checked(not docker("image", "ls", "--no-trunc", "-q", tag), "owned candidate tag already exists")
-    info = state/"build-metadata.json"
-    p = subprocess.run(["docker", "buildx", "build", "--platform", PLATFORM, "--target", "runtime",
-                        "--load", "--metadata-file", str(info), "--tag", tag, str(RECIPE)], cwd=ROOT)
-    checked(p.returncode == 0 and info.is_file(), "maintenance MySQL build failed")
-    checked(source_context() == context and engine() == daemon, "build context or daemon changed")
-    local = selected_image(invoke, tag, api_148=legacy)
-    root_id = docker("image", "inspect", "--format", "{{.Id}}", tag)
-    metadata = json.loads(info.read_bytes())
-    with tempfile.TemporaryDirectory(prefix="archive-", dir=state) as tmp:
-        archive = Path(tmp)/"image.tar"
-        docker("image", "save", "--output", str(archive), tag, timeout=600)
-        proof = bind_archive(archive, {"id":root_id, "platformId":local["Id"],
-                                      "orderedDiffIDs":local["RootFS"]["Layers"]},
-                             expected_config=metadata.get("containerimage.config.digest"))
-        with tarfile.open(archive, "r:") as tar:
-            raw = tar.extractfile("manifest.json").read()
-        proof["actualDockerSaveManifest"] = json.loads(raw)
-        proof["actualDockerSaveManifestBase64"] = base64.b64encode(raw).decode("ascii")
-        proof["actualDockerSaveManifestSHA256"] = data_hash(raw)
-    identity = validate_metadata(metadata,local,root_id,proof)
-    write_json(state/"archive-proof.json", proof)
-    receipt = {"schema":1,"scope":scope,"tag":tag,"daemon":daemon,"api":list(api),
-               "context":context,"identity":identity,
-               "buildMetadataSHA256":sha(info),"archiveProofSHA256":sha(state/"archive-proof.json")}
-    write_json(state/STATE, receipt)
-    verify_candidate(state)
-    if ci_alias:
-        docker("image", "tag", tag, CI_TAG)
-        bind_reference(invoke,CI_TAG,receipt_identity(receipt))
-    return receipt
+    preexisting=image_roots()
+    checked(not docker("image","ls","--no-trunc","-q",tag) and engine()==daemon,"candidate tag or daemon changed before build")
+    intent_path=state/INTENT
+    intent={"schema":1,"project":"AI-Order-Assistant","source":context["source"],"daemon":daemon,
+            "api":list(api),"scope":scope,"tag":tag,"tagAbsentBeforeBuild":True,
+            "preexistingImageIds":preexisting,"phase":"building","cleanupStatus":"not-requested"}
+    write_json(intent_path,intent)
+    info=state/"build-metadata.json"
+    try:
+        p=subprocess.run(["docker","buildx","build","--platform",PLATFORM,"--target","runtime",
+                          "--load","--metadata-file",str(info),"--tag",tag,str(RECIPE)],cwd=ROOT)
+        intent["buildExitCodeZero"]=p.returncode==0
+        intent["phase"]="build-returned";update_json(intent_path,intent)
+        checked(p.returncode==0,"maintenance MySQL build failed")
+        observed,local=observe_loaded(intent)
+        intent["actualLoaded"]=observed
+        intent["phase"]="load-observed";update_json(intent_path,intent)
+        checked(info.is_file(),"maintenance MySQL build metadata missing")
+        metadata=json.loads(info.read_bytes())
+        projection=build_projection(metadata,sha(info))
+        intent["metadataSHA256"]=projection["originalSHA256"]
+        intent["metadataLinkVerified"]=loaded_output_matches(observed,projection)
+        update_json(intent_path,intent)
+        checked(intent["metadataLinkVerified"] and source_context()==context and engine()==daemon,"build output, context or daemon changed")
+        root_id=observed["rootId"]
+        with tempfile.TemporaryDirectory(prefix="archive-",dir=state) as tmp:
+            archive=Path(tmp)/"image.tar"
+            docker("image","save","--output",str(archive),tag,timeout=600)
+            proof=bind_archive(archive,{"id":root_id,"platformId":local["Id"],
+                                       "orderedDiffIDs":local["RootFS"]["Layers"]},
+                               expected_config=metadata.get("containerimage.config.digest"))
+            with tarfile.open(archive,"r") as tar:raw=tar.extractfile("manifest.json").read()
+            proof["actualDockerSaveManifest"]=json.loads(raw)
+            proof["actualDockerSaveManifestBase64"]=base64.b64encode(raw).decode("ascii")
+            proof["actualDockerSaveManifestSHA256"]=data_hash(raw)
+        identity=validate_metadata(metadata,local,root_id,proof)
+        write_json(state/"archive-proof.json",proof)
+        write_json(state/BUILD_IDENTITY,projection)
+        write_json(state/ARCHIVE_IDENTITY,archive_projection(proof,sha(state/"archive-proof.json")))
+        receipt={"schema":1,"scope":scope,"tag":tag,"daemon":daemon,"api":list(api),
+                 "context":context,"identity":identity,"buildMetadataSHA256":sha(info),
+                 "archiveProofSHA256":sha(state/"archive-proof.json"),
+                 "buildIdentityProjectionSHA256":sha(state/BUILD_IDENTITY),
+                 "archiveIdentityProjectionSHA256":sha(state/ARCHIVE_IDENTITY)}
+        write_json(state/STATE,receipt)
+        verify_candidate(state)
+        if ci_alias:
+            docker("image","tag",tag,CI_TAG)
+            bind_reference(invoke,CI_TAG,receipt_identity(receipt))
+        intent["phase"]="candidate-verified";update_json(intent_path,intent)
+        return receipt
+    except BaseException:
+        # Keep the original failure; cleanup only if the unique load is proven.
+        try:cleanup_owned_loaded_tag(state)
+        except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError):
+            intent=json.loads(intent_path.read_bytes())
+            intent["cleanupStatus"]="identity-or-cleanup-blocked";update_json(intent_path,intent)
+            print("Owned candidate tag remains unretired or unverified; inspect private exact build intent.",file=sys.stderr)
+        raise
 
 
 def verify_candidate(state):
     receipt = json.loads((state/STATE).read_bytes())
-    checked(receipt["schema"] == 1 and SCOPE_RE.fullmatch(receipt["scope"]) and
-            receipt["tag"] == "ai-order-fixture-mysql:"+receipt["scope"], "unrecognized test candidate")
+    checked(set(receipt)=={"schema","scope","tag","daemon","api","context","identity","buildMetadataSHA256",
+            "archiveProofSHA256","buildIdentityProjectionSHA256","archiveIdentityProjectionSHA256"} and
+            receipt["schema"]==1 and SCOPE_RE.fullmatch(receipt["scope"]) and
+            receipt["tag"]=="ai-order-fixture-mysql:"+receipt["scope"],"unrecognized test candidate")
     checked(engine() == receipt["daemon"] and source_context() == receipt["context"], "candidate source or daemon changed")
     checked(list(docker_api_versions(invoke)) == receipt["api"], "candidate Docker API changed")
     meta_path,proof_path=state/"build-metadata.json",state/"archive-proof.json"
@@ -250,9 +393,13 @@ def verify_candidate(state):
             "candidate build proof differs")
     seen = selected_image(invoke, receipt["tag"], api_148=receipt["api"] == ["1.48","1.48"])
     root_id=docker("image","inspect","--format","{{.Id}}",receipt["tag"])
-    checked(validate_metadata(json.loads(meta_path.read_bytes()),seen,root_id,
-                              json.loads(proof_path.read_bytes())) == receipt["identity"],
-            "candidate identity differs from its exact build")
+    metadata,proof=json.loads(meta_path.read_bytes()),json.loads(proof_path.read_bytes())
+    checked(validate_metadata(metadata,seen,root_id,proof)==receipt["identity"],"candidate identity differs from its exact build")
+    checked(sha(state/BUILD_IDENTITY)==receipt["buildIdentityProjectionSHA256"] and
+            sha(state/ARCHIVE_IDENTITY)==receipt["archiveIdentityProjectionSHA256"] and
+            json.loads((state/BUILD_IDENTITY).read_bytes())==build_projection(metadata,sha(meta_path)) and
+            json.loads((state/ARCHIVE_IDENTITY).read_bytes())==archive_projection(proof,sha(proof_path)),
+            "candidate identity projections differ from private originals")
     bind_reference(invoke, receipt["tag"],receipt_identity(receipt))
     return receipt
 
@@ -428,10 +575,28 @@ def sweep(state):
 
 def copy_build_receipts(state,results):
     results.mkdir(parents=True,exist_ok=True)
-    for src,dst in ((STATE,"mysql-fixture-candidate.json"),("build-metadata.json","mysql-fixture-build.json"),
-                    ("archive-proof.json","mysql-fixture-archive.json")):
+    # No original Buildx metadata, provenance, selected config or archive
+    # documents enter an artifact through either receipt or scan output.
+    intent_path=state/INTENT
+    intent=json.loads(intent_path.read_bytes()) if intent_path.is_file() else {}
+    phase=intent.get("phase","creation-not-started")
+    cleanup=intent.get("cleanupStatus","not-requested")
+    checked(phase in {"creation-not-started","building","build-returned","load-observed","candidate-verified"} and
+            cleanup in {"not-requested","tag-absent","tag-retired","identity-or-cleanup-blocked"},"invalid prepare diagnosis")
+    diagnostic={"schema":1,"phase":phase,"cleanupStatus":cleanup,"buildExitCodeZero":intent.get("buildExitCodeZero") is True,
+                "rawBuildMetadataPresent":(state/"build-metadata.json").is_file(),
+                "rawArchiveProofPresent":(state/"archive-proof.json").is_file(),
+                "originalsPublished":False,"originalRetention":PRIVATE_ORIGINALS}
+    diagnostic_path=results/"mysql-fixture-prepare-status.json"
+    if not diagnostic_path.exists():write_json(diagnostic_path,diagnostic)
+    else:checked(json.loads(diagnostic_path.read_bytes())==diagnostic,"existing prepare diagnosis differs")
+    if phase!="candidate-verified":return
+    r=verify_candidate(state)  # Rebind strict schema/typed fields to actual private originals at egress.
+    for src,dst,digest in ((STATE,"mysql-fixture-candidate.json",sha(state/STATE)),
+            (BUILD_IDENTITY,"mysql-fixture-build-identity.json",r["buildIdentityProjectionSHA256"]),
+            (ARCHIVE_IDENTITY,"mysql-fixture-archive-identity.json",r["archiveIdentityProjectionSHA256"])):
         source=state/src
-        if not source.is_file():continue
+        checked(source.is_file() and sha(source)==digest,"candidate typed receipt differs")
         target=results/dst
         if not target.exists():
             with target.open("xb") as f:f.write(source.read_bytes())
@@ -503,7 +668,7 @@ def verify_events(events,rows,receipt):
     checked(set(expected)==set(observed) and expected,"actual event/fixture identity set differs")
 
 
-def publish_receipts(state,results,rows,require_all,foreign,cleanup_ok):
+def publish_receipts(state,results,rows,require_all,foreign,cleanup_ok,observer_ok):
     r=json.loads((state/STATE).read_bytes())
     copy_build_receipts(state,results)
     normal=[x for x in rows if not x["probe"]]
@@ -511,11 +676,11 @@ def publish_receipts(state,results,rows,require_all,foreign,cleanup_ok):
     complete=(collections_count(normal)=={k:1 for k in CLASSES} and
               len(probes)==1 and probes[0].get("actualUnsatisfiedReadiness") is True and probes[0].get("actualFixtureRoleContract") is True and
               all(x.get("ready") and x.get("imageIdAtCreate") for x in rows) and
-              foreign and foreign.get("survived") and foreign.get("retired") and cleanup_ok)
+              foreign and foreign.get("survived") and foreign.get("retired") and cleanup_ok and observer_ok)
     write_json(results/"mysql-fixture-final.json",{"scope":r["scope"],"source":r["context"]["source"],
             "candidateSHA256":sha(state/STATE),"daemon":r["daemon"],"instances":rows,
             "completeOriginalFixtureSet":bool(complete),"foreignSentinel":foreign,
-            "cleanupVerified":cleanup_ok,"unknownScopeResources":0 if cleanup_ok else None})
+            "cleanupVerified":cleanup_ok,"eventObserverVerified":observer_ok,"unknownScopeResources":0 if cleanup_ok else None})
     if require_all:checked(complete,"required original class fixture, failure probe or cleanup missing")
 
 
@@ -581,13 +746,14 @@ def supervise(state,command,results,require_all):
         except subprocess.TimeoutExpired:
             observer.terminate();observer.wait(timeout=10)
         try:
-            if rc==0 and require_all and cleanup:
+            observer_ok=alive and observer.returncode==0
+            if rc==0 and require_all and cleanup and observer_ok:
                 events=[json.loads(line) for line in ids_file.read_text("utf-8").splitlines() if line]
                 try:verify_events(events,rows,receipt)
-                except (ValueError,KeyError):cleanup=False
-            publish_receipts(state,results,rows,require_all and rc==0,foreign,cleanup)
+                except (ValueError,KeyError):observer_ok=False
+            publish_receipts(state,results,rows,require_all and rc==0,foreign,cleanup,observer_ok)
             if failure:raise failure
-            checked(alive and observer.returncode==0,"test creation event observer failed")
+            checked(observer_ok,"test creation event observer failed")
         finally:
             for k,v in old.items():signal.signal(k,v)
     return rc
@@ -609,18 +775,15 @@ def verify_suites(reports):
 
 
 def cleanup_image(state):
+    if not (state/STATE).is_file():return cleanup_owned_loaded_tag(state)
     r=json.loads((state/STATE).read_bytes())
     checked(engine()==r["daemon"] and SCOPE_RE.fullmatch(r["scope"]) and
             r["tag"]=="ai-order-fixture-mysql:"+r["scope"],"candidate cleanup identity differs")
     sweep(state)
     retire_sentinel(state,r,expect_survival=False)
-    # The exact unique test tag is removable, not its ID or any deployment tag.
     if docker("image","ls","--no-trunc","-q",r["tag"]):
         bind_reference(invoke,r["tag"],receipt_identity(r))
-        checked(not docker("container","ls","-aq","--filter","ancestor="+r["tag"]),
-                "candidate image still used by a container")
-        docker("image","rm",r["tag"])
-        checked(not docker("image","ls","--no-trunc","-q",r["tag"]),"unique test image tag still exists")
+    return cleanup_owned_loaded_tag(state)
 
 
 def main():

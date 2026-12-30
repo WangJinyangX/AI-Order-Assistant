@@ -208,14 +208,14 @@ def main():
                            for event in events), "missing actual created test image ID")
     owned=None
     if args.owned_fixture_state:
-        from owned_mysql_fixture import state_path,verify_candidate,verify_events,receipt_identity,sha
+        from owned_mysql_fixture import state_path,verify_candidate,verify_events,receipt_identity,sha,BUILD_IDENTITY,ARCHIVE_IDENTITY
         state=state_path(args.owned_fixture_state)
         owned=verify_candidate(state)
         final=json.loads((ROOT/"load/results/mysql-fixture-final.json").read_bytes())
         try:
             checked(owned["context"]["source"]==index["source"] and final["scope"]==owned["scope"]
                     and final["source"]==index["source"] and final["candidateSHA256"]==sha(state/"candidate.json")
-                    and final["completeOriginalFixtureSet"] and final["cleanupVerified"]
+                    and final["completeOriginalFixtureSet"] and final["cleanupVerified"] and final["eventObserverVerified"]
                     and final["unknownScopeResources"]==0 and final["foreignSentinel"]["survived"]
                     and final["foreignSentinel"]["retired"],"owned candidate/complete fixture cleanup receipt differs")
             verify_events(events,final["instances"],owned)
@@ -229,8 +229,8 @@ def main():
         except (ValueError,KeyError,TypeError) as exc:
             index["errors"]["owned-fixture-coverage"]="actual test fixture, event or cleanup identity differs"
         for source,name in ((state/"candidate.json","owned-test-candidate.json"),
-                            (state/"build-metadata.json","owned-test-build.json"),
-                            (state/"archive-proof.json","owned-test-archive.json"),
+                            (state/BUILD_IDENTITY,"owned-test-build-identity.json"),
+                            (state/ARCHIVE_IDENTITY,"owned-test-archive-identity.json"),
                             (ROOT/"load/results/mysql-fixture-final.json","owned-test-final.json"),
                             (ROOT/"load/results/mysql-fixture-suites.json","owned-test-suites.json")):
             shutil.copyfile(source,out/name)

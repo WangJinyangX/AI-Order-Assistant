@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import owned_mysql_fixture as fixture
 from stage_local_image import bind_reference, bound_reference, OWNED_TEST_INSPECTION
+from record_test_image_identities import canonical_action, owned_projection
 
 
 def dig(c):
@@ -66,6 +67,163 @@ class SameBuildProof(unittest.TestCase):
             with self.assertRaises(ValueError):bind_reference(daemon,"owned-image:test",bad)
         with self.assertRaises(ValueError):
             with bound_reference(daemon,bound):self.local["RootFS"]["Layers"]=[self.l2,self.l1]
+
+
+class EvidencePrivacy(unittest.TestCase):
+    def test_build_projection_excludes_provenance_annotations_and_arbitrary_fields(self):
+        raw={"containerimage.digest":dig("a"),"containerimage.config.digest":dig("b"),
+             "containerimage.descriptor":{"digest":dig("a"),"size":777,"mediaType":"application/vnd.oci.image.manifest.v1+json",
+                                          "annotations":{"unapproved":"disallowed-marker"}},
+             "buildx.build.provenance":{"invocation":{"parameters":{"args":"disallowed-marker"}}},"buildx.build.ref":"disallowed-marker"}
+        result=fixture.build_projection(raw,dig("c"))
+        self.assertEqual(set(result),{"schema","originalSHA256","originalPublished","originalRetention","outputDigest","configDigest","descriptor"})
+        self.assertFalse(result["originalPublished"]);self.assertEqual(set(result["descriptor"]),{"digest","size","mediaType"})
+        self.assertNotIn("disallowed-marker",json.dumps(result))
+        for desc in ({"digest":dig("d")},{"digest":dig("a"),"size":"disallowed-marker"},
+                     {"digest":dig("a"),"size":True},{"digest":dig("a"),"mediaType":"disallowed-marker"}):
+            with self.assertRaises(ValueError):fixture.build_projection(raw|{"containerimage.descriptor":desc},dig("c"))
+
+    def test_archive_projection_binds_content_without_publishing_config_or_descriptors(self):
+        document=b'{"privateOriginalMarker":"not-published"}';cfg=fixture.data_hash(document)
+        proof={"configDigest":cfg,"selectedManifest":None,"orderedDiffIDs":[dig("b")],"orderedPackedLayers":[dig("c")],
+               "savedAncestry":[],"absentOtherPlatformOrAttestation":[],"actualDockerSaveManifestSHA256":dig("d"),
+               "sealedDocuments":{cfg:base64.b64encode(document).decode()},"actualDockerSaveManifest":{"extra":"not-published"}}
+        projection=fixture.archive_projection(proof,dig("e"))
+        self.assertEqual(projection["verifiedDocumentDigests"],[cfg]);self.assertFalse(projection["originalPublished"])
+        self.assertNotIn("not-published",json.dumps(projection));self.assertNotIn("sealedDocuments",projection)
+        bad=proof|{"sealedDocuments":{cfg:base64.b64encode(b"different").decode()}}
+        with self.assertRaises(ValueError):fixture.archive_projection(bad,dig("e"))
+
+    def test_failed_prepare_diagnostic_does_not_copy_unknown_raw_or_labels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)/"state";state.mkdir();out=Path(tmp)/"out"
+            fixture.write_json(state/fixture.INTENT,{"phase":"load-observed","cleanupStatus":"identity-or-cleanup-blocked",
+                         "buildExitCodeZero":True,"unknown":"disallowed-marker"})
+            (state/"build-metadata.json").write_text('unknown-original-disallowed-marker',encoding="utf-8")
+            (state/"archive-proof.json").write_text('unknown-original-disallowed-marker',encoding="utf-8")
+            fixture.copy_build_receipts(state,out)
+            self.assertEqual([p.name for p in out.iterdir()],["mysql-fixture-prepare-status.json"])
+            body=(out/"mysql-fixture-prepare-status.json").read_text("utf-8")
+            self.assertNotIn("disallowed-marker",body);self.assertFalse(json.loads(body)["originalsPublished"])
+            self.assertTrue((state/"build-metadata.json").is_file())
+
+    def test_event_commands_stripped_and_unknown_or_legacy_never_copied(self):
+        scope="ai-order-junit-"+"a"*32
+        attr={"io.ai-order.test-scope":scope,"io.ai-order.test-class":"DatabaseMigrationTest",
+              "io.ai-order.test-instance":"b"*32,"image":"ai-order-fixture-mysql:"+scope,"other":"disallowed-marker"}
+        event={"Type":"container","Action":"exec_create: disallowed-marker","timeNano":123,
+               "Actor":{"ID":"1"*64,"Attributes":attr}}
+        for action,expected in (("exec_create: disallowed-marker","exec_create"),("exec_start: disallowed-marker","exec_start"),
+                                ("health_status: healthy","health_status_healthy"),("create","create")):
+            value=owned_projection(event|{"Action":action},scope,True)
+            self.assertEqual(value["Action"],expected);self.assertNotIn("disallowed-marker",json.dumps(value));self.assertNotIn("error",value)
+        self.assertIsNone(canonical_action("exec_create: "));self.assertIsNone(canonical_action("exec_start: x\ny"))
+        for bad in (event|{"Action":"unknown-disallowed-marker"},event|{"timeNano":"disallowed-marker"},
+                    event|{"Actor":{"ID":"disallowed-marker","Attributes":attr}},
+                    event|{"Actor":{"ID":"1"*64,"Attributes":attr|{"image":"disallowed-marker"}}},
+                    event|{"Actor":{"ID":"1"*64,"Attributes":attr|{"io.ai-order.test-class":"disallowed-marker"}}}):
+            result=owned_projection(bad,scope,True);self.assertIn("error",result);self.assertNotIn("disallowed-marker",json.dumps(result))
+        legacy=event|{"Actor":{"ID":"1"*64,"Attributes":{"org.testcontainers":"true","image":"disallowed-marker"}}}
+        result=owned_projection(legacy,scope,True)
+        self.assertTrue(result["unexpectedOldFixture"]);self.assertNotIn("disallowed-marker",json.dumps(result))
+        self.assertIsNone(owned_projection(legacy,scope,False))
+
+
+class PartialBuildCleanup(unittest.TestCase):
+    def setUp(self):
+        self.scope="ai-order-junit-"+"a"*32;self.tag="ai-order-fixture-mysql:"+self.scope
+        self.intent={"schema":1,"project":"AI-Order-Assistant","scope":self.scope,"tag":self.tag,"source":"b"*40,
+                     "daemon":"synthetic-daemon","api":["1.48","1.48"],"tagAbsentBeforeBuild":True,
+                     "preexistingImageIds":[],"buildExitCodeZero":True,"phase":"load-observed","cleanupStatus":"not-requested"}
+        self.observed={"rootId":dig("a"),"platformId":dig("a"),"orderedDiffIDs":[dig("c")]}
+        self.raw={"containerimage.digest":dig("b"),"containerimage.config.digest":dig("a"),"containerimage.descriptor":{"digest":dig("b")}}
+
+    def state(self,root,**changes):
+        path=Path(root);fixture.write_json(path/"build-metadata.json",self.raw)
+        state=self.intent|{"actualLoaded":self.observed,"metadataLinkVerified":True,"metadataSHA256":fixture.sha(path/"build-metadata.json")}|changes
+        fixture.write_json(path/fixture.INTENT,state);return path
+
+    def docker_fake(self,*,present=True,other_tags=None):
+        calls=[]
+        def run(*args,**kwargs):
+            nonlocal present
+            calls.append(args)
+            if args[:4]==("image","ls","--no-trunc","-q"):return dig("a") if present else ""
+            if args[:3]==("container","ls","-aq"):return ""
+            if args[:2]==("image","inspect"):return json.dumps(other_tags or [])
+            if args==("image","rm",self.tag):present=False;return ""
+            raise AssertionError(args)
+        return run,calls
+
+    def test_proven_load_before_archive_failure_has_exact_tag_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=self.state(tmp);run,calls=self.docker_fake()
+            with patch.object(fixture,"intent_binding"),patch.object(fixture,"observe_loaded",return_value=(self.observed,{})),patch.object(fixture,"docker",side_effect=run):
+                self.assertFalse((state/fixture.STATE).exists())
+                self.assertEqual(fixture.cleanup_owned_loaded_tag(state),"tag-retired")
+            self.assertEqual([c for c in calls if c[:2]==("image","rm")],[("image","rm",self.tag)])
+
+    def test_partial_unknown_load_or_changed_id_is_never_deleted(self):
+        for changes,observed in (({"buildExitCodeZero":False},self.observed),({"metadataLinkVerified":False},self.observed),
+                                 ({},self.observed|{"rootId":dig("d")})):
+            with self.subTest(changes=changes),tempfile.TemporaryDirectory() as tmp:
+                state=self.state(tmp,**changes);run,calls=self.docker_fake()
+                with patch.object(fixture,"intent_binding"),patch.object(fixture,"observe_loaded",return_value=(observed,{})),patch.object(fixture,"docker",side_effect=run):
+                    with self.assertRaises(ValueError):fixture.cleanup_owned_loaded_tag(state)
+                self.assertFalse(any(c[:2]==("image","rm") for c in calls))
+
+    def test_preexisting_image_only_reference_and_absent_tag_do_not_delete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=self.state(tmp,preexistingImageIds=[dig("a")]);run,calls=self.docker_fake(other_tags=[self.tag])
+            with patch.object(fixture,"intent_binding"),patch.object(fixture,"observe_loaded",return_value=(self.observed,{})),patch.object(fixture,"docker",side_effect=run):
+                with self.assertRaises(ValueError):fixture.cleanup_owned_loaded_tag(state)
+            self.assertFalse(any(c[:2]==("image","rm") for c in calls))
+        with tempfile.TemporaryDirectory() as tmp:
+            state=self.state(tmp,buildExitCodeZero=False);run,calls=self.docker_fake(present=False)
+            with patch.object(fixture,"intent_binding"),patch.object(fixture,"docker",side_effect=run):
+                self.assertEqual(fixture.cleanup_owned_loaded_tag(state),"tag-absent")
+            self.assertFalse(any(c[:2]==("image","rm") for c in calls))
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(fixture.cleanup_owned_loaded_tag(Path(tmp)),"creation-not-started")
+
+    def test_prepare_writes_intent_before_build_and_retires_on_actual_archive_rejection(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp);present=False;removed=[]
+            def build(command,**kwargs):
+                nonlocal present
+                intent=json.loads((state/fixture.INTENT).read_bytes())
+                self.assertTrue(intent["tagAbsentBeforeBuild"]);self.assertEqual(intent["phase"],"building")
+                self.assertEqual(command[command.index("--tag")+1],intent["tag"])
+                fixture.write_json(state/"build-metadata.json",self.raw);present=True
+                return SimpleNamespace(returncode=0)
+            def docker(*args,**kwargs):
+                nonlocal present
+                if args[:4]==("image","ls","--no-trunc","-q"):return dig("a") if present else ""
+                if args[:2]==("image","save"):return ""
+                if args[:3]==("container","ls","-aq"):return ""
+                if args[:2]==("image","rm"):
+                    self.assertEqual(args[2],json.loads((state/fixture.INTENT).read_bytes())["tag"])
+                    self.assertTrue(present);present=False;removed.append(args[2]);return ""
+                raise AssertionError(args)
+            local={"Id":dig("a"),"RootFS":{"Layers":[dig("c")]}}
+            with patch.object(fixture,"source_context",return_value={"source":"b"*40}),patch.object(fixture,"engine",return_value="synthetic-daemon"),\
+                 patch.object(fixture,"docker_api_versions",return_value=("1.48","1.48")),patch.object(fixture,"image_roots",return_value=[]),\
+                 patch.object(fixture,"docker",side_effect=docker),patch.object(fixture,"observe_loaded",return_value=(self.observed,local)),\
+                 patch.object(fixture.subprocess,"run",side_effect=build),patch.object(fixture,"bind_archive",side_effect=ValueError("actual archive rejected")):
+                with self.assertRaisesRegex(ValueError,"actual archive rejected"):fixture.prepare(state)
+            self.assertFalse(present);self.assertEqual(len(removed),1);self.assertFalse((state/fixture.STATE).exists())
+            intent=json.loads((state/fixture.INTENT).read_bytes());self.assertEqual(intent["cleanupStatus"],"tag-retired")
+            self.assertTrue(intent["metadataLinkVerified"]);self.assertEqual(intent["actualLoaded"],self.observed)
+
+    def test_prepare_preexisting_unique_tag_fails_before_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)
+            with patch.object(fixture,"source_context",return_value={"source":"b"*40}),patch.object(fixture,"engine",return_value="synthetic-daemon"),\
+                 patch.object(fixture,"docker_api_versions",return_value=("1.48","1.48")),patch.object(fixture,"docker",return_value=dig("a")),\
+                 patch.object(fixture.subprocess,"run") as build:
+                with self.assertRaises(ValueError):fixture.prepare(state)
+                build.assert_not_called();self.assertFalse((state/fixture.INTENT).exists())
 
 
 class LifecycleProof(unittest.TestCase):
