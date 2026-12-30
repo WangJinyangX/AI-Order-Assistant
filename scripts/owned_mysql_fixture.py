@@ -302,7 +302,7 @@ def cleanup_owned_loaded_tag(state):
                 "owned tag remains; removing the only reference could remove a pre-existing image")
     # Recheck exact same daemon, selected image and tag immediately before mutation.
     checked(observe_loaded(intent)[0]==observed,"owned tag remains; actual image changed before cleanup")
-    docker("image","rm",intent["tag"])
+    docker("image","rm","--no-prune",intent["tag"])
     checked(not docker("image","ls","--no-trunc","-q",intent["tag"]),"unique test image tag still exists")
     intent["cleanupStatus"]="tag-retired";update_json(path,intent);return "tag-retired"
 

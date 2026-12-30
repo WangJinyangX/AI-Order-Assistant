@@ -151,7 +151,7 @@ class PartialBuildCleanup(unittest.TestCase):
             if args[:4]==("image","ls","--no-trunc","-q"):return dig("a") if present else ""
             if args[:3]==("container","ls","-aq"):return ""
             if args[:2]==("image","inspect"):return json.dumps(other_tags or [])
-            if args==("image","rm",self.tag):present=False;return ""
+            if args==("image","rm","--no-prune",self.tag):present=False;return ""
             raise AssertionError(args)
         return run,calls
 
@@ -161,7 +161,7 @@ class PartialBuildCleanup(unittest.TestCase):
             with patch.object(fixture,"intent_binding"),patch.object(fixture,"observe_loaded",return_value=(self.observed,{})),patch.object(fixture,"docker",side_effect=run):
                 self.assertFalse((state/fixture.STATE).exists())
                 self.assertEqual(fixture.cleanup_owned_loaded_tag(state),"tag-retired")
-            self.assertEqual([c for c in calls if c[:2]==("image","rm")],[("image","rm",self.tag)])
+            self.assertEqual([c for c in calls if c[:2]==("image","rm")],[("image","rm","--no-prune",self.tag)])
 
     def test_partial_unknown_load_or_changed_id_is_never_deleted(self):
         for changes,observed in (({"buildExitCodeZero":False},self.observed),({"metadataLinkVerified":False},self.observed),
@@ -203,8 +203,8 @@ class PartialBuildCleanup(unittest.TestCase):
                 if args[:2]==("image","save"):return ""
                 if args[:3]==("container","ls","-aq"):return ""
                 if args[:2]==("image","rm"):
-                    self.assertEqual(args[2],json.loads((state/fixture.INTENT).read_bytes())["tag"])
-                    self.assertTrue(present);present=False;removed.append(args[2]);return ""
+                    self.assertEqual(args,("image","rm","--no-prune",json.loads((state/fixture.INTENT).read_bytes())["tag"]))
+                    self.assertTrue(present);present=False;removed.append(args[3]);return ""
                 raise AssertionError(args)
             local={"Id":dig("a"),"RootFS":{"Layers":[dig("c")]}}
             with patch.object(fixture,"source_context",return_value={"source":"b"*40}),patch.object(fixture,"engine",return_value="synthetic-daemon"),\
