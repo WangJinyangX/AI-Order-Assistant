@@ -14,7 +14,10 @@ RUN --mount=type=cache,id=ai-order-go-mod,target=/go/pkg/mod \
     && tar -xzf /tmp/ui.tar.gz -C web/ui \
     && bash scripts/compress_assets.sh \
     && go get github.com/klauspost/compress@v1.20.3 golang.org/x/net@v0.64.0 golang.org/x/crypto@v0.60.0 \
-        go.opentelemetry.io/otel/sdk@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 \
+        go.opentelemetry.io/otel/sdk@v1.48.0 go.opentelemetry.io/otel/trace@v1.48.0 \
+        go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 \
+        go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 \
+        go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0 \
     && go mod verify \
     && go test -mod=readonly golang.org/x/net/html golang.org/x/crypto/bcrypt
 RUN --mount=type=cache,id=ai-order-go-mod,target=/go/pkg/mod \
@@ -45,4 +48,4 @@ LABEL org.opencontainers.image.revision=$VCS_REF \
     com.ai-order.security.compress="v1.20.3" \
     com.ai-order.security.x-net="v0.64.0" \
     com.ai-order.security.x-crypto="v0.60.0" \
-    com.ai-order.security.otel="v1.47.0"
+    com.ai-order.security.otel="v1.48.0"

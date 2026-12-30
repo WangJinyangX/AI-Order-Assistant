@@ -171,5 +171,68 @@ class PublicDiagnostics(unittest.TestCase):
                 self.assertNotIn(MARKER,json.dumps(d.data))
 
 
+
+class MavenRealmCategoryTests(unittest.TestCase):
+    """Only synthetic AWK inputs; never run Maven or read its logs."""
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        cls.awk=shutil.which("awk")
+        if not cls.awk and os.name=="nt":
+            git=shutil.which("git")
+            candidate=Path(git).parent.parent/"usr/bin/awk.exe" if git else None
+            if candidate is not None and candidate.is_file(): cls.awk=str(candidate)
+        if not cls.awk:
+            if os.environ.get("GITHUB_ACTIONS")=="true": raise RuntimeError("The runner must provide awk")
+            raise unittest.SkipTest("awk unavailable on this local host")
+        cls.script=Path(__file__).resolve().parents[1]/"java-gateway/maven-realm.awk"
+        cls.coord=b"[DEBUG] Populating class realm plugin>g:a:1\n[DEBUG]   Included: g:dep:jar:1\n"
+        cls.private=MARKER.encode("ascii")
+        cls.categories=("dependency-resolution","compile","test","plugin","config","unknown")
+        cls.errors=(b"[ERROR] Could not resolve dependencies for project synthetic\n"
+                    b"[ERROR] COMPILATION ERROR :\n"
+                    b"[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.0:test (default-test)\n"
+                    b"Caused by: org.apache.maven.plugin.PluginResolutionException: synthetic\n"
+                    b"[ERROR] Non-resolvable parent POM for synthetic\n[ERROR] "+cls.private+b"\n"
+                    b"[DEBUG] "+cls.private+b" DependencyResolutionException\n")
+
+    def run_awk(self, data, *, enabled=True, environment=ENV, expected_exit=0, coords=True):
+        proc=subprocess.run([self.awk,"-v","public_diagnostic="+str(int(enabled)),"-f",str(self.script)],
+                            input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15,
+                            env={**os.environ,**environment})
+        self.assertEqual(proc.returncode,expected_exit)
+        self.assertEqual(proc.stdout.splitlines(),[b"plugin>g:a:1|g:dep:jar:1"] if coords else [])
+        self.assertNotIn(self.private,proc.stdout+proc.stderr)
+        return proc.stderr
+
+    def assert_diagnostic(self, stderr, counts, rejected=False):
+        row=json.loads(stderr)
+        self.assertEqual(set(row),{"schema","kind","identity","observedErrorLines","categories","realmFilterRejected","observationOnly"})
+        self.assertEqual((row["schema"],row["kind"]),("a1-public-ci-diagnostic-v1","maven-error-categories"))
+        self.assertEqual(row["identity"],{"run":int(ENV["GITHUB_RUN_ID"]),"attempt":1,"source":ENV["GITHUB_SHA"]})
+        self.assertEqual(row["categories"],counts)
+        self.assertEqual(row["observedErrorLines"],sum(counts.values()))
+        self.assertIs(row["realmFilterRejected"],rejected); self.assertIs(row["observationOnly"],True)
+
+    def test_category_counts_only(self):
+        self.assert_diagnostic(self.run_awk(self.coord+self.errors),dict.fromkeys(self.categories,1))
+
+    def test_opt_in_and_host_binding(self):
+        self.assertEqual(self.run_awk(self.coord+self.errors,enabled=False),b"")
+        for k,v in (("GITHUB_REPOSITORY","synthetic/other"),("GITHUB_SHA",MARKER),("GITHUB_RUN_ID","1e3"),("RUNNER_ENVIRONMENT","self-hosted")):
+            with self.subTest(key=k):
+                self.assertEqual(self.run_awk(self.coord+self.errors,environment={**ENV,k:v}),b"")
+
+    def test_original_coordinate_rejection(self):
+        self.assert_diagnostic(self.run_awk(self.coord+b"[DEBUG]   Included: malformed coord with spaces\n",expected_exit=2),dict.fromkeys(self.categories,0),True)
+
+    def test_no_error_not_a_success_claim(self):
+        self.assert_diagnostic(self.run_awk(self.coord),dict.fromkeys(self.categories,0))
+
+    def test_unknown_and_unrelated_debug(self):
+        self.assert_diagnostic(self.run_awk(b"[ERROR] "+self.private+b"\n",coords=False),{**dict.fromkeys(self.categories,0),"unknown":1})
+        self.assert_diagnostic(self.run_awk(b"[DEBUG] PluginResolutionException "+self.private+b"\n",coords=False),dict.fromkeys(self.categories,0))
+
+
 if __name__=="__main__":
     unittest.main()

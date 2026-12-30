@@ -1,0 +1,771 @@
+{
+  "schemaVersion": 1,
+  "kind": "go-additional",
+  "scope": "Exact official corresponding Go source archives and build descriptors, with all recorded original license/notice bodies, for OpenTelemetry 1.48.0 / 0.24.0 and the six companion versions selected by the project Caddy Go 1.27.5 module resolver. Runtime and stage linkage and full verification remain independently checked.",
+  "materials": [
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.48.0.zip",
+      "goH1": "h1:+B+p9J2Mt8jNFzbQddQzBt5dcwIzjYZVeRE1pPaTI6Y=",
+      "sha256": "9009f8ea1c6350065e55fbfa59cd7eea82429629aa94b747cc076a0cb6a229e7",
+      "bytes": 5013894,
+      "component": "go.opentelemetry.io/otel",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.48.0.mod",
+      "sha256": "c5af9f7aea16e9482cd9a50e297367e059e30d7bd26061a219df3881c64c7eb9",
+      "bytes": 642,
+      "goModH1": "h1:eZOWPvdtyhR+5xJ4z53+JXD94Kb6ulSVbRYF5s3Ez9s=",
+      "component": "go.opentelemetry.io/otel",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc/@v/v0.24.0.zip",
+      "goH1": "h1:KVZbqtAf5shQAfbcWZsxCRiUhxfLuTfGpwhrn9HoFuE=",
+      "sha256": "7dfb42f26f11040733b64c8eb21e586c899b92d881aaf33e6e10db80818b0cf8",
+      "bytes": 79112,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+      "version": "v0.24.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc/@v/v0.24.0.mod",
+      "sha256": "a411ee03ae373a2f2128290e9b85b3898251aa3c042e9a0cfe1c3c3fb2941b1d",
+      "bytes": 1986,
+      "goModH1": "h1:YmUDdPAnRg3rWqxuBAzokISBEbqzWpavtn25Cpw3OGM=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+      "version": "v0.24.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.24.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+      "version": "v0.24.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp/@v/v0.24.0.zip",
+      "goH1": "h1:nU6KeHUhxNGvgMS51MRmfJRQibbE/BL60NG7TxKLeZU=",
+      "sha256": "c60d46185bc49fa8763f2d44172fb583b3a91b112cbde635eacc7e570a153a3f",
+      "bytes": 79688,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+      "version": "v0.24.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp/@v/v0.24.0.mod",
+      "sha256": "d60ab7a91f454534ed3a356e23ca74c221f1b55ce2c0342642947e6587b5e728",
+      "bytes": 1651,
+      "goModH1": "h1:z35lW3UxqaqpPkgc3ghOr4Ha2aminOj5bRs1xmzyapg=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+      "version": "v0.24.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.24.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+      "version": "v0.24.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc/@v/v1.48.0.zip",
+      "goH1": "h1:CKd9RVqqmcLGld85lD3Din44N924BVhSqfChCRhT0N0=",
+      "sha256": "3dc7ba30b548d687d5c2de8378c4074fd99161bf5bcd43f3e8dbad80b517d720",
+      "bytes": 103700,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc/@v/v1.48.0.mod",
+      "sha256": "c424f505a178bb526c950837ae32d1a4d5147f23dc423e3266fee5a424cb899d",
+      "bytes": 1742,
+      "goModH1": "h1:qUGkqTDVgaij20bHNImxin2i6N2lGtaJmEtFKrOSRkM=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp/@v/v1.48.0.zip",
+      "goH1": "h1:00w9xOQRiXJHmWbFf1Dzff0PrEln/xzKllXGQszKkkU=",
+      "sha256": "e1da82b51a0cb27ea561edbd93180a17c1311e89beba9fcd33452d79755c33bf",
+      "bytes": 105848,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp/@v/v1.48.0.mod",
+      "sha256": "cafef88e26b0849d0d7eaf7c2693423b1588d387a69c508e962046c56762e24a",
+      "bytes": 1407,
+      "goModH1": "h1:6cidiC3kozfzjGSrqmP5e3+E98gukxseRiMD4+IZUWU=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/@v/v1.48.0.zip",
+      "goH1": "h1:CuXLX0J8TrokZ6C1XmBYlJgQzVl2GTtMcY5jE23t/hg=",
+      "sha256": "afc49b59664cc1654942739d327f2a6982f67bc05a266d7afce5144e0b505488",
+      "bytes": 27574,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/@v/v1.48.0.mod",
+      "sha256": "57c72dc0116eed9e5f18d6044078128583d3f48e933f72143b4802cf64aa7537",
+      "bytes": 1222,
+      "goModH1": "h1:OyW2/YjD4TPITIypYuWhLzJ7ko8A9NBPWfxUp36FPr8=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc/@v/v1.48.0.zip",
+      "goH1": "h1:/OfvskqWS/gpFk8Uoj9uY1eUS3Ib39LR7CXOxp1RS5E=",
+      "sha256": "0d64e070620f6798081ebb9c93ef5f404e105da6b8326e9efe0877b44f4f98e7",
+      "bytes": 82461,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc/@v/v1.48.0.mod",
+      "sha256": "701faf22311e21e22fda913f2118c0f7830a1ce5c7e1995df2cafabc229b62ec",
+      "bytes": 1791,
+      "goModH1": "h1:Az3TuNq1sgPO6CMdWq0jyHloxQmWuou1gHr/JV8ieJU=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp/@v/v1.48.0.zip",
+      "goH1": "h1:VU+LgQ5ZCS4JUr8xFjkSDRHVGgtbP8uKDG1XiQvwFFg=",
+      "sha256": "d09e7d4e5c9ae7661daef8971afd57d334674602b060c687b91c8d3a9218c2a3",
+      "bytes": 100191,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp/@v/v1.48.0.mod",
+      "sha256": "bdde6a1caa6e0ddf38dd2dbf37f3b816ea7dae9cd859a907cba0a2531969cc2b",
+      "bytes": 1776,
+      "goModH1": "h1:/XhwmD+kqbGuJZrNYKdkuP6ysLv9FBVfps7XEb4hPCc=",
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--log@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/log/@v/v1.48.0.zip",
+      "goH1": "h1:End7kfHjTOT7m2aQxasIeXyk03VkGja8OLy/z11DzOw=",
+      "sha256": "6d3a4b3ebef6ac7457cfed13954a1a7427f1ffa0f5ac1f7b5ecefd46a33d153e",
+      "bytes": 32587,
+      "component": "go.opentelemetry.io/otel/log",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--log@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/log/@v/v1.48.0.mod",
+      "sha256": "390fa50c532261cb314ad91e990d1abe2486a4fb17586a316314d0b78fc9cad7",
+      "bytes": 723,
+      "goModH1": "h1:J2AqJn5ckRJ/7/gAyI1tvhuy/kjMuKrbnDZ7mkkHPE8=",
+      "component": "go.opentelemetry.io/otel/log",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--log@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--log@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/log@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/log",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--metric@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/metric/@v/v1.48.0.zip",
+      "goH1": "h1:cnE2xH39/AzZLwuCs5Z8f0y92kdskuAz25cSU+tCXiA=",
+      "sha256": "c881d3be3164cde9daed51ac9ea6ae0d59eb8ccee487e9a6512e2e274f832597",
+      "bytes": 38849,
+      "component": "go.opentelemetry.io/otel/metric",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--metric@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/metric/@v/v1.48.0.mod",
+      "sha256": "034b73ddce62ae2321126cb4ae089a294fd5f05ba5f7f1b2c2565b7fe01eaae1",
+      "bytes": 677,
+      "goModH1": "h1:sgzQ/mqhJzbrA2xUtO3Bh7bqoDwZxtuE1tXBJfS9Lhw=",
+      "component": "go.opentelemetry.io/otel/metric",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--metric@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--metric@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/metric@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/metric",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--sdk@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.48.0.zip",
+      "goH1": "h1:qlsDCB0xHG2Fp0MRlPAIoK/I7aMKKJJJCbLfY7U7uQI=",
+      "sha256": "ccb1ab7e1972e6bf382977c355605f5019ecd7593985faab6206b3e6058237a7",
+      "bytes": 198005,
+      "component": "go.opentelemetry.io/otel/sdk",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--sdk@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.48.0.mod",
+      "sha256": "0a471963f0aa73934302c3690e4bb41c12418a7e87adb114104f661cecf7f1bb",
+      "bytes": 1022,
+      "goModH1": "h1:FrKDqW0po4chr9XJ48sR8borRbMZ/ym10xrMWQETzFM=",
+      "component": "go.opentelemetry.io/otel/sdk",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--sdk@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--sdk@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/sdk@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/sdk",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--sdk--log@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/log/@v/v1.48.0.zip",
+      "goH1": "h1:sZtoUKejhc8aGvNw1xpxA81XP5OP7wCMHHKnbpo7Lo4=",
+      "sha256": "4c23581c954bc545f0970f979190439ea7130e41a2527474521ab4bbb0d11932",
+      "bytes": 111495,
+      "component": "go.opentelemetry.io/otel/sdk/log",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--sdk--log@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/log/@v/v1.48.0.mod",
+      "sha256": "af51adab4aa8cfc5780bebf3feddd26cf3037ddb0c14a41f4a3664719272dca0",
+      "bytes": 1100,
+      "goModH1": "h1:sK0GNDLXMhBcYaSVBJ4wxCMcBO+bvO4OyARi9zxLPSw=",
+      "component": "go.opentelemetry.io/otel/sdk/log",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--sdk--log@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--sdk--log@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/sdk/log@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/sdk/log",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--sdk--metric@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/metric/@v/v1.48.0.zip",
+      "goH1": "h1:zu7cDV8E+M/ZMSHuG4xXp+mJerzJZ9Gvd9PVqzPPa4s=",
+      "sha256": "e8b1b9e57a9924b1c69c222ae3abc93c75df48e9277b1dc64f04e3d2ae2066e2",
+      "bytes": 316855,
+      "component": "go.opentelemetry.io/otel/sdk/metric",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--sdk--metric@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/metric/@v/v1.48.0.mod",
+      "sha256": "bacf1f7f5bb30973b3442edd12cd072248b67a89d0a20d3c5d18a0aa1cc5ad30",
+      "bytes": 1055,
+      "goModH1": "h1:QuH0bjjuGpdityXBrF3+JmVRvyvKRJeCk3NxBgiQzCo=",
+      "component": "go.opentelemetry.io/otel/sdk/metric",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--sdk--metric@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--sdk--metric@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/sdk/metric@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/sdk/metric",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--trace@v1.48.0.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.48.0.zip",
+      "goH1": "h1:iHfNaHEbGEuR+KbEI9A53POz65oqZN4Et+QcRma2iGk=",
+      "sha256": "f43f6417f9153874ae0b1edcbe41ede50e4f7ef593e443eab547b03a8e1588c1",
+      "bytes": 80866,
+      "component": "go.opentelemetry.io/otel/trace",
+      "version": "v1.48.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--otel--trace@v1.48.0.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.48.0.mod",
+      "sha256": "5bad064c7fdac2e0d7d72c4e0d90f56ea83f67a09750dce4f1eebf91fc95f33a",
+      "bytes": 472,
+      "goModH1": "h1:bwi5DwkYvU0t4AhGnAkfZ4YJDQosiB0zKnba7+bxvTU=",
+      "component": "go.opentelemetry.io/otel/trace",
+      "version": "v1.48.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--otel--trace@v1.48.0.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--otel--trace@v1.48.0.zip",
+      "archiveMember": "go.opentelemetry.io/otel/trace@v1.48.0/LICENSE",
+      "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+      "bytes": 12892,
+      "component": "go.opentelemetry.io/otel/trace",
+      "version": "v1.48.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip",
+      "sourceURL": "https://proxy.golang.org/github.com/grpc-ecosystem/grpc-gateway/v2/@v/v2.34.0.zip",
+      "goH1": "h1:vzlTzzi4tHLa/JQdIE5LeXw6SEX5EVVhq/VPqKHnKOk=",
+      "sha256": "8c466c5ca5120d5df3ecd8e3c44ef22262b6fd8cea624689685beb885bdba80b",
+      "bytes": 832258,
+      "component": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.34.0",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.mod",
+      "sourceURL": "https://proxy.golang.org/github.com/grpc-ecosystem/grpc-gateway/v2/@v/v2.34.0.mod",
+      "sha256": "5b88fe08bedf10f6700cf8286f44dd0ea7397de758875f7865668963c4e0c330",
+      "bytes": 956,
+      "goModH1": "h1:FHXQZnW5pA0txiMr3jApv9uNJzZ+7mYZd+u+PPenCFU=",
+      "component": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.34.0",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip/LICENSE",
+      "archivePath": "go/module-sources/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip",
+      "archiveMember": "github.com/grpc-ecosystem/grpc-gateway/v2@v2.34.0/LICENSE",
+      "sha256": "a15b1d1b168954c92ff7fb1620382418f7c72f4f4d251ee791d1098ad68ab0c4",
+      "bytes": 1511,
+      "component": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.34.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip/internal/casing/LICENSE.md",
+      "archivePath": "go/module-sources/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip",
+      "archiveMember": "github.com/grpc-ecosystem/grpc-gateway/v2@v2.34.0/internal/casing/LICENSE.md",
+      "sha256": "20873bd48d04a4e4075ee881ec2a5f3a3b14bf4920018b1131a7c52ec9b4a318",
+      "bytes": 1486,
+      "component": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.34.0",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--auto--sdk@v1.2.2.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/auto/sdk/@v/v1.2.2.zip",
+      "goH1": "h1:ErNn7NW2t1F9CFBLb9iyPMyLRbcEd07l5m/StCe9AEE=",
+      "sha256": "16d20367c5d84dfe78844eea134c5bdd4abdf6f42a4ec2be127c22e12ef185b9",
+      "bytes": 46499,
+      "component": "go.opentelemetry.io/auto/sdk",
+      "version": "v1.2.2",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--auto--sdk@v1.2.2.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/auto/sdk/@v/v1.2.2.mod",
+      "sha256": "4556d02f413a414c30020d43da875efe97d016ec83c45b0c0cfff295a490c6a5",
+      "bytes": 272,
+      "goModH1": "h1:Ca3X8ec6gdTYjAirla//dnp05ECtQPfN4Ut74OJLVsQ=",
+      "component": "go.opentelemetry.io/auto/sdk",
+      "version": "v1.2.2",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--auto--sdk@v1.2.2.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--auto--sdk@v1.2.2.zip",
+      "archiveMember": "go.opentelemetry.io/auto/sdk@v1.2.2/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "component": "go.opentelemetry.io/auto/sdk",
+      "version": "v1.2.2",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.yaml.in--yaml--v3@v3.0.6.zip",
+      "sourceURL": "https://proxy.golang.org/go.yaml.in/yaml/v3/@v/v3.0.6.zip",
+      "goH1": "h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=",
+      "sha256": "5ec6b154ced05b5fe8b15aef1287d647a70c9a53f43aa14e42d2bb5aee6cffac",
+      "bytes": 112444,
+      "component": "go.yaml.in/yaml/v3",
+      "version": "v3.0.6",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.yaml.in--yaml--v3@v3.0.6.mod",
+      "sourceURL": "https://proxy.golang.org/go.yaml.in/yaml/v3/@v/v3.0.6.mod",
+      "sha256": "4bf9de8891d4d71507d92568022f8241fb828d8d0a6c9204c130bf030f3e3b2f",
+      "bytes": 275,
+      "goModH1": "h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=",
+      "component": "go.yaml.in/yaml/v3",
+      "version": "v3.0.6",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.yaml.in--yaml--v3@v3.0.6.zip/LICENSE",
+      "archivePath": "go/module-sources/go.yaml.in--yaml--v3@v3.0.6.zip",
+      "archiveMember": "go.yaml.in/yaml/v3@v3.0.6/LICENSE",
+      "sha256": "d18f6323b71b0b768bb5e9616e36da390fbd39369a81807cca352de4e4e6aa0b",
+      "bytes": 2151,
+      "component": "go.yaml.in/yaml/v3",
+      "version": "v3.0.6",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.yaml.in--yaml--v3@v3.0.6.zip/NOTICE",
+      "archivePath": "go/module-sources/go.yaml.in--yaml--v3@v3.0.6.zip",
+      "archiveMember": "go.yaml.in/yaml/v3@v3.0.6/NOTICE",
+      "sha256": "f6c2dd3a67b576eafb89b80200b8b1627230bf3821a0c14cb99a22ac19107d00",
+      "bytes": 560,
+      "component": "go.yaml.in/yaml/v3",
+      "version": "v3.0.6",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.zip",
+      "sourceURL": "https://proxy.golang.org/golang.org/x/exp/@v/v0.0.0-20261113113407-e3970619a1a4.zip",
+      "goH1": "h1:lfvjMWyv5q5oJgIhGfBDf7Szvu8POtgSpMy2XbXlEFs=",
+      "sha256": "0ecdcbef74fa09f0927b6f48ad7225741c6fb4f26fe8bb24fc69e3ed97a1551f",
+      "bytes": 671504,
+      "component": "golang.org/x/exp",
+      "version": "v0.0.0-20261113113407-e3970619a1a4",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.mod",
+      "sourceURL": "https://proxy.golang.org/golang.org/x/exp/@v/v0.0.0-20261113113407-e3970619a1a4.mod",
+      "sha256": "37378f5cab37aac2fd17fa519b29a989688145344853e4c578ba6710f87aede5",
+      "bytes": 340,
+      "goModH1": "h1:J3U+E8RzytcGvwz+uJuAP4zULJ2TkAQBnmPZMexpdXs=",
+      "component": "golang.org/x/exp",
+      "version": "v0.0.0-20261113113407-e3970619a1a4",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.zip/LICENSE",
+      "archivePath": "go/module-sources/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.zip",
+      "archiveMember": "golang.org/x/exp@v0.0.0-20261113113407-e3970619a1a4/LICENSE",
+      "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+      "bytes": 1453,
+      "component": "golang.org/x/exp",
+      "version": "v0.0.0-20261113113407-e3970619a1a4",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip",
+      "sourceURL": "https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20261202194610-22e8acf14972.zip",
+      "goH1": "h1:gCcQH4NWwNzKNSZECKA7HFLmPqPzLjpi1wdn/9jHybE=",
+      "sha256": "762d9a29e848ffc95569f7b5da895bf26c899051f1399909165c5ff0feb347c7",
+      "bytes": 239821,
+      "component": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.mod",
+      "sourceURL": "https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20261202194610-22e8acf14972.mod",
+      "sha256": "7c75c48cf0b1cc680a08bc1d7620c517511573d583e7441605797f9dd972adc5",
+      "bytes": 348,
+      "goModH1": "h1:T2EZt+uhefg9Jhmovc6NLhtwf6cJnFAk1UDcWG5zS9k=",
+      "component": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE",
+      "archivePath": "go/module-sources/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip",
+      "archiveMember": "google.golang.org/genproto/googleapis/api@v0.0.0-20261202194610-22e8acf14972/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "component": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip",
+      "sourceURL": "https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20261202194610-22e8acf14972.zip",
+      "goH1": "h1:+HvG6t+1Owr+0YLuHo6vnpgP1MvAqlpovMQ2QIMKNsg=",
+      "sha256": "dac587d06ce43bd403ec97de07f01bedfa85643223582958e204a03073159043",
+      "bytes": 40889,
+      "component": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.mod",
+      "sourceURL": "https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20261202194610-22e8acf14972.mod",
+      "sha256": "cc87a436b5812cd113ef688ec9252354ecd570f2f58095ad3d1d45e0a4a15f1a",
+      "bytes": 105,
+      "goModH1": "h1:OaIUM3+LpYcK2GXM4FTmhWoIq371Owdr+Cc7/BsYHHc=",
+      "component": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE",
+      "archivePath": "go/module-sources/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip",
+      "archiveMember": "google.golang.org/genproto/googleapis/rpc@v0.0.0-20261202194610-22e8acf14972/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "component": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "license-notice-body"
+      ]
+    }
+  ]
+}
