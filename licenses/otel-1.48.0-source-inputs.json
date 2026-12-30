@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "go-additional",
-  "scope": "Exact official corresponding Go source archives and build descriptors, with all recorded original license/notice bodies, for OpenTelemetry 1.48.0 / 0.24.0 and the six companion versions selected by the project Caddy Go 1.27.5 module resolver. Runtime and stage linkage and full verification remain independently checked.",
+  "scope": "Exact official corresponding Go source archives and build descriptors, with all recorded original license/notice bodies, for OpenTelemetry 1.48.0 / 0.24.0 and the six companion versions selected by the project Caddy Go 1.27.5 module resolver. Runtime and stage linkage and full verification remain independently checked. Two additional actual selected transitive archives and their original notices complete the archive checksums required by the hosted Caddy readonly test stage.",
   "materials": [
     {
       "localPath": "go/module-sources/go.opentelemetry.io--otel@v1.48.0.zip",
@@ -763,6 +763,80 @@
       "bytes": 11358,
       "component": "google.golang.org/genproto/googleapis/rpc",
       "version": "v0.0.0-20261202194610-22e8acf14972",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/github.com--cenkalti--backoff--v7@v7.0.3.zip",
+      "sourceURL": "https://proxy.golang.org/github.com/cenkalti/backoff/v7/@v/v7.0.3.zip",
+      "goH1": "h1:oJlXCmDgfNcGYViwioz1cZ1kHebejP4OLfJ/gqMQVWA=",
+      "sha256": "ed7999d3c564df960b43b0e749c66479e66f5add1caef24c7084b2948b8af024",
+      "bytes": 26451,
+      "component": "github.com/cenkalti/backoff/v7",
+      "version": "v7.0.3",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/github.com--cenkalti--backoff--v7@v7.0.3.mod",
+      "sourceURL": "https://proxy.golang.org/github.com/cenkalti/backoff/v7/@v/v7.0.3.mod",
+      "sha256": "42ba262e7357ae6c3b5c0c38a68bf93c1911ef7709ebd85b0375245393d06b48",
+      "bytes": 47,
+      "goModH1": "h1:qcKBGwsu4hpxHtQ8tWYsQ+ifzx2+sS+Xx/3jfe30lI8=",
+      "component": "github.com/cenkalti/backoff/v7",
+      "version": "v7.0.3",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/github.com--cenkalti--backoff--v7@v7.0.3.zip/LICENSE",
+      "archivePath": "go/module-sources/github.com--cenkalti--backoff--v7@v7.0.3.zip",
+      "archiveMember": "github.com/cenkalti/backoff/v7@v7.0.3/LICENSE",
+      "sha256": "5c0476add4c38b55d0ed5ac11b85e00c38f26e1caee20dfe3ab58190103d1fbc",
+      "bytes": 1077,
+      "component": "github.com/cenkalti/backoff/v7",
+      "version": "v7.0.3",
+      "roles": [
+        "license-notice-body"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/proto/slim/otlp/@v/v1.11.1.zip",
+      "goH1": "h1:qf2OA3kQcIDXh3q7b6kc0IzRe8BFXlVIlH5uaOACrVQ=",
+      "sha256": "4c8eff3656f80a3add2f877afa5fdd3db001e584be30719c14a2f97121640d05",
+      "bytes": 56071,
+      "component": "go.opentelemetry.io/proto/slim/otlp",
+      "version": "v1.11.1",
+      "roles": [
+        "corresponding-source",
+        "original-licenses-notices"
+      ]
+    },
+    {
+      "localPath": "go/module-sources/go.opentelemetry.io--proto--slim--otlp@v1.11.1.mod",
+      "sourceURL": "https://proxy.golang.org/go.opentelemetry.io/proto/slim/otlp/@v/v1.11.1.mod",
+      "sha256": "3e9242e4112f161897917158c87d16700e438f6d9f734de3a29723d8d9a9ddb3",
+      "bytes": 99,
+      "goModH1": "h1:15pWfj6/rYjQzyrC3ZGQoZ0rNgLqI/Lk+jFgYgV4UIE=",
+      "component": "go.opentelemetry.io/proto/slim/otlp",
+      "version": "v1.11.1",
+      "roles": [
+        "module-build-input"
+      ]
+    },
+    {
+      "localPath": "go/module-notices/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip/LICENSE",
+      "archivePath": "go/module-sources/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip",
+      "archiveMember": "go.opentelemetry.io/proto/slim/otlp@v1.11.1/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "component": "go.opentelemetry.io/proto/slim/otlp",
+      "version": "v1.11.1",
       "roles": [
         "license-notice-body"
       ]
