@@ -27,14 +27,14 @@ import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.*;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 @SpringBootTest
 @org.springframework.test.annotation.DirtiesContext(
     classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class ProviderPaymentsMySqlIntegrationTest {
-  static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(ProviderPaymentsMySqlIntegrationTest.class)
           .withDatabaseName("payment_contract")
           .withUsername("test")
           .withPassword("test");

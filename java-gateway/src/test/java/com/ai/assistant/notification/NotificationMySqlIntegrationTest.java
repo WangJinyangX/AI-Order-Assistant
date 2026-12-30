@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 /**
  * Actual MySQL events, cursors, isolation and task transitions; only the external SMS seam is
@@ -24,8 +24,8 @@ import org.testcontainers.containers.MySQLContainer;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NotificationMySqlIntegrationTest {
-  private final MySQLContainer<?> mysql =
-      new MySQLContainer<>("mysql:8.4")
+  private final OwnedMySqlFixture mysql =
+      new OwnedMySqlFixture(NotificationMySqlIntegrationTest.class)
           .withDatabaseName("notification_test")
           .withUsername("test")
           .withPassword("test");

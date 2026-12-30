@@ -13,16 +13,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 /** Ensures a fresh or pre-Flyway database reaches the same recorded schema without data loss. */
-@Testcontainers(disabledWithoutDocker = false)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FlywayMigrationIntegrationTest {
 
-  private static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  private static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(FlywayMigrationIntegrationTest.class)
           .withDatabaseName("ai_order_assistant_migration_test")
           .withUsername("test")
           .withPassword("test");

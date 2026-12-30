@@ -25,14 +25,14 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestContextManager;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 @SpringBootTest
 @org.springframework.test.annotation.DirtiesContext(
     classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class SupportIntegrationsMySqlIntegrationTest {
-  static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(SupportIntegrationsMySqlIntegrationTest.class)
           .withDatabaseName("support_test")
           .withUsername("test")
           .withPassword("test");

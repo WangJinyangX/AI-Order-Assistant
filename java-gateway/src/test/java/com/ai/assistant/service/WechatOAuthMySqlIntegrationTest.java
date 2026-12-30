@@ -28,14 +28,12 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 /** Real controller and MySQL transactions; only the remote OAuth HTTP boundary is replaced. */
-@Testcontainers(disabledWithoutDocker = false)
 class WechatOAuthMySqlIntegrationTest {
-  private static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  private static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(WechatOAuthMySqlIntegrationTest.class)
           .withDatabaseName("oauth_boundary_test")
           .withUsername("test")
           .withPassword("test");

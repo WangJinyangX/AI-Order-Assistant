@@ -93,12 +93,18 @@ V6 为校园增量迁移，V7–V9 补充支付、用户服务和通知。V10 �
 在仓库根目录执行以下源码检查，环境要求见[开发与协作](../CONTRIBUTING.md#环境与配置)。
 
 ```powershell
-mvn -B -ntp test -f java-gateway/pom.xml
+# PowerShell, from the repository root. Use a fresh temporary fixture scope.
+$fixture = Join-Path $env:TEMP ("ai-order-test-" + [Guid]::NewGuid().ToString("N"))
+python -B scripts/owned_mysql_fixture.py prepare --state $fixture
+python -B scripts/owned_mysql_fixture.py supervise --state $fixture --results (Join-Path $fixture "reports") --require-all -- mvn -B -ntp test
+python -B scripts/owned_mysql_fixture.py cleanup-image --state $fixture
 node scripts/check-static-js.mjs
 Push-Location agent-service
 python -m unittest discover -s tests -v
 Pop-Location
 ```
+
+数据库测试使用本次实际构建并绑定源码、镜像配置及有序层的维护版 MySQL。每个原测试类仍使用独立容器、数据卷和本机回环端口；监督器不读取日常环境。如果强制中断，保留临时记录，执行相同 `--state` 的 `sweep` 精确回收已核实的测试容器和卷，再用 `cleanup-image` 回收独有且无消费者的测试镜像标签。禁止全局清理。
 
 浏览器验收会写入合成数据。先按[验证与压测](operations.md#验证与压测)启动隔离项目 `ai-order-clean`，并在同一 PowerShell 窗口设置 `$playwrightModule` 和 `$browserPath`。以下两条命令必须指向同一套环境，如需更换，须同时满足[库存检查的项目名白名单](../scripts/check-load-invariants.py)和[浏览器脚本的端口限制](operations.md#验证与压测)，并在两条命令中指定同一份 `--env-file`。
 

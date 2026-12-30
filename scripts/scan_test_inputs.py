@@ -64,6 +64,7 @@ def main():
     p.add_argument("--npm", type=Path, required=True)
     p.add_argument("--test-images", type=Path, required=True)
     p.add_argument("--python-work", type=Path, required=True)
+    p.add_argument("--owned-fixture-state",type=Path)
     args = p.parse_args()
     checked(os.getenv("GITHUB_ACTIONS") == "true", "intended for the disposable hosted test runner only")
     out = args.output.resolve()
@@ -123,7 +124,18 @@ def main():
         shutil.copyfile(ROOT / file, dest)
     maven_files = locked_files(maven, ["*.jar", "*.pom"])
     checked(any("maven-surefire-plugin/" in key for key in maven_files), "test Maven plugins not captured")
-    checked(any("testcontainers/" in key for key in maven_files), "test Maven dependency payload missing")
+    if args.owned_fixture_state:
+        # The scoped lifecycle adapter replaces only the old helper transport.
+        # Still measure every real input, even if unexpectedly retained old
+        # dependencies are present; never omit their raw package reports.
+        checked(any("mysql-connector-j/" in k and k.endswith(".jar") for k in maven_files)
+                and any("junit-jupiter" in k and k.endswith(".jar") for k in maven_files),
+                "actual Java database driver/test runner inputs missing")
+        old=[k for k in maven_files if k.endswith(".jar") and
+             (k.startswith("org/testcontainers/") or k.startswith("com/github/docker-java/"))]
+        if old:index["errors"]["owned-fixture-legacy-jars"]="unexpected actual old helper transport JARs"
+    else:
+        checked(any("testcontainers/" in key for key in maven_files), "test Maven dependency payload missing")
     write("resolved-maven-artifact-sha256.json", maven_files)
     from maven_plugin_realms import bind
     realm_source = ROOT/"load/results/maven-test-realm.txt"
@@ -194,11 +206,49 @@ def main():
     events = [json.loads(line) for line in args.test_images.read_text(encoding="utf-8").splitlines() if line]
     checked(events and all(not event.get("error") and DIGEST.fullmatch(event.get("imageIdAtCreate",""))
                            for event in events), "missing actual created test image ID")
+    owned=None
+    if args.owned_fixture_state:
+        from owned_mysql_fixture import state_path,verify_candidate,verify_events,receipt_identity,sha
+        state=state_path(args.owned_fixture_state)
+        owned=verify_candidate(state)
+        final=json.loads((ROOT/"load/results/mysql-fixture-final.json").read_bytes())
+        try:
+            checked(owned["context"]["source"]==index["source"] and final["scope"]==owned["scope"]
+                    and final["source"]==index["source"] and final["candidateSHA256"]==sha(state/"candidate.json")
+                    and final["completeOriginalFixtureSet"] and final["cleanupVerified"]
+                    and final["unknownScopeResources"]==0 and final["foreignSentinel"]["survived"]
+                    and final["foreignSentinel"]["retired"],"owned candidate/complete fixture cleanup receipt differs")
+            verify_events(events,final["instances"],owned)
+            from owned_mysql_fixture import EXPECTED_INVOCATIONS
+            suites=json.loads((ROOT/"load/results/mysql-fixture-suites.json").read_bytes())
+            checked(suites["source"]==index["source"] and suites["scope"]==owned["scope"]
+                    and suites["candidateSHA256"]==final["candidateSHA256"] and
+                    {k:v["tests"] for k,v in suites["suites"].items()}==EXPECTED_INVOCATIONS
+                    and all(DIGEST.fullmatch(v["reportSHA256"]) for v in suites["suites"].values()),
+                    "actual original per-suite invocation receipt differs")
+        except (ValueError,KeyError,TypeError) as exc:
+            index["errors"]["owned-fixture-coverage"]="actual test fixture, event or cleanup identity differs"
+        for source,name in ((state/"candidate.json","owned-test-candidate.json"),
+                            (state/"build-metadata.json","owned-test-build.json"),
+                            (state/"archive-proof.json","owned-test-archive.json"),
+                            (ROOT/"load/results/mysql-fixture-final.json","owned-test-final.json"),
+                            (ROOT/"load/results/mysql-fixture-suites.json","owned-test-suites.json")):
+            shutil.copyfile(source,out/name)
     for number, event in enumerate(events):
         helper = event["imageIdAtCreate"]
         if helper in index["images"]:
             continue
         try:
+            if owned and event.get("scope")==owned["scope"] and not event.get("unexpectedOldFixture"):
+                checked(event["reference"]==owned["tag"] and helper in {owned["identity"][k] for k in
+                        ("imageId","configDigest","manifestDigest","localRootId")},
+                        "created test helper differs from exact same build")
+                identity=bind_reference(run,owned["tag"],receipt_identity(owned))
+                identity["observedCreateId"]=helper
+                info=scan_target(out,cache,"helper-"+str(number),"image",owned["tag"],identity)
+                index["images"][helper]=info|identity
+                save()
+                continue
             observed_ref = event["reference"]
             checked(isinstance(observed_ref, str) and observed_ref and not observed_ref.startswith("-"),
                     "missing observed test reference")

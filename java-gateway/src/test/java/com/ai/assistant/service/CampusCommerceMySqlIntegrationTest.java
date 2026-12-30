@@ -22,13 +22,13 @@ import org.springframework.test.context.*;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class CampusCommerceMySqlIntegrationTest {
-  static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(CampusCommerceMySqlIntegrationTest.class)
           .withDatabaseName("campus_test")
           .withUsername("test")
           .withPassword("test");

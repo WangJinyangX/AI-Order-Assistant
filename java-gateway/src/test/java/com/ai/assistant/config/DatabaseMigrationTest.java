@@ -6,12 +6,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 class DatabaseMigrationTest {
   @Test
   void rotatesOnlyLegacyPasswordsAndInvalidatesTheirSessions() {
-    try (var mysql = new MySQLContainer<>("mysql:8.4").withDatabaseName("rotation_test")) {
+    try (var mysql = new OwnedMySqlFixture(DatabaseMigrationTest.class).withDatabaseName("rotation_test")) {
       mysql.start();
       var db =
           new JdbcTemplate(

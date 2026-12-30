@@ -22,7 +22,7 @@ CERT = ROOT/"scripts/audit-recipient.pem"
 PRIVATE = ROOT/".local/integration-secrets/dot7-audit.dpapi"
 ENCRYPTED_KEY = ROOT/".local/integration-secrets/dot7-recipient-key.pem"
 SCOPES = {"build":(".local/stage-build",".local/stage-scan","security-reports"),
-          "test":(".local/test-stage-scan","load/results/test-images-at-create.jsonl","load/results/cart-ack-loss.json","load/results/cart-ack-services.json","load/results/python-installed.json","load/results/python-installer-inputs.json","load/results/maven-test-realm.txt")}
+          "test":(".local/test-stage-scan","load/results/test-images-at-create.jsonl","load/results/mysql-fixture-candidate.json","load/results/mysql-fixture-build.json","load/results/mysql-fixture-archive.json","load/results/mysql-fixture-final.json","load/results/mysql-fixture-suites.json","load/results/mysql-fixture-deployment.json","load/results/cart-ack-loss.json","load/results/cart-ack-services.json","load/results/python-installed.json","load/results/python-installer-inputs.json","load/results/maven-test-realm.txt")}
 FILES = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.(?:json|jsonl|txt)")
 MAX_FILE, MAX_SUM = 256 << 20, 2 << 30
 

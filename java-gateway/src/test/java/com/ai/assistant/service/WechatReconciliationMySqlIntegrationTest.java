@@ -23,12 +23,12 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class WechatReconciliationMySqlIntegrationTest {
-  private final MySQLContainer<?> mysql =
-      new MySQLContainer<>("mysql:8.4")
+  private final OwnedMySqlFixture mysql =
+      new OwnedMySqlFixture(WechatReconciliationMySqlIntegrationTest.class)
           .withDatabaseName("bill_test")
           .withUsername("test")
           .withPassword("test");

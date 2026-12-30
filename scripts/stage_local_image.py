@@ -6,6 +6,7 @@ from build_stage_evidence import DIGEST, PLATFORM, checked
 
 
 LEGACY_INSPECTION = "api-1.48-single-platform-config"
+OWNED_TEST_INSPECTION = "owned-test-exact-local-build"
 
 
 def docker_api_versions(run):
@@ -31,10 +32,32 @@ def reference_root(run, reference, identity):
     if not isinstance(reference, str) or not reference or reference.startswith("-"):
         raise ValueError("missing verified local reference")
     root = run(["docker", "image", "inspect", "--format", "{{.Id}}", reference]).strip()
-    legacy = identity.get("inspectionMode") == LEGACY_INSPECTION
-    checked(identity.get("inspectionMode") in (None, LEGACY_INSPECTION), "unknown image inspection mode")
+    owned = identity.get("inspectionMode") == OWNED_TEST_INSPECTION
+    legacy = identity.get("inspectionMode") == LEGACY_INSPECTION or (
+        owned and identity.get("ownerApi") == ["1.48","1.48"])
+    checked(identity.get("inspectionMode") in (None, LEGACY_INSPECTION, OWNED_TEST_INSPECTION),
+            "unknown image inspection mode")
     selected = selected_image(run, reference, api_148=legacy)
     raw = identity.get("rawPlatform", {})
+    if owned:
+        # Only the dedicated test launcher supplies this independently verified
+        # same-build receipt. It is never a fallback for an official registry image.
+        checked(not raw and re.fullmatch(r"ai-order-junit-[a-f0-9]{32}", identity.get("ownedFixtureScope",""))
+                and re.fullmatch(r"[a-f0-9]{40}", identity.get("ownedFixtureSource",""))
+                and DIGEST.fullmatch(identity.get("ownerBuildMetadataSHA256",""))
+                and DIGEST.fullmatch(identity.get("ownerArchiveSHA256",""))
+                and DIGEST.fullmatch(identity.get("ownerBuildOutputDigest",""))
+                and identity.get("ownerApi") == list(docker_api_versions(run))
+                and root == identity.get("localRootId")
+                and root in {identity["configDigest"],identity["ownerBuildOutputDigest"]}
+                and selected["Id"] == identity["imageId"]
+                and selected["RootFS"]["Layers"] == identity["diffIds"]
+                and bool(identity["diffIds"]) and all(DIGEST.fullmatch(x) for x in identity["diffIds"]),
+                "owner-built test image proof or actual root changed")
+        if legacy or identity.get("ownerClassicArchive"):
+            checked(root == selected["Id"] == identity["configDigest"],
+                    "owner-built classic test image is not the exact build config")
+        return root
     if legacy:
         # API 1.48 exposes a classic single platform config, not an index
         # selection. Only accept an independently selected official registry

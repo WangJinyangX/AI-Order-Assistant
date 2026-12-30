@@ -41,6 +41,7 @@ jobs:
           python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
           python -B -m unittest discover -s scripts -p test_maven_role_binding.py -v
           python -B -m unittest discover -s scripts -p test_scan_test_inputs.py -v
+          python -B -m unittest discover -s scripts -p test_owned_mysql_fixture.py -v
           python -B -m unittest discover -s scripts/distribution-tests -p 'test_distribution*.py' -v
           python -B -m unittest discover -s scripts/distribution-tests -p test_container_distribution.py -v
           AI_ORDER_CONTAINER_PUBLICATION_DOCKER_TEST=1 python -B -m unittest discover -s scripts/distribution-tests -p test_container_publication.py -v
@@ -58,7 +59,9 @@ jobs:
           python -B -m unittest discover -s scripts/operations -p test_live_integrations.py -v
           python -B -m unittest discover -s scripts/operations -p test_recovery_artifacts.py -v
       - name: Build patched infrastructure runtimes
-        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build mysql redis proxy prometheus alertmanager
+        run: |
+          python -B scripts/owned_mysql_fixture.py prepare --state "$RUNNER_TEMP/ai-order-mysql-fixture" --ci-alias --results "$PWD/load/results"
+          APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build redis proxy prometheus alertmanager
       - name: Verify backup shell supervision
         shell: bash
         run: |
@@ -82,11 +85,8 @@ jobs:
       - id: maven
         run: |
           mkdir -p ../load/results
-          python -u ../scripts/record_test_image_identities.py ../load/results/mysql-container-events.jsonl ../load/results/test-images-at-create.jsonl &
-          event_pid=$!
-          trap 'kill -TERM "$event_pid" 2>/dev/null || true; wait "$event_pid" || true' EXIT
           set -o pipefail
-          mvn -B -ntp -X -Dstyle.color=never -Dmaven.repo.local="$RUNNER_TEMP/ai-order-test-m2" test 2>&1 | awk -f maven-realm.awk | LC_ALL=C sort -u > ../load/results/maven-test-realm.txt
+          python -B ../scripts/owned_mysql_fixture.py supervise --state "$RUNNER_TEMP/ai-order-mysql-fixture" --results ../load/results --require-all -- mvn -B -ntp -X -Dstyle.color=never -Dmaven.repo.local="$RUNNER_TEMP/ai-order-test-m2" test 2>&1 | awk -f maven-realm.awk | LC_ALL=C sort -u > ../load/results/maven-test-realm.txt
           test -s ../load/results/maven-test-realm.txt
         working-directory: java-gateway
       - name: Require a complete Java test report for every suite
@@ -116,6 +116,7 @@ jobs:
           if missing or skipped:
               raise SystemExit("All Java tests must run in CI; " + "; ".join(missing + skipped))
           PY
+          python -B ../scripts/owned_mysql_fixture.py verify-suites --state "$RUNNER_TEMP/ai-order-mysql-fixture" --reports target/surefire-reports --results ../load/results
       - name: Publish Maven test failure details
         if: failure() && steps.maven.outcome == 'failure'
         shell: bash
@@ -159,7 +160,11 @@ jobs:
           AGENT_TEST_REDIS_URL=redis://127.0.0.1:16379/0 python -m unittest discover -s tests -p test_evaluation_budget.py -k EvaluationRedisTest -v
       - name: Build clean disposable deployment and verify HTTP contracts
         run: |
-          docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/ci/maven-mirror.yml up --build -d --wait --wait-timeout 180
+          python -B scripts/owned_mysql_fixture.py alias --state "$RUNNER_TEMP/ai-order-mysql-fixture"
+          stack=(docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/ci/maven-mirror.yml)
+          "${stack[@]}" build redis gateway agent
+          "${stack[@]}" up --no-build --pull never -d --wait --wait-timeout 180
+          python -B scripts/owned_mysql_fixture.py verify-deployment --state "$RUNNER_TEMP/ai-order-mysql-fixture" --container "$("${stack[@]}" ps -q mysql)" --results "$PWD/load/results"
           docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml exec -T agent \
             python -c 'from pathlib import Path; from app.evaluation import status; assert not Path("/app/evals").exists()'
           python agent-service/evals/run_live_eval.py --help
@@ -242,7 +247,7 @@ jobs:
           test "$("${stack[@]}" logs --no-color agent | grep -Fc 'cart-loss-fixture: acknowledged write')" -eq 1
       - name: Scan the actual resolved test and source inputs
         run: |
-          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --maven-home "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl --python-work "$RUNNER_TEMP/ai-order-test-python-tools"
+          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --maven-home "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl --python-work "$RUNNER_TEMP/ai-order-test-python-tools" --owned-fixture-state "$RUNNER_TEMP/ai-order-mysql-fixture"
       - name: Seal exact test-stage reports for the owner
         id: seal_test
         if: ${{ !cancelled() }}
