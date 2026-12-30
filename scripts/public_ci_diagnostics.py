@@ -248,8 +248,12 @@ def stage_line(report, actual):
     if "rawReplacedGoBinaryScope" in report:
         from raw_replaced_binary_scope import summarize
         replaced,replacement_rows,replacement_failures=summarize(report["rawReplacedGoBinaryScope"],report)
-    unresolved=total-replaced
-    need(0<=replaced<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
+    metadata_review=report.get("reviewedProxyMetadataScope",{"reviewedFindings":0,"reviewedRows":[]})
+    metadata_count=metadata_scope_count(metadata_review,"proxy--build-go", next((x["supplementFindings"] for x in component_rows
+                                                              if x["role"]=="resolved:proxy--build"),0))
+    unresolved=total-replaced-metadata_count
+    need(0<=replaced+metadata_count<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
+         and count(report.get("reviewedMetadataOnlyFindings",0))==metadata_count
          and count(report.get("unresolvedFindings",total))==unresolved)
     expected_status=("review-required" if unresolved or error_roles
                      else "scan-complete-no-unresolved-findings" if total else "scan-complete-no-findings")
@@ -261,7 +265,8 @@ def stage_line(report, actual):
     return line("build-stage-scan",{"identity":actual,"gate":report["status"],"images":image_rows,"inputs":component_rows,
                 "fixedErrorRoles":error_roles,"rawRolesObserved":len(raws),"stageRolesObserved":len(stages),
                 "resolvedGoRolesObserved":len(inputs),"copiedInputsVerified":"verifiedFileCopies" in report and "copied-inputs" not in errors,
-                "findingCount":total,"reviewedReplacedRawFindings":replaced,"unresolvedFindingCount":unresolved,
+                "findingCount":total,"reviewedReplacedRawFindings":replaced,"reviewedMetadataOnlyFindings":metadata_count,
+                "unresolvedFindingCount":unresolved,
                 "rawReplacedBinaryRoles":replacement_rows,"rawReplacementUnavailable":replacement_failures,
                 "publicAdvisoryTuples":[],"unmappedFindings":unresolved})
 
@@ -292,10 +297,33 @@ def _test_primary(row):
     return {"findings":n, "fixable":f, "severity":severity, "packages":packages}
 
 
+def metadata_scope_count(scope, label, raw_count):
+    from reviewed_supplement_metadata import POLICY, POLICY_SHA256, digest as sha, policies
+    rows=scope["reviewedRows"]; reviewed=count(scope["reviewedFindings"])
+    need(type(rows) is list and len(rows)==reviewed and reviewed<=raw_count)
+    if reviewed:
+        need(scope["policySHA256"]==POLICY_SHA256 and count(scope["rawFindings"])==raw_count)
+        raw=POLICY.read_bytes();need(sha(raw)==POLICY_SHA256)
+        candidates=policies(json.loads(raw),label)
+        ordinals=set()
+        for row in rows:
+            ordinal=(count(row["resultOrdinal"]),count(row["vulnerabilityOrdinal"]))
+            need(ordinal not in ordinals and row["coordinate"] in candidates)
+            ordinals.add(ordinal);c=candidates[row["coordinate"]]
+            ids=row["matchedPublicAdvisoryIDs"]
+            need(type(ids) is list and bool(ids) and len(ids)==len(set(ids))
+                 and set(ids)<={a["id"] for a in c["advisories"]})
+            proof=({"kind":"actual-maven-resolver-pom-only","pomSHA256":c["pomSHA256"]}
+                   if label=="test-maven" else {"kind":"actual-go-resolver-metadata-only",
+                       "modSHA256":c["modSHA256"],"infoSHA256":c["infoSHA256"]})
+            need(row["actualProof"]==proof)
+    return reviewed
+
+
 def test_input_line(report, actual, owned, owned_expected):
     """Observe only actual already-scanned counts; no coordinates or raw errors."""
     need(report["scanner"] == SCANNER and report["source"] == actual["source"]
-         and report["status"] in ("review-required", "scanned-no-known-vulnerabilities")
+         and report["status"] in ("review-required", "scanned-no-known-vulnerabilities", "scanned-no-unresolved-vulnerabilities")
          and type(owned_expected) is bool)
     targets, images, errors = (report[k] for k in ("targets", "images", "errors"))
     need(all(type(x) is dict for x in (targets, images, errors))
@@ -343,16 +371,24 @@ def test_input_line(report, actual, owned, owned_expected):
         for sev, n in primary["severity"].items():
             group["severity"][sev] += n
         total += primary["findings"]
+    reviewed=metadata_scope_count(report.get("reviewedTestMavenMetadataScope",{"reviewedFindings":0,"reviewedRows":[]}),
+                                  "test-maven",targets.get("test-maven",{}).get("coordinateCoverage",{}).get("findings",0))
+    unresolved=total-reviewed
     need(total == count(report["vulnerabilityFindings"])
-         and (report["status"] == "scanned-no-known-vulnerabilities") == (not total and not errors))
-    if report["status"] == "scanned-no-known-vulnerabilities":
+         and count(report.get("reviewedMetadataOnlyFindings",0))==reviewed
+         and count(report.get("unresolvedFindings",total))==unresolved)
+    expected=("review-required" if unresolved or errors else
+              "scanned-no-unresolved-vulnerabilities" if total else "scanned-no-known-vulnerabilities")
+    need(report["status"]==expected)
+    if report["status"] in ("scanned-no-known-vulnerabilities","scanned-no-unresolved-vulnerabilities"):
         need(all(row["state"] == "measured" for row in rows) and bool(images)
              and (not owned_expected or groups["owned-mysql-fixture"]["scannedImageCount"] > 0))
     return line("test-input-scan", {"identity":actual,"gate":report["status"],"targets":rows,
                 "helperGroups":[groups[k] for k in ("owned-mysql-fixture","other-helper")],
                 "ownedFixtureExpected":owned_expected,"fixedErrorCounts":error_counts,
                 "targetRolesObserved":len(targets),"helperImagesObserved":len(images),
-                "findingCount":total,"unmappedFindings":total,"publicAdvisoryTuples":[]})
+                "findingCount":total,"reviewedMetadataOnlyFindings":reviewed,"unresolvedFindingCount":unresolved,
+                "unmappedFindings":unresolved,"publicAdvisoryTuples":[]})
 
 
 def emit_test_inputs(data, owned, owned_expected):

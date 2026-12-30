@@ -308,15 +308,35 @@ def main():
         except (ValueError, OSError, RuntimeError, IndexError) as exc:
             index["errors"]["helper:"+helper] = str(exc)
         save()
+    metadata_review={"reviewedFindings":0,"reviewedRows":[]}
+    if "test-maven" in index["targets"] and "test-maven" not in index["errors"]:
+        try:
+            from reviewed_supplement_metadata import load_policy, policies, maven_metadata, verify_supplement
+            maven_target=index["targets"]["test-maven"]
+            checked(maven_target["findings"]==0, "current Maven primary scan has findings")
+            policy=load_policy(ROOT)
+            proven=maven_metadata(policy,maven,maven_files,binding)
+            metadata_review=verify_supplement(out,"test-maven",maven_target["coordinateCoverage"],
+                                              policies(policy,"test-maven"),proven)
+        except (ValueError,OSError,RuntimeError,TypeError,KeyError,IndexError,AttributeError):
+            metadata_review={"reviewedFindings":0,"reviewedRows":[],"unavailable":True}
+    index["reviewedTestMavenMetadataScope"]=metadata_review
     count = sum(r["findings"] for r in [*index["targets"].values(),*index["images"].values()])
     count += sum(r.get("coordinateCoverage",{}).get("findings",0) for r in index["targets"].values())
-    index.update(vulnerabilityFindings=count, finished=datetime.now(timezone.utc).isoformat(),
-                 status="review-required" if count or index["errors"] else "scanned-no-known-vulnerabilities")
+    reviewed=metadata_review["reviewedFindings"]
+    checked(0 <= reviewed <= index["targets"].get("test-maven",{}).get("coordinateCoverage",{}).get("findings",0)
+            and reviewed <= count, "invalid reviewed Maven metadata accounting")
+    unresolved=count-reviewed
+    index.update(vulnerabilityFindings=count, reviewedMetadataOnlyFindings=reviewed, unresolvedFindings=unresolved,
+                 finished=datetime.now(timezone.utc).isoformat(),
+                 status="review-required" if unresolved or index["errors"] else
+                 "scanned-no-unresolved-vulnerabilities" if count else "scanned-no-known-vulnerabilities")
     save()
+    diagnostic_ok=True
     if args.public_ci_diagnostic:
         from public_ci_diagnostics import emit_test_inputs
-        emit_test_inputs(index, owned, args.owned_fixture_state is not None)
-    return int(count > 0 or bool(index["errors"]))
+        diagnostic_ok=emit_test_inputs(index, owned, args.owned_fixture_state is not None)
+    return int(unresolved > 0 or bool(index["errors"]) or not diagnostic_ok)
 
 
 if __name__ == "__main__":

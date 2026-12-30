@@ -454,6 +454,46 @@ def main():
                 "proofs":[],"failures":[{"service":"prometheus","phase":"role-binding"},
                                        {"service":"alertmanager","phase":"role-binding"}]}
             replaced = 0
+    from reviewed_supplement_metadata import load_policy, policies, go_metadata, verify_supplement
+    from dependency_scan_coverage import go_graph
+    from raw_replaced_binary_scope import current_linked
+    metadata_review = {"reviewedFindings":0,"reviewedRows":[]}
+    if "verifiedFileCopies" in report and "copied-inputs" not in report["errors"] and "proxy--build" in report["buildInputs"]:
+        try:
+            proxy = report["buildInputs"]["proxy--build"]
+            source = bound_exports["proxy--build"]
+            selected = go_graph((out/"go-build-inputs-proxy.txt").read_text(encoding="utf8"))
+            roles = proxy["actualRoles"]
+            build = set(roles["go-build-selected.txt"]["coordinates"])
+            test = set(roles["go-test-selected.txt"]["coordinates"])
+            copied = json.loads((out/"copied-inputs.json").read_bytes())
+            record, = [x for x in copied if x["service"]=="proxy"]
+            checked(proxy["findings"]==0 and report["images"][source["imageId"]]["findings"]==0
+                    and record["sourceImageId"]==proxy["imageId"]==source["imageId"]
+                    and record["destinationImageId"]==bound_exports["proxy"]["imageId"]
+                    and record["source"]=="/out/caddy" and record["destination"]=="/usr/bin/caddy"
+                    and record["goBuildInfo"]=="go-modules-caddy.txt", "current metadata role identity differs")
+            data=(out/record["goBuildInfo"]).read_bytes()
+            linked=current_linked(data,record["source"])
+            with bound_reference(run,source) as reference:
+                observed=run(["docker","run","--rm","--platform",PLATFORM,"--pull","never",
+                              "--network","none","--read-only","--entrypoint","cat",reference,
+                              "/build-inputs/go-reviewed-metadata-only.txt"])
+            policy=load_policy(ROOT)
+            proven=go_metadata(policy,observed,selected,build,test,linked)
+            metadata_review=verify_supplement(out,"proxy--build-go",proxy["coordinateCoverage"],
+                                              policies(policy,"proxy--build-go"),proven)
+            # go_metadata already strictly verified the exact fixed roster,
+            # enum and hash fields before any of these public values are kept.
+            metadata_review["actualCacheRoleRows"]=[line.split(" ") for line in observed.splitlines()]
+            metadata_review["actualCacheRoleSHA256"]="sha256:"+hashlib.sha256(observed.encode("utf8")).hexdigest()
+            metadata_review["actualLinkedIdentitySHA256"]="sha256:"+hashlib.sha256(data).hexdigest()
+            metadata_review["actualBuildRoleSHA256"]=roles["go-build-selected.txt"]["sha256"]
+            metadata_review["actualTestRoleSHA256"]=roles["go-test-selected.txt"]["sha256"]
+            metadata_review["actualBuilderImageId"]=source["imageId"]
+        except (ValueError,OSError,RuntimeError,TypeError,KeyError,IndexError,AttributeError):
+            metadata_review={"reviewedFindings":0,"reviewedRows":[],"unavailable":True}
+    report["reviewedProxyMetadataScope"] = metadata_review
     findings = sum(i["findings"] for i in report["images"].values())
     findings += sum(i.get("findings", 0) for i in report["stages"].values())
     findings += sum(i["findings"] + i["coordinateCoverage"]["findings"] for i in report["buildInputs"].values())
@@ -463,7 +503,11 @@ def main():
     report["findings"] = findings
     checked(0 <= replaced <= findings, "invalid actual raw replacement accounting")
     report["reviewedReplacedRawFindings"] = replaced
-    report["unresolvedFindings"] = findings - replaced
+    metadata_count=metadata_review["reviewedFindings"]
+    checked(0 <= metadata_count <= report.get("buildInputs",{}).get("proxy--build",{}).get("coordinateCoverage",{}).get("findings",0)
+            and replaced+metadata_count <= findings, "invalid reviewed metadata accounting")
+    report["reviewedMetadataOnlyFindings"] = metadata_count
+    report["unresolvedFindings"] = findings - replaced - metadata_count
     report["status"] = ("review-required" if report["errors"] or report["unresolvedFindings"]
                         else "scan-complete-no-unresolved-findings" if findings
                         else "scan-complete-no-findings")

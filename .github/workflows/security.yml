@@ -32,6 +32,7 @@ jobs:
           python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
           python -B -m unittest discover -s scripts -p test_maven_role_binding.py -v
           python -B -m unittest discover -s scripts -p test_public_ci_diagnostics.py -v
+          python -B -m unittest discover -s scripts -p test_reviewed_supplement_metadata.py -v
       - name: Export original intermediate and runtime images in the same solve
         id: stage_build
         run: python -B scripts/build_stage_evidence.py --ci-runtime-tags --output .local/stage-build
