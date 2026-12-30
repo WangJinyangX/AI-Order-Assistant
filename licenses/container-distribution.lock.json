@@ -1048,7 +1048,7 @@
     "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda",
     "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858",
     "licenses/caddy-musl-1.2.5-r25-source.json": "8acb20ed7902019bb1566cbd8683958a1a7dea49889926eba7693f3f25e19c39",
-    "scripts/caddy_short_layer_secondary.py": "68afded1bd68ff762944ffdae40747f7ac72415436411664fdc0361e55d57f72"
+    "scripts/caddy_short_layer_secondary.py": "39e0a08435519a356c950af2f76c3d51ce38398c74e620ade865c5f068c06cc3"
   },
   "bundles": [
     {
@@ -27071,7 +27071,7 @@
       ],
       "restrictedWholeLayerCanonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
       "independentCanonicalAgreement": true,
-      "independentRawHeaderSourceSHA256": "68afded1bd68ff762944ffdae40747f7ac72415436411664fdc0361e55d57f72",
+      "independentRawHeaderSourceSHA256": "39e0a08435519a356c950af2f76c3d51ce38398c74e620ade865c5f068c06cc3",
       "restrictedNativeOnly": {
         "lib/ld-musl-x86_64.so.1": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861",
         "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
