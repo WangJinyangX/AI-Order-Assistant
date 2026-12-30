@@ -1023,8 +1023,8 @@
   "buildInputs": {
     "deploy/docker/caddy/.dockerignore": "968671aff002076ef6d16a66c2dac09493ef05d454a5aae781ffd87df6b470a2",
     "deploy/docker/caddy/Dockerfile": "c8ceb61c0649db782cdb62cfb1ab5d6ac2633d553b2a9318e73cfcafa09bfc0e",
-    "deploy/docker/caddy/go.mod": "ba4c2c58bb253cf2a1cb638c26d05b00f45e2f55f443bc14f56636c2a470966f",
-    "deploy/docker/caddy/go.sum": "f76c11cd1fc2ddb2ab1c5380d38edf050b5334cba48cf1f32fdf7f5f5ef41ca7",
+    "deploy/docker/caddy/go.mod": "ee9de5f6fc32589b59fb9f82bf66ff45f325484e6fb821c24555dec3f22c5353",
+    "deploy/docker/caddy/go.sum": "d23446abf4dfceaf8c5b78be2cfd265a629f5e16cd68a494e5bd1c751e6a9359",
     "deploy/docker/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
     "deploy/docker/prometheus/Dockerfile": "63413191c6dfb98290af77528e6e76fff61f06378bed1d43a31eb73afde1eae7",
     "deploy/docker/alertmanager/Dockerfile": "bf7cc0940155f9d4d5958242f71613f847cea6a002c3e0143fc4d331a6cf24c0",
@@ -1049,7 +1049,7 @@
     "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858",
     "licenses/caddy-musl-1.2.5-r25-source.json": "8acb20ed7902019bb1566cbd8683958a1a7dea49889926eba7693f3f25e19c39",
     "scripts/caddy_short_layer_secondary.py": "39e0a08435519a356c950af2f76c3d51ce38398c74e620ade865c5f068c06cc3",
-    "licenses/otel-1.48.0-source-inputs.json": "19554a7e8e7981ce425373dd395900fe9c101f8054548cb6882c4f2f592f376d"
+    "licenses/otel-1.48.0-source-inputs.json": "7970b230f8a63d0c01af536dfe10bf257f28b7064ca2e1937263ffe921b55197"
   },
   "bundles": [
     {
@@ -20877,7 +20877,11 @@
         "go/module-notices/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE",
         "go/module-notices/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE",
         "go/module-notices/github.com--cenkalti--backoff--v7@v7.0.3.zip/LICENSE",
-        "go/module-notices/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip/LICENSE"
+        "go/module-notices/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--log--global@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--metric--x@v0.70.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.zip/LICENSE"
       ]
     }
   ],
@@ -26535,6 +26539,62 @@
       "noticeMaterials": [
         "go/module-notices/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip/LICENSE"
       ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc",
+      "version": "v0.67.0",
+      "h1": "h1:yI1/OhfEPy7J9eoa6Sj051C7n5dvpj0QX8g4sRchg04=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.zip",
+        "go/module-sources/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.mod"
+      ],
+      "goModH1": "h1:NoUCKYWK+3ecatC4HjkRktREheMeEtrXoQxrqYFeHSc=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/log/global",
+      "version": "v1.48.0",
+      "h1": "h1:Vu8wgWqVrQM1xaDn05K3psZdq0CaWLEktGTqCYuMw4g=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--log--global@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--log--global@v1.48.0.mod"
+      ],
+      "goModH1": "h1:CQNUyv/qTDHD9IW4vc4L5B+ZVFkuMEe3IzBPlhTd1FY=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--log--global@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/metric/x",
+      "version": "v0.70.0",
+      "h1": "h1:Td11/3l9/LFa5NhIesdVZimVrDYYweXW0PmpLeZ7viI=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--metric--x@v0.70.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--metric--x@v0.70.0.mod"
+      ],
+      "goModH1": "h1:0brLEhgs4qAUdgmygdtyD8W7chH/V/JJvN8NP5ByUhE=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--metric--x@v0.70.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/sdk/log/logtest",
+      "version": "v0.24.0",
+      "h1": "h1:v37tXY6elm4eKT9i8PMGj3nV7lxVRTLcY5GJ5d7Rg8c=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.mod"
+      ],
+      "goModH1": "h1:lBcbqvGIPOA/msghB4i012T0ofVqm7pMSkYWh9g+9Rc=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.zip/LICENSE"
+      ]
     }
   ],
   "goToolchains": [
@@ -27488,6 +27548,31 @@
       "actualVerifiedSourceArchivesAdded": 2,
       "actualOriginalNoticeMembersAdded": 2,
       "actualRuntimeLinkRolesNotReviewed": true
+    },
+    "otel20261230ActualCaddyCanonicalPackageClosure": {
+      "scope": "Official Go 1.27.5 canonical package-closure tidy on the exact current Caddy main source targeting linux/amd64 with CGO disabled, followed by readonly production and original five test dependency package graphs and module cache verification, and original Docker initial module download warm replay with locks stable. Four new archive checksum sources are actual tidy inputs, not claimed linked. Previous source/material and actual failure evidence remains historical; compile, test execution and full stage scan are not claimed.",
+      "actualPublicFailedRuns": [
+        52783790750,
+        52783790709
+      ],
+      "actualGoPackageClosureReceiptSHA256": "82ea433465fb350cf7a8c10964e9ceebc44c004008d4f32daf0402552dfcbd29",
+      "actualOriginalDockerWarmDownloadReplaySHA256": "e6dbc96f6cdc70e73b41aa86637142c17224a7a2f0eb1eb660d657b707f3aef6",
+      "actualFourNewSourceMaterialsReceiptSHA256": "65b16663a0840d25e56b92ffa44c66d596ae086e33f876bd5b7a574aab66deda",
+      "oldGoModSHA256": "ba4c2c58bb253cf2a1cb638c26d05b00f45e2f55f443bc14f56636c2a470966f",
+      "currentGoModSHA256": "ee9de5f6fc32589b59fb9f82bf66ff45f325484e6fb821c24555dec3f22c5353",
+      "oldGoSumSHA256": "f76c11cd1fc2ddb2ab1c5380d38edf050b5334cba48cf1f32fdf7f5f5ef41ca7",
+      "currentGoSumSHA256": "d23446abf4dfceaf8c5b78be2cfd265a629f5e16cd68a494e5bd1c751e6a9359",
+      "oldOriginalSourceInputLockSHA256": "19554a7e8e7981ce425373dd395900fe9c101f8054548cb6882c4f2f592f376d",
+      "currentSourceInputLockSHA256": "7970b230f8a63d0c01af536dfe10bf257f28b7064ca2e1937263ffe921b55197",
+      "canonicalTidyPreviousGoSumRows": 990,
+      "canonicalTidyCurrentGoSumRows": 590,
+      "canonicalTidyPrunedHistoricalGoSumRows": 404,
+      "canonicalTidyNewArchiveRows": 4,
+      "selectedModulesUnchangedCount": 574,
+      "actualReadonlyMainModuleCount": 161,
+      "actualReadonlyOriginalTestModuleCount": 149,
+      "actualRoleUnionAlreadyCovered": 162,
+      "actualRuntimeLinkAndStageScanNotReviewed": true
     }
   },
   "schemaVersion": 1,
