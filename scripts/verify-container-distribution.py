@@ -222,6 +222,59 @@ def verify_restricted_apk_proof(policy, proof):
         for key in ("canonicalSHA256", "memberCount", "transactionMtimeCount")
     ):
         raise ValueError("Restricted OS database lacks its exact whole-layer proof")
+    if expected.get("kind") == apk_upgrade.V2:
+        if (set(proof) != {"canonicalSHA256", "memberCount", "transactionMtimeCount",
+                          "independentCanonicalAgreement", "logLineCount", "logHeaderIndices",
+                          "layerDiffID", "baseDiffIDs"}
+                or type(proof["memberCount"]) is not int
+                or type(proof["transactionMtimeCount"]) is not int
+                or proof["independentCanonicalAgreement"] is not True
+                or type(proof["logLineCount"]) is not int
+                or proof["logLineCount"] != expected["logLineCount"]
+                or proof["logHeaderIndices"] != expected["logHeaderIndices"]
+                or proof["baseDiffIDs"] != expected["baseDiffIDs"]
+                or type(proof["layerDiffID"]) is not str
+                or not re.fullmatch(r"sha256:[a-f0-9]{64}", proof["layerDiffID"])):
+            raise ValueError("Restricted OS database lacks its exact V2 dual proof")
+
+
+def v2_base_ancestry(image, item, policy):
+    expected = policy["baseDiffIDs"]
+    index = item["index"]
+    actual = image["rootfsDiffIds"]
+    if (image["platform"] != "linux/amd64" or type(index) is not int or index != 5
+            or type(expected) is not list or len(expected) != 5
+            or not all(type(x) is str and re.fullmatch(r"sha256:[a-f0-9]{64}", x) for x in expected)
+            or len(set(expected)) != 5
+            or type(actual) is not list or len(actual) <= index
+            or actual[:index] != expected or actual[index] != item["diffId"]):
+        raise ValueError("Restricted V2 OS layer is not on its exact reviewed five base layers")
+    return actual[:index]
+
+
+def verify_v2_inventory(layer, restricted, proof):
+    files = layer["files"]
+    expected_elf = restricted["expectedElfFiles"]
+    database = [item for item in files if safe_path(item["path"]) == restricted["path"]
+                and item.get("sha256") == restricted["sha256"]]
+    elf_rows = [item for item in files if item.get("elf") is True]
+    if any(type(item.get("bytes")) is not int or item["bytes"] <= 0
+           or type(item.get("sha256")) is not str
+           or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"]) for item in elf_rows):
+        raise ValueError("Restricted V2 OS layer actual ELF identity malformed")
+    actual_elf = sorted(
+        [{"path": safe_path(item["path"]), "bytes": item["bytes"], "sha256": item["sha256"]}
+         for item in elf_rows], key=lambda x: x["path"])
+    if (len(database) != 1 or type(database[0].get("bytes")) is not int
+            or database[0]["bytes"] != restricted["databaseBytes"]
+            or proof["layerDiffID"] != layer["diffId"]
+            or type(expected_elf) is not list or len(expected_elf) != 22
+            or not all(type(x) is dict and set(x) == {"path", "bytes", "sha256"}
+                       and type(x["bytes"]) is int and x["bytes"] > 0
+                       for x in expected_elf)
+            or len({x["path"] for x in expected_elf}) != 22
+            or actual_elf != expected_elf):
+        raise ValueError("Restricted V2 OS layer database or actual ELF inventory differs")
 
 
 def verify_layer(layer, lock, bundles, restricted_proof=None):
@@ -237,6 +290,8 @@ def verify_layer(layer, lock, bundles, restricted_proof=None):
     restricted_native = {}
     if restricted:
         verify_restricted_apk_proof(restricted, restricted_proof)
+        if restricted["requiredLayerProof"].get("kind") == apk_upgrade.V2:
+            verify_v2_inventory(layer, restricted, restricted_proof)
         restricted_native = restricted["restrictedNative"]
     for file in layer["files"]:
         name = safe_path(file["path"])
@@ -360,6 +415,8 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
                         scratch / (item["sha256"] + ".blob"),
                         history[item["index"]], policy["requiredLayerProof"],
                     )
+                    if policy["requiredLayerProof"].get("kind") == apk_upgrade.V2:
+                        proof["baseDiffIDs"] = v2_base_ancestry(image, item, policy["requiredLayerProof"])
                     verify_restricted_apk_proof(policy, proof)
                     restricted_proofs[item["diffId"]] = proof
                 if item["diffId"] not in inventories:

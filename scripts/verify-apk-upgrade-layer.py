@@ -11,6 +11,7 @@ import io
 import json
 import re
 import tarfile
+from pathlib import Path
 
 UTC = dt.timezone.utc
 COMMAND = "RUN /bin/sh -c apk upgrade --no-cache # buildkit"
@@ -22,6 +23,8 @@ LOG_TIME = rb"([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})"
 MAX_TRANSACTION_SECONDS = 600
 MAX_LAYER_BYTES = 100 * 1024 * 1024
 MAX_GENERATED_BYTES = 32 * 1024
+V2 = "caddy-alpine-apk-upgrade-v2"
+INDEPENDENT_SOURCE_SHA = "68afded1bd68ff762944ffdae40747f7ac72415436411664fdc0361e55d57f72"
 
 
 def _sha(data):
@@ -33,10 +36,10 @@ def _reject():
     raise ValueError("Reviewed Caddy apk layer content or metadata differs")
 
 
-def _log(data, end):
+def _log(data, end, expected_line_count=48):
     lines = data.splitlines(keepends=True)
     starts = []
-    if len(lines) != 48:
+    if len(lines) != expected_line_count:
         _reject()
     for i, prefix in LOG_HEADERS:
         pattern = re.escape(prefix) + LOG_TIME + rb"\n"
@@ -72,6 +75,20 @@ def _shadow(data, first, end):
     return b"".join(lines)
 
 
+def _independent_layer_proof(data, history, expected_paths):
+    # Load exactly the raw-header algorithm independently reviewed and used
+    # on the actual R3 diagnostic. No module shadowing or bytecode lookup.
+    path = Path(__file__).with_name("caddy_short_layer_secondary.py")
+    if path.is_symlink() or not path.is_file():
+        _reject()
+    source = path.read_bytes()
+    if _sha(source) != INDEPENDENT_SOURCE_SHA:
+        _reject()
+    module = {"__name__": "reviewed_caddy_raw_header_proof"}
+    exec(compile(source, str(path), "exec"), module)
+    return module["canonical_independent"](data, history, tuple(expected_paths))
+
+
 def prove_layer(blob, history, policy):
     """Bind every distributed member and the allowed generated fields."""
     if history.get("created_by") != COMMAND or history.get("empty_layer"):
@@ -82,8 +99,28 @@ def prove_layer(blob, history, policy):
         _reject()
     if end.utcoffset() != dt.timedelta(0):
         _reject()
-    if policy.get("kind") != "caddy-alpine-apk-upgrade-v1":
+    kind = policy.get("kind")
+    if kind not in ("caddy-alpine-apk-upgrade-v1", V2):
         _reject()
+    v2 = kind == V2
+    if v2:
+        if (set(policy) != {"kind", "memberCount", "transactionMtimePaths",
+                            "canonicalSHA256", "transactionMtimeCount",
+                            "logLineCount", "logHeaderIndices", "baseDiffIDs"}
+                or type(policy["memberCount"]) is not int or not 0 < policy["memberCount"] <= MAX_LAYER_BYTES // 512
+                or type(policy["transactionMtimeCount"]) is not int
+                or type(policy["transactionMtimePaths"]) is not list
+                or not all(type(x) is str for x in policy["transactionMtimePaths"])
+                or policy["transactionMtimeCount"] != len(policy["transactionMtimePaths"])
+                or type(policy["logLineCount"]) is not int or policy["logLineCount"] != 50
+                or policy["logHeaderIndices"] != [23, 31]
+                or type(policy["canonicalSHA256"]) is not str
+                or not re.fullmatch(r"[a-f0-9]{64}", policy["canonicalSHA256"])
+                or type(policy["baseDiffIDs"]) is not list or len(policy["baseDiffIDs"]) != 5
+                or not all(type(x) is str and re.fullmatch(r"sha256:[a-f0-9]{64}", x)
+                           for x in policy["baseDiffIDs"])
+                or len(set(policy["baseDiffIDs"])) != 5):
+            _reject()
     expected_paths = policy["transactionMtimePaths"]
     variable_paths = set(expected_paths)
     if len(variable_paths) != len(expected_paths) or not variable_paths:
@@ -136,10 +173,12 @@ def prove_layer(blob, history, policy):
         _reject()
     if len(records) != policy["memberCount"] or not variable_paths.issubset(seen) or set(generated) != {"etc/shadow", "var/log/apk.log"}:
         _reject()
-    normalized_log, first = _log(generated["var/log/apk.log"], end)
+    normalized_log, first = _log(generated["var/log/apk.log"], end, policy["logLineCount"] if v2 else 48)
     normalized = {"var/log/apk.log": normalized_log, "etc/shadow": _shadow(generated["etc/shadow"], first, end)}
     for row in records:
         name = row["name"]
+        if v2 and name not in variable_paths and first.timestamp() <= row["mtime"] <= end.timestamp():
+            _reject()
         if name in variable_paths:
             if not first.timestamp() <= row["mtime"] <= end.timestamp():
                 _reject()
@@ -149,4 +188,26 @@ def prove_layer(blob, history, policy):
             row["size"] = len(payload)
             row["digest"] = _sha(payload)
     canonical = _sha(json.dumps(records, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode("utf-8"))
-    return {"canonicalSHA256": canonical, "memberCount": len(records), "transactionMtimeCount": len(variable_paths)}
+    proof = {"canonicalSHA256": canonical, "memberCount": len(records), "transactionMtimeCount": len(variable_paths)}
+    if v2:
+        try:
+            other = _independent_layer_proof(data, history, expected_paths)
+        except Exception:
+            _reject()
+        if (type(other) is not dict or set(other) != {"canonicalSHA256", "memberCount",
+                "transactionMtimeCount", "transactionMtimeFlags", "logLineCount",
+                "logHeaderIndices", "layerDiffID"}
+                or any(other[k] != v for k, v in proof.items())
+                or type(other["memberCount"]) is not int
+                or type(other["transactionMtimeCount"]) is not int
+                or type(other["transactionMtimeFlags"]) is not list
+                or len(other["transactionMtimeFlags"]) != len(expected_paths)
+                or any(flag is not True for flag in other["transactionMtimeFlags"])
+                or type(other["logLineCount"]) is not int
+                or other["logLineCount"] != policy["logLineCount"]
+                or other["logHeaderIndices"] != policy["logHeaderIndices"]
+                or other["layerDiffID"] != "sha256:" + _sha(data)):
+            _reject()
+        proof.update(independentCanonicalAgreement=True, logLineCount=other["logLineCount"],
+                     logHeaderIndices=other["logHeaderIndices"], layerDiffID=other["layerDiffID"])
+    return proof

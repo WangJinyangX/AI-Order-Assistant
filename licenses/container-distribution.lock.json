@@ -807,6 +807,194 @@
         "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
         "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
       }
+    },
+    {
+      "path": "lib/apk/db/installed",
+      "sha256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "bundles": [
+        "os",
+        "caddy-alpine-20261125",
+        "caddy-alpine-20261202",
+        "caddy-openssl-20261202",
+        "caddy-apk-tools-3.0.15",
+        "caddy-busybox-1.37.0-r34",
+        "caddy-musl-1.2.5-r25"
+      ],
+      "requiredLayerProof": {
+        "kind": "caddy-alpine-apk-upgrade-v2",
+        "memberCount": 89,
+        "transactionMtimePaths": [
+          "bin",
+          "bin/sh",
+          "etc",
+          "etc/apk",
+          "etc/apk/world",
+          "etc/busybox-paths.d",
+          "etc/group",
+          "etc/group-",
+          "etc/logrotate.d",
+          "etc/network/if-up.d",
+          "etc/os-release",
+          "etc/passwd",
+          "etc/secfixes.d",
+          "etc/shadow",
+          "etc/ssl",
+          "etc/ssl/certs",
+          "etc/ssl/certs/ca-certificates.crt",
+          "etc/udhcpc",
+          "lib",
+          "lib/apk/db",
+          "lib/apk/db/installed",
+          "lib/apk/db/scripts.tar.gz",
+          "lib/apk/db/triggers",
+          "lib/libc.musl-x86_64.so.1",
+          "sbin",
+          "usr/bin",
+          "usr/lib",
+          "usr/lib/engines-3",
+          "usr/lib/libbrotlicommon.so.1",
+          "usr/lib/libbrotlidec.so.1",
+          "usr/lib/libbrotlienc.so.1",
+          "usr/lib/libcurl.so.4",
+          "usr/lib/libz.so.1",
+          "usr/lib/libzstd.so.1",
+          "usr/lib/ossl-modules",
+          "usr/share/udhcpc",
+          "var/log/apk.log"
+        ],
+        "canonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
+        "transactionMtimeCount": 37,
+        "logLineCount": 50,
+        "logHeaderIndices": [
+          23,
+          31
+        ],
+        "baseDiffIDs": [
+          "sha256:54ea9baa1bbd7651dbda5c61569dad60fa601c73e5b784e154e8ba0f314e84fd",
+          "sha256:ffe3f66a572836b76678fc7bd0f6cc19a2ef8585cca6fe0ba7c2e1037d2e1159",
+          "sha256:4bb692fe970995252617470d76a9c95d18cd822a52a59558822b5f1d29d6cf2f",
+          "sha256:d08f1a0adb5011e488b16040328bb140738ff8248022d359170147464b656e5b",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "restrictedNative": {
+        "lib/ld-musl-x86_64.so.1": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861",
+        "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
+        "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+      },
+      "databaseBytes": 31830,
+      "expectedElfFiles": [
+        {
+          "bytes": 804616,
+          "path": "bin/busybox",
+          "sha256": "887a9eb04bea7ae726cbd2dd27bdac610e1034b307b8d2921384d76cc4d84e88"
+        },
+        {
+          "bytes": 666216,
+          "path": "lib/ld-musl-x86_64.so.1",
+          "sha256": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861"
+        },
+        {
+          "bytes": 119192,
+          "path": "sbin/apk",
+          "sha256": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777"
+        },
+        {
+          "bytes": 272432,
+          "path": "usr/bin/curl",
+          "sha256": "0245018bc932c56f56702dea6d5c08b19408edee0f1e4205ab0cb7740992b371"
+        },
+        {
+          "bytes": 22344,
+          "path": "usr/bin/getconf",
+          "sha256": "d2aa699d738b187ccfd2ac3aaace341dc46dd02249e1bd74200a5dde3da465d5"
+        },
+        {
+          "bytes": 18480,
+          "path": "usr/bin/getent",
+          "sha256": "fa9c856a9ade2a121fa9e7ad7ae918e54404b4cf43d46e6af8084953d3ca4784"
+        },
+        {
+          "bytes": 14152,
+          "path": "usr/bin/iconv",
+          "sha256": "64950357bb82b30acf5a8ca1701f5dd918c1bbf47e271027e5b4cf6bbc26c1e6"
+        },
+        {
+          "bytes": 14384,
+          "path": "usr/bin/ssl_client",
+          "sha256": "68a565c71dcfd70e59b2659cec765e704949b088e288648483680470c7827792"
+        },
+        {
+          "bytes": 18504,
+          "path": "usr/lib/engines-3/afalg.so",
+          "sha256": "8375b8000a49f7c11cf74d4ccc18055ec93cac706b61c029fd477e4d099013fb"
+        },
+        {
+          "bytes": 13864,
+          "path": "usr/lib/engines-3/capi.so",
+          "sha256": "18777f0842a632b5ed8cf026c44f221ac6e19d21c3217163eb2a8d100b23db2d"
+        },
+        {
+          "bytes": 47608,
+          "path": "usr/lib/engines-3/loader_attic.so",
+          "sha256": "afa45c902325e8a18a76259d9efc71a197e96f42d3f87949d73b8629d1f2eb76"
+        },
+        {
+          "bytes": 22360,
+          "path": "usr/lib/engines-3/padlock.so",
+          "sha256": "4b0eebaaba39bc5fe1469accb939b61f92aef6d5d351005f3f6fbe446a9b3bd5"
+        },
+        {
+          "bytes": 293704,
+          "path": "usr/lib/libapk.so.3.0.0",
+          "sha256": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+        },
+        {
+          "bytes": 140992,
+          "path": "usr/lib/libbrotlicommon.so.1.2.1",
+          "sha256": "1a1eeb67510dad304138c2b746b74896d486b992cbc38dbf3f7713307fe0ab78"
+        },
+        {
+          "bytes": 54896,
+          "path": "usr/lib/libbrotlidec.so.1.2.1",
+          "sha256": "10f40061031ab9ce9d527757ee86d7ee2f606bd6784ebcee0759a71920e2b3c5"
+        },
+        {
+          "bytes": 784600,
+          "path": "usr/lib/libbrotlienc.so.1.2.1",
+          "sha256": "450ac0169df1402959f3b5b06122b410df5ed8d5fb60e96cc388f8cfbadd8697"
+        },
+        {
+          "bytes": 4997904,
+          "path": "usr/lib/libcrypto.so.3",
+          "sha256": "342e90b5d70f31748929f52f99456b6be4ce76ace1e117a1171218e55e0b89da"
+        },
+        {
+          "bytes": 750432,
+          "path": "usr/lib/libcurl.so.4.8.0",
+          "sha256": "cc690485c43a1eea2246be7b4366eab92f582a7df12fd6093c964c72d5bcb64f"
+        },
+        {
+          "bytes": 851832,
+          "path": "usr/lib/libssl.so.3",
+          "sha256": "5ec61eddc304ee3d3ddeb85182118137dcc7c61a6ff6bdb2ae20c55ad356f5a3"
+        },
+        {
+          "bytes": 108376,
+          "path": "usr/lib/libz.so.1.4",
+          "sha256": "abab3792b17d2bed4502f1e3383e8e41bfde68077d0b555097256968b15cd0c2"
+        },
+        {
+          "bytes": 661184,
+          "path": "usr/lib/libzstd.so.1.6.0",
+          "sha256": "1de00bababbbe1ff03a598b83f18d6353a483ceebb7881393b2279f582f54e27"
+        },
+        {
+          "bytes": 100184,
+          "path": "usr/lib/ossl-modules/legacy.so",
+          "sha256": "1f4fa4c1883947d73370af7e65be50a5260f68690305cf80f6ce33e83daef1ad"
+        }
+      ]
     }
   ],
   "buildInputDirectories": {
@@ -859,7 +1047,8 @@
     "scripts/verify-mysql-runtime-source.py": "d501bef95dffc349f660687c6028b207b95e631dc7a49a1218ca95705d2debd1",
     "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda",
     "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858",
-    "licenses/caddy-musl-1.2.5-r25-source.json": "8acb20ed7902019bb1566cbd8683958a1a7dea49889926eba7693f3f25e19c39"
+    "licenses/caddy-musl-1.2.5-r25-source.json": "8acb20ed7902019bb1566cbd8683958a1a7dea49889926eba7693f3f25e19c39",
+    "scripts/caddy_short_layer_secondary.py": "68afded1bd68ff762944ffdae40747f7ac72415436411664fdc0361e55d57f72"
   },
   "bundles": [
     {
@@ -26565,6 +26754,336 @@
         "ldd": { "source": "APKBUILD", "notice": "Generated by the included original build recipe." }
       },
       "scope": "Corresponding source evidence only; database, loader and whole layer remain unapproved."
+    },
+    "caddyMusl20261230WholeLayerR3": {
+      "sourceCommit": "0792e2389e1ab4afe2d114bcc3daabcafe0931c3",
+      "sourcePreflightRetained": true,
+      "diagnosticCommit": "00995e9d16c54036f1016e5f6162465f01d68762",
+      "diagnosticRunId": 52735290479,
+      "diagnosticArtifactId": 18233214590,
+      "diagnosticArtifactSHA256": "fc2ba413142c96b8da2a29c4d147076503bf0c6506c632f7d1441f97f0fd4ff4",
+      "diagnosticArtifactBytes": 3449,
+      "diagnosticReceiptSHA256": "da1b048d02ef27f83d2eab91efba17ac11b9ee3789a1ec53bc130857ce44d052",
+      "diagnosticReceiptBytes": 13236,
+      "baseRootDigest": "sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5",
+      "basePlatformManifest": "sha256:04913b1da43339a40ad1ea87827d70a576ac5aa6cf674c6e24fdca675887533a",
+      "baseConfigDigest": "sha256:3067cc4e02c091399edbd5d65f85a3ff4d511574aecadb47f280c3761e68852e",
+      "baseOrderedDiffIDs": [
+        "sha256:54ea9baa1bbd7651dbda5c61569dad60fa601c73e5b784e154e8ba0f314e84fd",
+        "sha256:ffe3f66a572836b76678fc7bd0f6cc19a2ef8585cca6fe0ba7c2e1037d2e1159",
+        "sha256:4bb692fe970995252617470d76a9c95d18cd822a52a59558822b5f1d29d6cf2f",
+        "sha256:d08f1a0adb5011e488b16040328bb140738ff8248022d359170147464b656e5b",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "actualDiagnosticConfigDigest": "sha256:82193542964b2f5e1d478d6a4d8a29e504214e227c2452daf7d3a67689235a1e",
+      "actualDiagnosticPackedLayerSHA256": "sha256:72e0518f1331313b158621e610b22178cdcc5532dddadf496507d6ff8d975a5a",
+      "actualDiagnosticLayerDiffId": "sha256:72e0518f1331313b158621e610b22178cdcc5532dddadf496507d6ff8d975a5a",
+      "actualDiagnosticLayerBytes": 11106816,
+      "osDatabaseSHA256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "osDatabaseBytes": 31830,
+      "packageCount": 32,
+      "elfCount": 22,
+      "originSourceGroups": [
+        {
+          "origin": "alpine-base",
+          "version": "3.23.8-r0",
+          "aportsCommit": "76ca532f19680bcc9b73d7efb1aa09da3d6624ed",
+          "bundle": "os",
+          "packages": [
+            "alpine-release"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/alpine-base-3.23.8-r0-76ca532f1968/recipe/APKBUILD"
+        },
+        {
+          "origin": "alpine-baselayout",
+          "version": "3.7.2-r0",
+          "aportsCommit": "15b3b78187b3808104f98f765e9632e0b09281a7",
+          "bundle": "os",
+          "packages": [
+            "alpine-baselayout",
+            "alpine-baselayout-data"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/alpine-baselayout-3.7.2-r0-15b3b78187b3/recipe/APKBUILD"
+        },
+        {
+          "origin": "alpine-keys",
+          "version": "2.6-r0",
+          "aportsCommit": "b9f23becced4d7b3ccc0fa0f28530243ccd314a0",
+          "bundle": "os",
+          "packages": [
+            "alpine-keys"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/alpine-keys-2.6-r0-b9f23becced4/recipe/APKBUILD"
+        },
+        {
+          "origin": "apk-tools",
+          "version": "3.0.15-r0",
+          "aportsCommit": "052dd08dc2116cdb3e8504345e44ae7f9236bd1a",
+          "bundle": "caddy-apk-tools-3.0.15",
+          "packages": [
+            "apk-tools",
+            "libapk"
+          ]
+        },
+        {
+          "origin": "brotli",
+          "version": "1.2.1-r0",
+          "aportsCommit": "613a63bfdea80e8e7ab904805c95e19beedbcde3",
+          "bundle": "os",
+          "packages": [
+            "brotli-libs"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/brotli-1.2.1-r0-613a63bfdea8/recipe/APKBUILD"
+        },
+        {
+          "origin": "busybox",
+          "version": "1.37.0-r34",
+          "aportsCommit": "f6af83adcb64af9bf1f0cdb7f6955f17775e38d1",
+          "bundle": "caddy-busybox-1.37.0-r34",
+          "packages": [
+            "busybox",
+            "busybox-binsh",
+            "ssl_client"
+          ]
+        },
+        {
+          "origin": "c-ares",
+          "version": "1.34.9-r0",
+          "aportsCommit": "3ad686d491ca23a0182a59883595ca078960b958",
+          "bundle": "os",
+          "packages": [
+            "c-ares"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/c-ares-1.34.9-r0-3ad686d491ca/recipe/APKBUILD"
+        },
+        {
+          "origin": "ca-certificates",
+          "version": "20261020-r0",
+          "aportsCommit": "ac857c298f6fd212498ce76bb87836d940cdba2d",
+          "bundle": "os",
+          "packages": [
+            "ca-certificates",
+            "ca-certificates-bundle"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/ca-certificates-20261020-r0-ac857c298f6f/recipe/APKBUILD"
+        },
+        {
+          "origin": "curl",
+          "version": "8.23.0-r0",
+          "aportsCommit": "856d76205ed1b7f875d32fd7b72eb93912f32acd",
+          "bundle": "os",
+          "packages": [
+            "curl",
+            "libcurl"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/curl-8.23.0-r0-856d76205ed1/recipe/APKBUILD"
+        },
+        {
+          "origin": "libcap",
+          "version": "2.78-r0",
+          "aportsCommit": "91f6971a1590396adc8c65ddf45c324f9540a1a0",
+          "bundle": "os",
+          "packages": [
+            "libcap",
+            "libcap-getcap",
+            "libcap-setcap",
+            "libcap-utils",
+            "libcap2"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libcap-2.78-r0-91f6971a1590/recipe/APKBUILD"
+        },
+        {
+          "origin": "libidn2",
+          "version": "2.3.8-r0",
+          "aportsCommit": "8240e09aa2fdd8f9979b2016be082273965aff0c",
+          "bundle": "os",
+          "packages": [
+            "libidn2"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libidn2-2.3.8-r0-8240e09aa2fd/recipe/APKBUILD"
+        },
+        {
+          "origin": "libpsl",
+          "version": "0.21.5-r3",
+          "aportsCommit": "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+          "bundle": "os",
+          "packages": [
+            "libpsl"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libpsl-0.21.5-r3-6bd45b53fb31/recipe/APKBUILD"
+        },
+        {
+          "origin": "libunistring",
+          "version": "1.4.1-r0",
+          "aportsCommit": "cd5407e1341869af38d836fe83f9dbc98799f43a",
+          "bundle": "os",
+          "packages": [
+            "libunistring"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libunistring-1.4.1-r0-cd5407e13418/recipe/APKBUILD"
+        },
+        {
+          "origin": "mailcap",
+          "version": "2.1.54-r0",
+          "aportsCommit": "0c8e332694755cf1b57465c56ae1f3664d341ab6",
+          "bundle": "os",
+          "packages": [
+            "mailcap"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/mailcap-2.1.54-r0-0c8e33269475/recipe/APKBUILD"
+        },
+        {
+          "origin": "musl",
+          "version": "1.2.5-r25",
+          "aportsCommit": "0792e2389e1ab4afe2d114bcc3daabcafe0931c3",
+          "bundle": "caddy-musl-1.2.5-r25",
+          "packages": [
+            "musl",
+            "musl-utils"
+          ]
+        },
+        {
+          "origin": "nghttp2",
+          "version": "1.69.0-r0",
+          "aportsCommit": "40d265063c14143f5ef8a35c216b9e6392d120a7",
+          "bundle": "os",
+          "packages": [
+            "nghttp2-libs"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/nghttp2-1.69.0-r0-40d265063c14/recipe/APKBUILD"
+        },
+        {
+          "origin": "openssl",
+          "version": "3.5.10-r0",
+          "aportsCommit": "ca300c84a591f8d66fcc58f99b6d72beb42b04c7",
+          "bundle": "caddy-openssl-20261202",
+          "packages": [
+            "libcrypto3",
+            "libssl3"
+          ]
+        },
+        {
+          "origin": "pax-utils",
+          "version": "1.3.8-r2",
+          "aportsCommit": "3912b4fa83437852312ad3c37a00229ff59fab1c",
+          "bundle": "os",
+          "packages": [
+            "scanelf"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/pax-utils-1.3.8-r2-3912b4fa8343/recipe/APKBUILD"
+        },
+        {
+          "origin": "zlib",
+          "version": "1.4-r0",
+          "aportsCommit": "0436c6d655a04cbfd7987202a970f5aa7870a901",
+          "bundle": "os",
+          "packages": [
+            "zlib"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/zlib-1.4-r0-0436c6d655a0/recipe/APKBUILD"
+        },
+        {
+          "origin": "zstd",
+          "version": "1.6.0-r1",
+          "aportsCommit": "7977bff716a0f7cf852fc81277b36d6e6e8d47b3",
+          "bundle": "caddy-alpine-20261125",
+          "packages": [
+            "zstd-libs"
+          ]
+        }
+      ],
+      "original67TransactionCandidatesSHA256": "1b58f31e9798c58ef382f9d0bc2295b5130d6dc4b6451e524c334f894a43ed96",
+      "actualTransactionMtimeFlags": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "actualTransactionMtimeCount": 37,
+      "actualMemberCount": 89,
+      "actualLogLineCount": 50,
+      "actualLogHeaderIndices": [
+        23,
+        31
+      ],
+      "restrictedWholeLayerCanonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
+      "independentCanonicalAgreement": true,
+      "independentRawHeaderSourceSHA256": "68afded1bd68ff762944ffdae40747f7ac72415436411664fdc0361e55d57f72",
+      "restrictedNativeOnly": {
+        "lib/ld-musl-x86_64.so.1": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861",
+        "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
+        "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+      },
+      "oldR2FailureRetained": {
+        "runId": 52675583806,
+        "receiptSHA256": "30b504c22a53562eff798ba37a51701eb99077e29f38351a77c8cbb94c9518bf",
+        "primaryUnknownTransactionMtimeCount": 5,
+        "secondaryCategory": "link"
+      },
+      "scope": "Restricted actual whole-layer canonical approval for this exact DB and official five-layer ancestry; formal candidate must independently recompute both proofs and exact physical inventories. Actual diagnostic packed/diff ID is evidence only, not a global layer approval. No current candidate or G07 approval."
     }
   },
   "schemaVersion": 1,
