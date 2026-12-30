@@ -216,12 +216,32 @@ def restricted_database_policy(layer, lock):
     return restricted[0] if restricted else None
 
 
+def reviewed_restricted_canonicals(policy):
+    expected = policy["requiredLayerProof"]
+    primary = expected["canonicalSHA256"]
+    if "independentReviewedCanonicalAlternative" not in policy:
+        return (primary,)
+    other = policy["independentReviewedCanonicalAlternative"]
+    # Exactly one alternative is supported, and only for the actual DB/V2
+    # scope independently reproduced on the same official five base layers.
+    if (policy.get("path") != "lib/apk/db/installed"
+            or policy.get("sha256") != "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861"
+            or policy.get("databaseBytes") != 31830
+            or expected.get("kind") != apk_upgrade.V2
+            or primary != "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73"
+            or other != {"canonicalSHA256": "f8ea3cf496e2d8f35997842b8f45aa5118463975d6793808aaa229ea6eb6daaa",
+                         "formalProjectionSHA256": "eb86f6535049abb9394d3aded12768f5d9131e7a55fed523177dfa4e25f3b344",
+                         "independentLocalReceiptSHA256": "f000bf3a15051969ac7da93b944ac803ea419caf89cafd94c6ee50579497ddc5"}):
+        raise ValueError("Unreviewed restricted whole-layer canonical alternative")
+    return (primary, other["canonicalSHA256"])
+
+
 def verify_restricted_apk_proof(policy, proof):
     expected = policy["requiredLayerProof"]
-    if not isinstance(proof, dict) or any(
-        proof.get(key) != expected.get(key)
-        for key in ("canonicalSHA256", "memberCount", "transactionMtimeCount")
-    ):
+    if (not isinstance(proof, dict)
+            or proof.get("canonicalSHA256") not in reviewed_restricted_canonicals(policy)
+            or any(proof.get(key) != expected.get(key)
+                   for key in ("memberCount", "transactionMtimeCount"))):
         raise ValueError("Restricted OS database lacks its exact whole-layer proof")
     if expected.get("kind") == apk_upgrade.V2:
         if (set(proof) != {"canonicalSHA256", "memberCount", "transactionMtimeCount",
@@ -308,7 +328,7 @@ def public_v2_mismatch_review(restricted, image, item, inventory, proof, review,
     try:
         expected = restricted["requiredLayerProof"]
         expected_canonical, actual_canonical = expected["canonicalSHA256"], proof["canonicalSHA256"]
-        if (actual_canonical == expected_canonical
+        if (actual_canonical in reviewed_restricted_canonicals(restricted)
                 or any(not re.fullmatch(r"[a-f0-9]{64}", v) for v in
                        (actual_canonical, expected_canonical, item["sha256"]))
                 or not re.fullmatch(r"sha256:[a-f0-9]{64}", image["imageId"])

@@ -84,6 +84,41 @@ class PublicV2MismatchReviewTests(unittest.TestCase):
             "GITHUB_JOB": "scan", "RUNNER_OS": "Linux", "GITHUB_SHA": "6"*40,
             "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1"}))
 
+    def test_only_actual_historical_and_independent_current_canonical_pass(self):
+        for key in ("canonicalSHA256", "alternate"):
+            f = self.fixture()
+            f[4]["canonicalSHA256"] = (f[0]["requiredLayerProof"]["canonicalSHA256"] if key != "alternate"
+                                      else f[0]["independentReviewedCanonicalAlternative"]["canonicalSHA256"])
+            gate.verify_restricted_apk_proof(f[0], f[4])
+            gate.verify_v2_inventory(f[3], f[0], f[4])
+            self.assertIsNone(gate.public_v2_mismatch_review(*f))
+        f = self.fixture()
+        with self.assertRaises(ValueError):
+            gate.verify_restricted_apk_proof(f[0], f[4])
+
+    def test_alternate_only_exact_db_and_provenance_never_waives_original_shape(self):
+        for case in ("other-db", "other-path", "other-size", "other-kind", "unknown-alt",
+                     "unbound-formal", "unbound-local", "changed-base", "changed-member-count",
+                     "changed-time-count", "changed-log", "missing-independent"):
+            with self.subTest(case=case):
+                f = self.fixture()
+                r, proof = f[0], f[4]
+                proof["canonicalSHA256"] = r["independentReviewedCanonicalAlternative"]["canonicalSHA256"]
+                if case == "other-db": r["sha256"] = "1" * 64
+                elif case == "other-path": r["path"] = "other"
+                elif case == "other-size": r["databaseBytes"] = 1
+                elif case == "other-kind": r["requiredLayerProof"]["kind"] = "caddy-alpine-apk-upgrade-v1"
+                elif case == "unknown-alt": r["independentReviewedCanonicalAlternative"]["canonicalSHA256"] = "7" * 64
+                elif case == "unbound-formal": r["independentReviewedCanonicalAlternative"]["formalProjectionSHA256"] = "7" * 64
+                elif case == "unbound-local": r["independentReviewedCanonicalAlternative"]["independentLocalReceiptSHA256"] = "7" * 64
+                elif case == "changed-base": proof["baseDiffIDs"] = ["sha256:"+"7"*64]*5
+                elif case == "changed-member-count": proof["memberCount"] -= 1
+                elif case == "changed-time-count": proof["transactionMtimeCount"] -= 1
+                elif case == "changed-log": proof["logHeaderIndices"] = [1,2]
+                else: proof["independentCanonicalAgreement"] = False
+                with self.assertRaises(ValueError):
+                    gate.verify_restricted_apk_proof(r, proof)
+
 
 if __name__ == "__main__":
     unittest.main()

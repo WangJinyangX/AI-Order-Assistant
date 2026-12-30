@@ -65,6 +65,7 @@ def main():
     p.add_argument("--test-images", type=Path, required=True)
     p.add_argument("--python-work", type=Path, required=True)
     p.add_argument("--owned-fixture-state",type=Path)
+    p.add_argument("--public-ci-diagnostic",action="store_true")
     args = p.parse_args()
     checked(os.getenv("GITHUB_ACTIONS") == "true", "intended for the disposable hosted test runner only")
     out = args.output.resolve()
@@ -192,10 +193,12 @@ def main():
                     actual_poms = copy_resolved_maven_poms(maven, maven_files, poms)
                     write("source-maven-pom-cache-sha256.json", actual_poms)
                     index["targets"][name] = scan_target(out, cache, name, TEST_SCAN_MODES[name], "/inputs",
-                                                           extra_mounts=[(folder, "/inputs")], maven_poms=poms)
+                                                           extra_mounts=[(folder, "/inputs")], maven_poms=poms,
+                                                           include_severity=args.public_ci_diagnostic)
             else:
                 index["targets"][name] = scan_target(out, cache, name, TEST_SCAN_MODES[name], "/inputs",
-                                                       extra_mounts=[(folder, "/inputs")])
+                                                       extra_mounts=[(folder, "/inputs")],
+                                                       include_severity=args.public_ci_diagnostic)
             if name in resolved:
                 info = index["targets"][name]
                 info["coordinateCoverage"] = audit_coverage(out,cache,name,resolved[name],[out/info["report"]],
@@ -245,7 +248,8 @@ def main():
                         "created test helper differs from exact same build")
                 identity=bind_reference(run,owned["tag"],receipt_identity(owned))
                 identity["observedCreateId"]=helper
-                info=scan_target(out,cache,"helper-"+str(number),"image",owned["tag"],identity)
+                info=scan_target(out,cache,"helper-"+str(number),"image",owned["tag"],identity,
+                                 include_severity=args.public_ci_diagnostic)
                 index["images"][helper]=info|identity
                 save()
                 continue
@@ -298,7 +302,8 @@ def main():
             bound = bind_reference(run, ref, identity)
             checked(helper in {bound["localRootId"], bound["imageId"], bound["configDigest"],
                                bound["manifestDigest"]}, "helper reference no longer denotes created input")
-            info = scan_target(out,cache,"helper-"+str(number),"image",ref,bound)
+            info = scan_target(out,cache,"helper-"+str(number),"image",ref,bound,
+                               include_severity=args.public_ci_diagnostic)
             index["images"][helper] = info | {"registry": inspected, **bound}
         except (ValueError, OSError, RuntimeError, IndexError) as exc:
             index["errors"]["helper:"+helper] = str(exc)
@@ -308,6 +313,9 @@ def main():
     index.update(vulnerabilityFindings=count, finished=datetime.now(timezone.utc).isoformat(),
                  status="review-required" if count or index["errors"] else "scanned-no-known-vulnerabilities")
     save()
+    if args.public_ci_diagnostic:
+        from public_ci_diagnostics import emit_test_inputs
+        emit_test_inputs(index, owned, args.owned_fixture_state is not None)
     return int(count > 0 or bool(index["errors"]))
 
 

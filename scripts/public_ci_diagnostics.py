@@ -74,7 +74,7 @@ def binding(job, env=None):
 
 def line(kind, payload):
     # All callers build a new allowlisted structure, never pass raw reports.
-    need(kind in ("mysql-fixture","deployment-scan","build-stage-scan"))
+    need(kind in ("mysql-fixture","deployment-scan","build-stage-scan","test-input-scan"))
     result = json.dumps({"schema":"a1-public-ci-diagnostic-v1", "kind":kind, **payload}, sort_keys=True, separators=(",", ":"))
     need(len(result) <= 32768)
     return result
@@ -215,7 +215,7 @@ def deployment_line(manifest, actual):
 
 
 def stage_line(report, actual):
-    need(report["scanner"]==SCANNER and report["source"]==actual["source"] and report["status"] in ("review-required","scan-complete-no-findings"))
+    need(report["scanner"]==SCANNER and report["source"]==actual["source"] and report["status"] in ("review-required","scan-complete-no-findings","scan-complete-no-unresolved-findings"))
     images,raws,stages,inputs,errors=(report[k] for k in ("images","rawRefs","stages","buildInputs","errors"))
     need(all(type(v) is dict for v in (images,raws,stages,inputs,errors)) and len(images)<=40 and
          set(raws)<=set(RAW_ROLES) and set(stages)<=STAGES and set(inputs)<=GO_STAGES)
@@ -244,15 +244,26 @@ def stage_line(report, actual):
     need(set(errors)<=set(allowed)); error_roles=sorted(allowed[k] for k in errors)
     total=sum(x["findings"] for x in image_rows)+sum(x["findings"]+x.get("supplementFindings",0) for x in component_rows)
     need(total==count(report["findings"]))
-    need((report["status"]=="scan-complete-no-findings")== (not total and not error_roles))
-    if report["status"]=="scan-complete-no-findings":
+    replaced, replacement_rows, replacement_failures = 0, [], []
+    if "rawReplacedGoBinaryScope" in report:
+        from raw_replaced_binary_scope import summarize
+        replaced,replacement_rows,replacement_failures=summarize(report["rawReplacedGoBinaryScope"],report)
+    unresolved=total-replaced
+    need(0<=replaced<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
+         and count(report.get("unresolvedFindings",total))==unresolved)
+    expected_status=("review-required" if unresolved or error_roles
+                     else "scan-complete-no-unresolved-findings" if total else "scan-complete-no-findings")
+    need(report["status"]==expected_status)
+    if report["status"] in ("scan-complete-no-findings","scan-complete-no-unresolved-findings"):
         need(set(raws)==set(RAW_ROLES) and set(stages)==STAGES and set(inputs)==GO_STAGES and
              all(k in report for k in ("productionPython","productionMaven","productionMavenTool","verifiedFileCopies")) and
              all(consumers.values()))
     return line("build-stage-scan",{"identity":actual,"gate":report["status"],"images":image_rows,"inputs":component_rows,
                 "fixedErrorRoles":error_roles,"rawRolesObserved":len(raws),"stageRolesObserved":len(stages),
                 "resolvedGoRolesObserved":len(inputs),"copiedInputsVerified":"verifiedFileCopies" in report and "copied-inputs" not in errors,
-                "findingCount":total,"publicAdvisoryTuples":[],"unmappedFindings":total})
+                "findingCount":total,"reviewedReplacedRawFindings":replaced,"unresolvedFindingCount":unresolved,
+                "rawReplacedBinaryRoles":replacement_rows,"rawReplacementUnavailable":replacement_failures,
+                "publicAdvisoryTuples":[],"unmappedFindings":unresolved})
 
 
 def emit_scan(project, data):
@@ -263,6 +274,94 @@ def emit_scan(project, data):
         return True
     except Exception:
         print(line(project,{"projectionAvailable":False,"reason":"invalid-fixed-shape"}),flush=True)
+        return False
+
+
+TEST_INPUT_ROLES = ("source", "test-maven", "test-maven-tool", "test-node",
+                    "test-python", "test-python-tools")
+
+
+def _test_primary(row):
+    need(type(row) is dict)
+    n, f = count(row["findings"]), count(row["fixable"])
+    severity = row["publicPrimarySeverity"]
+    need(type(severity) is dict and set(severity) == set(SEVERITIES))
+    severity = {s:count(severity[s]) for s in SEVERITIES}
+    need(f <= n and sum(severity.values()) == n)
+    packages = count(row["packages"]); need(packages > 0)
+    return {"findings":n, "fixable":f, "severity":severity, "packages":packages}
+
+
+def test_input_line(report, actual, owned, owned_expected):
+    """Observe only actual already-scanned counts; no coordinates or raw errors."""
+    need(report["scanner"] == SCANNER and report["source"] == actual["source"]
+         and report["status"] in ("review-required", "scanned-no-known-vulnerabilities")
+         and type(owned_expected) is bool)
+    targets, images, errors = (report[k] for k in ("targets", "images", "errors"))
+    need(all(type(x) is dict for x in (targets, images, errors))
+         and set(targets) <= set(TEST_INPUT_ROLES) and len(images) <= 32 and len(errors) <= 100)
+    error_counts = dict.fromkeys((*TEST_INPUT_ROLES, "owned-fixture-coverage", "helper-scan", "unknown"), 0)
+    for key in errors:
+        if type(key) is str and key in TEST_INPUT_ROLES + ("owned-fixture-coverage",):
+            error_counts[key] += 1
+        elif type(key) is str and re.fullmatch(r"helper:sha256:[a-f0-9]{64}", key):
+            error_counts["helper-scan"] += 1
+        else:
+            error_counts["unknown"] += 1
+    rows, total = [], 0
+    for role in TEST_INPUT_ROLES:
+        row = targets.get(role)
+        primary = _test_primary(row) if role in targets else None
+        coverage = None
+        if primary is not None and "coordinateCoverage" in row:
+            need(role != "source" and type(row["coordinateCoverage"]) is dict)
+            coverage = count(row["coordinateCoverage"]["findings"])
+        state = ("error" if error_counts[role] else "missing" if primary is None
+                 else "incomplete" if role != "source" and coverage is None else "measured")
+        rows.append({"role":role, "state":state, "primary":primary, "supplementFindings":coverage})
+        if primary is not None:
+            total += primary["findings"] + (coverage if coverage is not None else 0)
+    # Classify only the already-verified candidate, create identity and final
+    # receipt; never expose unknown image IDs, role labels or report fields.
+    owned_ids = set()
+    if owned_expected and owned is not None and not error_counts["owned-fixture-coverage"]:
+        need(type(owned) is dict and type(owned.get("identity")) is dict)
+        owned_ids = {digest(owned["identity"][k]) for k in
+                     ("imageId", "configDigest", "manifestDigest", "localRootId")}
+    groups = {role:{"role":role, "scannedImageCount":0, "findings":0, "fixable":0,
+                    "severity":dict.fromkeys(SEVERITIES,0)}
+              for role in ("owned-mysql-fixture", "other-helper")}
+    for key, row in images.items():
+        digest(key)
+        primary = _test_primary(row)
+        role = ("owned-mysql-fixture" if key in owned_ids and row.get("observedCreateId") == key
+                else "other-helper")
+        group = groups[role]
+        group["scannedImageCount"] += 1
+        group["findings"] += primary["findings"]
+        group["fixable"] += primary["fixable"]
+        for sev, n in primary["severity"].items():
+            group["severity"][sev] += n
+        total += primary["findings"]
+    need(total == count(report["vulnerabilityFindings"])
+         and (report["status"] == "scanned-no-known-vulnerabilities") == (not total and not errors))
+    if report["status"] == "scanned-no-known-vulnerabilities":
+        need(all(row["state"] == "measured" for row in rows) and bool(images)
+             and (not owned_expected or groups["owned-mysql-fixture"]["scannedImageCount"] > 0))
+    return line("test-input-scan", {"identity":actual,"gate":report["status"],"targets":rows,
+                "helperGroups":[groups[k] for k in ("owned-mysql-fixture","other-helper")],
+                "ownedFixtureExpected":owned_expected,"fixedErrorCounts":error_counts,
+                "targetRolesObserved":len(targets),"helperImagesObserved":len(images),
+                "findingCount":total,"unmappedFindings":total,"publicAdvisoryTuples":[]})
+
+
+def emit_test_inputs(data, owned, owned_expected):
+    try:
+        print(test_input_line(data, binding("verify"), owned, owned_expected), flush=True)
+        return True
+    except Exception:
+        print(line("test-input-scan", {"projectionAvailable":False,
+              "reason":"invalid-fixed-shape"}), flush=True)
         return False
 
 

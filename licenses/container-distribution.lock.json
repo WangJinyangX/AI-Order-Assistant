@@ -994,7 +994,12 @@
           "path": "usr/lib/ossl-modules/legacy.so",
           "sha256": "1f4fa4c1883947d73370af7e65be50a5260f68690305cf80f6ce33e83daef1ad"
         }
-      ]
+      ],
+      "independentReviewedCanonicalAlternative": {
+        "canonicalSHA256": "f8ea3cf496e2d8f35997842b8f45aa5118463975d6793808aaa229ea6eb6daaa",
+        "formalProjectionSHA256": "eb86f6535049abb9394d3aded12768f5d9131e7a55fed523177dfa4e25f3b344",
+        "independentLocalReceiptSHA256": "f000bf3a15051969ac7da93b944ac803ea419caf89cafd94c6ee50579497ddc5"
+      }
     }
   ],
   "buildInputDirectories": {
@@ -27573,6 +27578,73 @@
       "actualReadonlyOriginalTestModuleCount": 149,
       "actualRoleUnionAlreadyCovered": 162,
       "actualRuntimeLinkAndStageScanNotReviewed": true
+    },
+    "caddyMuslCurrentFormalAndIndependentLocalWholeLayerR2": {
+      "scope": "Only the same restricted Alpine3.23 DB, exact V2 shape, two independently recomputed whole-layer canonical proofs, exact five-layer ancestor and 22 physical ELF identities. This is a second exact canonical, not a general mtime, image, raw layer or risk exemption.",
+      "historicalCanonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
+      "independentReviewedCanonicalSHA256": "f8ea3cf496e2d8f35997842b8f45aa5118463975d6793808aaa229ea6eb6daaa",
+      "formalSourceHead": "11eb7bbb8b7130844805288a816ef3eeaf0fa382",
+      "formalActualIdentity": {
+        "attempt": 1,
+        "run": 52798400103,
+        "source": "c854ed48a73aebe92edb14be89411eba95182c53"
+      },
+      "formalProjectionBytes": 16306,
+      "formalProjectionSHA256": "eb86f6535049abb9394d3aded12768f5d9131e7a55fed523177dfa4e25f3b344",
+      "formalActualImageID": "sha256:73aaa91c8e34fde5d5264fe6fb65e146655f19a44780419c8e0dc8f1085dd843",
+      "formalActualLayerDiffID": "sha256:4b8abe99c0dbec14564a00bce20dd6e0d05f3c1b384b46a713f1cbe409ed36aa",
+      "formalActualArchiveLayerSHA256": "9b40225b34f5affbf088c866f0ca923d338c425fee2e76f713c460324f0b9854",
+      "independentLocalActualReceiptBytes": 14085,
+      "independentLocalActualReceiptSHA256": "f000bf3a15051969ac7da93b944ac803ea419caf89cafd94c6ee50579497ddc5",
+      "independentLocalConfigDigest": "sha256:23857eeb25043654cd9c0a68302a46659f334f037697ee82df87531318e686e8",
+      "independentLocalLayerDiffID": "sha256:316da598e89ff9ed2d05e800111b690a3e58dca4c276139d4098bf12cb8c9ac8",
+      "independentLocalPackedLayerSHA256": "sha256:0c0d286ecd3cc12840f0518c2ce59a9013f6fa13a2aca643d0c8f2b05466e1fe",
+      "independentLocalPackedLayerBytes": 5167034,
+      "differentActualRawLayerDiffIDs": true,
+      "sameActualWholeCanonical": true,
+      "bothIndependentCanonicalProofsPassed": true,
+      "exactBaseDiffIDs": [
+        "sha256:54ea9baa1bbd7651dbda5c61569dad60fa601c73e5b784e154e8ba0f314e84fd",
+        "sha256:ffe3f66a572836b76678fc7bd0f6cc19a2ef8585cca6fe0ba7c2e1037d2e1159",
+        "sha256:4bb692fe970995252617470d76a9c95d18cd822a52a59558822b5f1d29d6cf2f",
+        "sha256:d08f1a0adb5011e488b16040328bb140738ff8248022d359170147464b656e5b",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "exactDatabaseSHA256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "exactDatabaseBytes": 31830,
+      "exactPackageCount": 32,
+      "exactELFCount": 22,
+      "actualMemberCount": 89,
+      "actualTransactionMtimeCount": 37,
+      "actualLogLineCount": 50,
+      "actualLogHeaderIndices": [
+        23,
+        31
+      ],
+      "actualPublicFingerprintCount": 42,
+      "actualPublicMismatchCounts": {
+        "kind": 0,
+        "missing": 0,
+        "normalizedHeaderSHA256": 0,
+        "ordinal": 0,
+        "publicContentSHA256": 0,
+        "transactionMtimeNormalized": 0
+      },
+      "unprojectedMemberCountCoveredByFullCanonical": 47,
+      "actualIndependentCleanup": true,
+      "actualG14Released": true,
+      "publicPayloadAndOfficialTimeSemanticsSHA256": "daabfcc238f28a539f1d074d482188680fc9d26550b5329945f38f16ea28113c",
+      "signedIndexSHA256": "02b356b2a411253c7ccb0f3ee0048b3bc51b3d0dab75977f89848685baecef96",
+      "all32ExactSignedIndexIdentityMatched": true,
+      "previousIndependentReferenceFailureRetained": {
+        "runId": 52803235459,
+        "receiptSHA256": "82aabac6755e7a81bdd70f823d2b3a83ec4cb005b54ed8d102b80790b5d7e538",
+        "knownTransactionMtimeCount": 37,
+        "unknownTransactionMtimeCount": 5,
+        "primaryCategory": "transaction-mtime-unknown",
+        "secondaryCategory": "transaction-mtime-unknown"
+      },
+      "promotionAllowed": false
     }
   },
   "schemaVersion": 1,

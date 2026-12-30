@@ -14,7 +14,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from build_stage_evidence import DIGEST, PLATFORM, checked
+from build_stage_evidence import DIGEST, PLATFORM, ROOT, checked
 from scan_deployment_images import SCANNER, SEVERITIES, findings_from_report
 from public_ci_diagnostics import emit_scan
 from stage_copied_inputs import verify_handoff
@@ -113,7 +113,7 @@ def check_scan_identity(raw, cdx, identity):
             Counter(layers) == Counter(identity["diffIds"]), "SBOM differs from scanned image layers")
 
 
-def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=(), maven_poms=None):
+def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=(), maven_poms=None, include_severity=False):
     common = ["docker", "run", "--rm", "--platform", PLATFORM, "--pull", "never",
               "-v", f"{cache}:/cache", "-v", f"{out}:/reports"]
     for local, dest in extra_mounts:
@@ -153,9 +153,15 @@ def scan_target(out, cache, name, kind, target, image=None, *, extra_mounts=(), 
     if kind == "image":
         check_scan_identity(raw, cdx, image)
     checked(cdx.get("bomFormat") == "CycloneDX" and cdx.get("components"), "incomplete CycloneDX report")
-    return {"report": report.name, "reportSha256": read_bytes_hash(report), "sbom": sbom.name,
+    summary = {"report": report.name, "reportSha256": read_bytes_hash(report), "sbom": sbom.name,
             "sbomSha256": read_bytes_hash(sbom), "packages": number_of_packages(raw),
             "findings": len(findings), "fixable": sum(bool(f["fixedVersion"]) for f in findings)}
+    if include_severity:
+        # Findings already passed the original all-severity report parser.
+        # Only test-input diagnostics request these additional aggregate counts.
+        summary["publicPrimarySeverity"] = {sev: sum(f["severity"] == sev for f in findings)
+                                             for sev in SEVERITIES}
+    return summary
 
 
 def verify_staged_rpms(rows, directory):
@@ -429,6 +435,25 @@ def main():
         report["verifiedFileCopies"] = verify_handoff(bound_exports, out)
     except (ValueError, OSError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         report["errors"]["copied-inputs"] = str(exc)
+    # The only reviewed raw replacement scope is the four historical public
+    # Prometheus/Alertmanager product binary paths. All other raw inputs retain
+    # the original gate; a missing/unrecognized proof leaves those rows unresolved.
+    from raw_replaced_binary_scope import collect as collect_replaced, summarize as summarize_replaced
+    from stage_copied_inputs import copied_file_hash
+    replaced = 0
+    if "verifiedFileCopies" in report and "copied-inputs" not in report["errors"]:
+        try:
+            replacement_scope = collect_replaced(
+                report, proof, raw_objects, bound_exports, out, ROOT, copied_file_hash)
+            replaced, _, _ = summarize_replaced(replacement_scope, report)
+            report["rawReplacedGoBinaryScope"] = replacement_scope
+        except (ValueError, OSError, RuntimeError, TypeError, KeyError, IndexError, AttributeError):
+            # Unavailable evidence never changes the original alert gate.
+            report["rawReplacedGoBinaryScope"] = {
+                "schema":"a1-raw-replaced-go-binary-scope-v1","rawRetained":True,
+                "proofs":[],"failures":[{"service":"prometheus","phase":"role-binding"},
+                                       {"service":"alertmanager","phase":"role-binding"}]}
+            replaced = 0
     findings = sum(i["findings"] for i in report["images"].values())
     findings += sum(i.get("findings", 0) for i in report["stages"].values())
     findings += sum(i["findings"] + i["coordinateCoverage"]["findings"] for i in report["buildInputs"].values())
@@ -436,11 +461,16 @@ def main():
     findings += report.get("productionMavenTool",{}).get("coordinateCoverage",{}).get("findings",0)
     findings += report.get("productionPython",{}).get("coordinateCoverage",{}).get("findings",0)
     report["findings"] = findings
-    report["status"] = "scan-complete-no-findings" if not report["errors"] and not findings else "review-required"
+    checked(0 <= replaced <= findings, "invalid actual raw replacement accounting")
+    report["reviewedReplacedRawFindings"] = replaced
+    report["unresolvedFindings"] = findings - replaced
+    report["status"] = ("review-required" if report["errors"] or report["unresolvedFindings"]
+                        else "scan-complete-no-unresolved-findings" if findings
+                        else "scan-complete-no-findings")
     report["finished"] = datetime.now(UTC).isoformat()
     save()
     diagnostic_ok = not args.public_ci_diagnostic or emit_scan("build-stage-scan", report)
-    return 0 if report["status"] == "scan-complete-no-findings" and diagnostic_ok else 1
+    return 0 if report["status"] in ("scan-complete-no-findings", "scan-complete-no-unresolved-findings") and diagnostic_ok else 1
 
 
 if __name__ == "__main__":

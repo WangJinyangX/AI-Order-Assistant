@@ -43,6 +43,8 @@ jobs:
           python -B -m unittest discover -s scripts -p test_scan_test_inputs.py -v
           python -B -m unittest discover -s scripts -p test_owned_mysql_fixture.py -v
           python -B -m unittest discover -s scripts -p test_public_ci_diagnostics.py -v
+          python -B -m unittest discover -s scripts -p test_public_test_input_diagnostics.py -v
+          python -B -m unittest discover -s scripts -p test_raw_replaced_binary_scope.py -v
           python -B -m unittest discover -s scripts/distribution-tests -p 'test_distribution*.py' -v
           python -B -m unittest discover -s scripts/distribution-tests -p test_container_distribution.py -v
           AI_ORDER_CONTAINER_PUBLICATION_DOCKER_TEST=1 python -B -m unittest discover -s scripts/distribution-tests -p test_container_publication.py -v
@@ -253,7 +255,7 @@ jobs:
           test "$("${stack[@]}" logs --no-color agent | grep -Fc 'cart-loss-fixture: acknowledged write')" -eq 1
       - name: Scan the actual resolved test and source inputs
         run: |
-          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --maven-home "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl --python-work "$RUNNER_TEMP/ai-order-test-python-tools" --owned-fixture-state "$RUNNER_TEMP/ai-order-mysql-fixture"
+          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --maven-home "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl --python-work "$RUNNER_TEMP/ai-order-test-python-tools" --owned-fixture-state "$RUNNER_TEMP/ai-order-mysql-fixture" --public-ci-diagnostic
       - name: Seal exact test-stage reports for the owner
         id: seal_test
         if: ${{ !cancelled() }}
