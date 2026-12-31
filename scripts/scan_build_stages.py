@@ -494,6 +494,45 @@ def main():
         except (ValueError,OSError,RuntimeError,TypeError,KeyError,IndexError,AttributeError):
             metadata_review={"reviewedFindings":0,"reviewedRows":[],"unavailable":True}
     report["reviewedProxyMetadataScope"] = metadata_review
+    production_metadata_review={"reviewedFindings":0,"reviewedRows":[]}
+    if ("verifiedFileCopies" in report and "copied-inputs" not in report["errors"]
+            and "productionMaven" in report and "production-maven" not in report["errors"]
+            and report["productionMaven"]["coordinateCoverage"]["findings"]):
+        try:
+            from reviewed_supplement_metadata import maven_metadata,snapshot,digest
+            origin=bound_exports["gateway--build"];dest=bound_exports["gateway"];prod=report["productionMaven"]
+            checked(prod["imageId"]==origin["imageId"]
+                    and report["images"][origin["imageId"]]["findings"]==0
+                    and report["images"][dest["imageId"]]["findings"]==0
+                    and prod["manifest"]=="maven-production-inputs.json"
+                    and prod["boundRealm"]=="maven-production-realm-bound.json",
+                    "current production Maven role identity differs")
+            copied=json.loads((out/"copied-inputs.json").read_bytes())
+            records=[x for x in copied if x["service"]=="gateway"]
+            checked(len(records)==2 and {x["destination"] for x in records}=={"/app/app.jar","/app/runtime-bom.json"}
+                    and all(x["sourceImageId"]==origin["imageId"] and x["destinationImageId"]==dest["imageId"] for x in records),
+                    "current Maven copied outputs not verified")
+            manifest=snapshot(out/prod["manifest"]);realm=snapshot(out/prod["boundRealm"])
+            checked("sha256:"+digest(manifest)==prod["sha256"] and "sha256:"+digest(realm)==prod["boundRealmSHA256"],
+                    "actual production Maven material/realm receipt differs")
+            files=json.loads(manifest);bound=json.loads(realm)
+            policy=load_policy(ROOT)
+            # Same immutable builder; existing private stopped-container extraction.
+            # No settings mount is part of this resolver path, no temporary cache
+            # is exported or retained, and only exact public JAR/POM data and
+            # candidate descriptor paths are inspected.
+            with tempfile.TemporaryDirectory(prefix="ai-order-production-maven-metadata-") as td:
+                temp=Path(td)/"m2";temp.mkdir()
+                copy_from(origin,"/build-inputs/m2/.",temp)
+                proven=maven_metadata(policy,temp,files,bound,label="production-maven")
+                production_metadata_review=verify_supplement(out,"production-maven",prod["coordinateCoverage"],
+                                                             policies(policy,"production-maven"),proven)
+            production_metadata_review["actualManifestSHA256"]=prod["sha256"]
+            production_metadata_review["actualPackageRealmSHA256"]=prod["boundRealmSHA256"]
+            production_metadata_review["actualBuilderImageId"]=origin["imageId"]
+        except (ValueError,OSError,RuntimeError,TypeError,KeyError,IndexError,AttributeError):
+            production_metadata_review={"reviewedFindings":0,"reviewedRows":[],"unavailable":True}
+    report["reviewedProductionMavenMetadataScope"]=production_metadata_review
     findings = sum(i["findings"] for i in report["images"].values())
     findings += sum(i.get("findings", 0) for i in report["stages"].values())
     findings += sum(i["findings"] + i["coordinateCoverage"]["findings"] for i in report["buildInputs"].values())
@@ -503,10 +542,14 @@ def main():
     report["findings"] = findings
     checked(0 <= replaced <= findings, "invalid actual raw replacement accounting")
     report["reviewedReplacedRawFindings"] = replaced
-    metadata_count=metadata_review["reviewedFindings"]
-    checked(0 <= metadata_count <= report.get("buildInputs",{}).get("proxy--build",{}).get("coordinateCoverage",{}).get("findings",0)
+    proxy_count=metadata_review["reviewedFindings"]
+    maven_count=production_metadata_review["reviewedFindings"]
+    metadata_count=proxy_count+maven_count
+    checked(0 <= proxy_count <= report.get("buildInputs",{}).get("proxy--build",{}).get("coordinateCoverage",{}).get("findings",0)
+            and 0 <= maven_count <= report.get("productionMaven",{}).get("coordinateCoverage",{}).get("findings",0)
             and replaced+metadata_count <= findings, "invalid reviewed metadata accounting")
     report["reviewedMetadataOnlyFindings"] = metadata_count
+    report["reviewedMetadataOnlyRoles"]={"resolved:proxy--build":proxy_count,"production-maven":maven_count}
     report["unresolvedFindings"] = findings - replaced - metadata_count
     report["status"] = ("review-required" if report["errors"] or report["unresolvedFindings"]
                         else "scan-complete-no-unresolved-findings" if findings

@@ -249,8 +249,14 @@ def stage_line(report, actual):
         from raw_replaced_binary_scope import summarize
         replaced,replacement_rows,replacement_failures=summarize(report["rawReplacedGoBinaryScope"],report)
     metadata_review=report.get("reviewedProxyMetadataScope",{"reviewedFindings":0,"reviewedRows":[]})
-    metadata_count=metadata_scope_count(metadata_review,"proxy--build-go", next((x["supplementFindings"] for x in component_rows
+    proxy_count=metadata_scope_count(metadata_review,"proxy--build-go", next((x["supplementFindings"] for x in component_rows
                                                               if x["role"]=="resolved:proxy--build"),0))
+    prod_review=report.get("reviewedProductionMavenMetadataScope",{"reviewedFindings":0,"reviewedRows":[]})
+    maven_count=metadata_scope_count(prod_review,"production-maven",next((x["findings"] for x in component_rows
+                                                                        if x["role"]=="production-maven"),0))
+    metadata_count=proxy_count+maven_count
+    metadata_roles={"resolved:proxy--build":proxy_count,"production-maven":maven_count}
+    need(report.get("reviewedMetadataOnlyRoles",metadata_roles)==metadata_roles)
     unresolved=total-replaced-metadata_count
     need(0<=replaced+metadata_count<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
          and count(report.get("reviewedMetadataOnlyFindings",0))==metadata_count
@@ -266,7 +272,7 @@ def stage_line(report, actual):
                 "fixedErrorRoles":error_roles,"rawRolesObserved":len(raws),"stageRolesObserved":len(stages),
                 "resolvedGoRolesObserved":len(inputs),"copiedInputsVerified":"verifiedFileCopies" in report and "copied-inputs" not in errors,
                 "findingCount":total,"reviewedReplacedRawFindings":replaced,"reviewedMetadataOnlyFindings":metadata_count,
-                "unresolvedFindingCount":unresolved,
+                "reviewedMetadataOnlyRoles":metadata_roles,"unresolvedFindingCount":unresolved,
                 "rawReplacedBinaryRoles":replacement_rows,"rawReplacementUnavailable":replacement_failures,
                 "publicAdvisoryTuples":[],"unmappedFindings":unresolved})
 
@@ -314,7 +320,7 @@ def metadata_scope_count(scope, label, raw_count):
             need(type(ids) is list and bool(ids) and len(ids)==len(set(ids))
                  and set(ids)<={a["id"] for a in c["advisories"]})
             proof=({"kind":"actual-maven-resolver-pom-only","pomSHA256":c["pomSHA256"]}
-                   if label=="test-maven" else {"kind":"actual-go-resolver-metadata-only",
+                   if label in ("test-maven","production-maven") else {"kind":"actual-go-resolver-metadata-only",
                        "modSHA256":c["modSHA256"],"infoSHA256":c["infoSHA256"]})
             need(row["actualProof"]==proof)
     return reviewed

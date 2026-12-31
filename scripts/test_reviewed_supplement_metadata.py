@@ -14,6 +14,7 @@ POMSHA=hashlib.sha256(POM).hexdigest()
 SHA="a"*64
 AD={"id":"GHSA-abcd-efgh-ijkl","aliases":["CVE-2001-12345"]}
 DOC={"roles":{"test-maven":[{"name":"example.synthetic:component","version":"1.2.3","pomSHA256":POMSHA,"advisories":[AD]}],
+              "production-maven":[{"name":"example.synthetic:component","version":"1.2.3","pomSHA256":POMSHA,"advisories":[AD]}],
               "proxy--build-go":[{"name":"example.invalid/mod","version":"v1.2.3","modSHA256":SHA,"infoSHA256":SHA,"advisories":[AD]}]}}
 
 
@@ -60,6 +61,24 @@ class ReviewedMetadataTests(unittest.TestCase):
             p.write_bytes(POM)
             bad=copy.deepcopy(binding);bad["realms"]["active"]["included"]["bad"]={"file":name}
             self.assertEqual(maven_metadata(DOC,root,files,bad),{})
+    def test_production_maven_requires_actual_package_role_and_complete_private_inventory(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); name="example/synthetic/component/1.2.3/component-1.2.3.pom"
+            pom=root/name;pom.parent.mkdir(parents=True);pom.write_bytes(POM)
+            active="other/role/1/role-1.jar";jar=root/active;jar.parent.mkdir(parents=True)
+            with zipfile.ZipFile(jar,"w") as z:z.writestr("META-INF/example.txt","non-code synthetic fixture")
+            files={name:"sha256:"+POMSHA,active:"sha256:"+hashlib.sha256(jar.read_bytes()).hexdigest()}
+            binding={"phase":"package","realms":{"active":{"plugin":{"file":active},"included":{}}},"testResolverInputs":{}}
+            self.assertEqual(set(maven_metadata(DOC,root,files,binding,label="production-maven")),{MAVEN})
+            wrong=copy.deepcopy(binding);wrong["phase"]="test"
+            with self.assertRaises(ValueError):maven_metadata(DOC,root,files,wrong,label="production-maven")
+            extra=pom.parent/"unlisted.jar";extra.write_bytes(b"unexpected")
+            with self.assertRaises(ValueError):maven_metadata(DOC,root,files,binding,label="production-maven")
+            extra.unlink();pom.write_bytes(b"changed")
+            with self.assertRaises(ValueError):maven_metadata(DOC,root,files,binding,label="production-maven")
+            pom.write_bytes(POM);jar.unlink()
+            with self.assertRaises(ValueError):maven_metadata(DOC,root,files,binding,label="production-maven")
     def test_go_exact_same_metadata_no_actual_code_role(self):
         line=f"example.invalid/mod v1.2.3 metadata-only {SHA} {SHA}"
         another="pkg:golang/example.invalid/other@v1.2.3";selected={GO,another}; linked={("example.invalid/other","1.2.3")}
@@ -93,6 +112,31 @@ class ReviewedMetadataTests(unittest.TestCase):
             self.assertEqual(verify_supplement(out,label,cov,policies(DOC,label),proof)["reviewedFindings"],1)
             orig.write_text(json.dumps(doc)+" ",encoding="utf8")
             with self.assertRaises(ValueError):verify_supplement(out,label,cov,policies(DOC,label),proof)
+
+    def test_stage_production_count_remains_separate_from_proxy_and_other_raw(self):
+        import json
+        from reviewed_supplement_metadata import POLICY
+        from public_ci_diagnostics import stage_line
+        from test_raw_replaced_binary_scope import fixture,ACTUAL
+        candidate=policies(json.loads(POLICY.read_bytes()),"production-maven")
+        key,row=next(iter(candidate.items()))
+        proof={"kind":"actual-maven-resolver-pom-only","pomSHA256":row["pomSHA256"]}
+        scope={"policySHA256":POLICY_SHA256,"rawFindings":1,"reviewedFindings":1,
+               "reviewedRows":[{"resultOrdinal":0,"vulnerabilityOrdinal":0,"coordinate":key,
+                                 "matchedPublicAdvisoryIDs":[row["advisories"][0]["id"]],"actualProof":proof}]}
+        with tempfile.TemporaryDirectory() as td:
+            report,_,_,_=fixture(Path(td))
+            report.update(productionMaven={"coordinateCoverage":{"findings":1}},
+                          reviewedProductionMavenMetadataScope=scope,findings=3,
+                          reviewedMetadataOnlyFindings=1,unresolvedFindings=2,
+                          reviewedMetadataOnlyRoles={"resolved:proxy--build":0,"production-maven":1})
+            q=json.loads(stage_line(report,ACTUAL))
+            self.assertEqual((q["findingCount"],q["reviewedMetadataOnlyFindings"],q["unresolvedFindingCount"]),(3,1,2))
+            self.assertEqual(q["reviewedMetadataOnlyRoles"],{"resolved:proxy--build":0,"production-maven":1})
+            wrong=copy.deepcopy(report);wrong["reviewedMetadataOnlyRoles"]={"resolved:proxy--build":1,"production-maven":0}
+            with self.assertRaises(ValueError):stage_line(wrong,ACTUAL)
+            wrong=copy.deepcopy(report);wrong["reviewedProductionMavenMetadataScope"]["reviewedRows"][0]["actualProof"]["pomSHA256"]="wrong"
+            with self.assertRaises(ValueError):stage_line(wrong,ACTUAL)
 
     def test_public_summary_valid_scope_only_keeps_original_raw_total(self):
         import json

@@ -1055,8 +1055,9 @@
     "licenses/caddy-musl-1.2.5-r25-source.json": "8acb20ed7902019bb1566cbd8683958a1a7dea49889926eba7693f3f25e19c39",
     "scripts/caddy_short_layer_secondary.py": "39e0a08435519a356c950af2f76c3d51ce38398c74e620ade865c5f068c06cc3",
     "licenses/otel-1.48.0-source-inputs.json": "7970b230f8a63d0c01af536dfe10bf257f28b7064ca2e1937263ffe921b55197",
-    "scripts/reviewed_supplement_metadata.py": "b13f24b3fa3459d6d1c0a686131a8edd4e0580402f7a9af5038eab8e9e741de6",
-    "scripts/reviewed-supplemental-metadata-scope-v1.json": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0"
+    "scripts/reviewed_supplement_metadata.py": "f0ac07f66f8ee2e69a924c84bc330b04f99c791b086d315842f24b6eba6523f3",
+    "scripts/reviewed-supplemental-metadata-scope-v1.json": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0",
+    "scripts/reviewed-supplemental-metadata-scope-v2.json": "16300acb0eed194cfddca2363ff067522697cd5b484f5255ca32ab59bebf52b3"
   },
   "bundles": [
     {
@@ -27664,6 +27665,18 @@
       "actualFormalScopeNotYetExecuted": true,
       "rawAndUnknownRetained": true,
       "scope": "Conditional only after actual same candidate original scanner coverage, physical descriptor-only inputs and real execution/copy role; not a waiver of any other role, code payload or raw finding."
+    },
+    "productionMavenMetadataCandidateV2": {
+      "priorPolicySHA256": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0",
+      "currentPolicySHA256": "16300acb0eed194cfddca2363ff067522697cd5b484f5255ca32ab59bebf52b3",
+      "priorActualTestRun": 52834833727,
+      "priorActualTestSource": "b0ec7d3d346ff6b526666416bea41e5428272ef7",
+      "priorActualTestRawFindings": 14,
+      "priorActualTestReviewedMetadataOnlyFindings": 14,
+      "priorActualTestUnresolvedFindings": 0,
+      "priorActualProductionRawFindings": 48,
+      "currentProductionRoleNotYetMeasured": true,
+      "scope": "The same eleven public GAV/14 reviewed code-advisory candidate pairs only; fresh original production resolver inventory, package realm, exact descriptor and embedded-JAR proof, same actual copied artifacts and full raw supplement required. No production row is claimed before actual observation."
     }
   },
   "schemaVersion": 1,

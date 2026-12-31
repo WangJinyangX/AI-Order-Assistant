@@ -1,6 +1,6 @@
 """Exact code-advisory rows observed solely as metadata, never a raw scan waiver.
 
-Only the reviewed test Maven and Caddy resolver scopes are eligible. The caller
+Only the reviewed test/production Maven and Caddy resolver scopes are eligible. The caller
 must already have verified the real primary scan, supplemental SBOM coverage,
 current role data and (for Go) actual copied binary identity. All other findings
 and any missing or unknown evidence retain the original gate.
@@ -14,9 +14,10 @@ import stat
 
 from dependency_scan_coverage import coordinate, normalize_purl
 
-POLICY = Path(__file__).with_name("reviewed-supplemental-metadata-scope-v1.json")
-POLICY_SHA256 = "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0"
-LABELS = ("test-maven", "proxy--build-go")
+POLICY = Path(__file__).with_name("reviewed-supplemental-metadata-scope-v2.json")
+POLICY_SHA256 = "16300acb0eed194cfddca2363ff067522697cd5b484f5255ca32ab59bebf52b3"
+LABELS = ("test-maven", "production-maven", "proxy--build-go")
+MAVEN_LABELS = ("test-maven", "production-maven")
 HEX = re.compile(r"[0-9a-f]{64}")
 
 
@@ -33,7 +34,7 @@ def load_policy(repo):
     raw = POLICY.read_bytes()
     require(digest(raw) == POLICY_SHA256)
     doc = json.loads(raw)
-    require(doc["schema"] == "a1-reviewed-supplemental-metadata-scope-v1"
+    require(doc["schema"] == "a1-reviewed-supplemental-metadata-scope-v2"
             and set(doc["roles"]) == set(LABELS))
     for name, sha in doc["sourceInputSHA256"].items():
         require(digest((repo / name).read_bytes()) == sha)
@@ -42,7 +43,7 @@ def load_policy(repo):
 
 def policies(doc, label):
     require(label in LABELS)
-    kind = "maven" if label == "test-maven" else "golang"
+    kind = "maven" if label in MAVEN_LABELS else "golang"
     result = {}
     for row in doc["roles"][label]:
         key = coordinate(kind, row["name"], row["version"])
@@ -78,8 +79,12 @@ def snapshot(path):
     return raw
 
 
-def active_maven_files(bound):
-    require(bound["phase"] == "test" and bound["realms"] and bound["testResolverInputs"])
+def active_maven_files(bound, label):
+    require(label in MAVEN_LABELS and bound["realms"])
+    if label=="test-maven":
+        require(bound["phase"]=="test" and bound["testResolverInputs"])
+    else:
+        require(bound["phase"]=="package" and bound["testResolverInputs"]=={})
     active = set()
     for realm in bound["realms"].values():
         active.add(realm["plugin"]["file"])
@@ -140,11 +145,36 @@ def embedded_maven_markers(root, files, candidates):
     return blocked
 
 
-def maven_metadata(doc, root, files, bound):
+def verify_production_inventory(root, files):
+    """The current private same-stage copy, no alternate resolver or historical payload."""
+    import os
+    seen=set()
+    require(root.is_dir() and not root.is_symlink())
+    def unreadable(exc):
+        raise ValueError("incomplete actual production Maven resolver inventory") from exc
+    for directory,dirs,names in os.walk(root,followlinks=False,onerror=unreadable):
+        here=Path(directory)
+        require(here.is_dir() and not here.is_symlink()
+                and all(not (here/d).is_symlink() for d in dirs))
+        for name in names:
+            path=here/name
+            require(not path.is_symlink() and stat.S_ISREG(path.lstat().st_mode))
+            if not name.endswith((".pom",".jar")):continue
+            rel=path.relative_to(root).as_posix()
+            require(rel in files and rel not in seen)
+            seen.add(rel)
+            if name.endswith(".pom"):
+                require("sha256:"+digest(snapshot(path))==files[rel])
+    # JAR bytes are verified once, in embedded_maven_markers on the same copy.
+    require(seen==set(files))
+
+
+def maven_metadata(doc, root, files, bound, label="test-maven"):
     """Same actual resolved input inventory and realm, exact known POM only."""
-    active = active_maven_files(bound)
+    active = active_maven_files(bound,label)
     require(type(files) is dict and files and all(f in files for f in active))
-    candidates=policies(doc,"test-maven")
+    if label=="production-maven":verify_production_inventory(root,files)
+    candidates=policies(doc,label)
     import zipfile
     try:
         blocked=embedded_maven_markers(root,files,candidates)
