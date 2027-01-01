@@ -28,6 +28,7 @@ jobs:
           python -B -m unittest discover -s scripts -p test_build_stage_evidence.py -v
           python -B -m unittest discover -s scripts -p test_dependency_scan_coverage.py -v
           python -B -m unittest discover -s scripts -p test_public_input_risk_disposition.py -v
+          python -B -m unittest discover -s scripts -p test_product_release_risk_scope.py -v
           python -B -m unittest discover -s scripts -p test_seal_source_scan_evidence.py -v
           python -B -m unittest discover -s scripts -p test_python_installer_evidence.py -v
           python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v

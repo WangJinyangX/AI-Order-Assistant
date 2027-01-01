@@ -248,7 +248,8 @@ def raw_reference_disposition(report, replaced):
 
 
 def stage_line(report, actual):
-    need(report["scanner"]==SCANNER and report["source"]==actual["source"] and report["status"] in ("review-required","scan-complete-no-findings","scan-complete-no-unresolved-findings"))
+    from product_release_risk_scope import public_scope, LIMITED_STATUS, PRODUCT_ERROR
+    need(report["scanner"]==SCANNER and report["source"]==actual["source"] and report["status"] in ("review-required","scan-complete-no-findings","scan-complete-no-unresolved-findings",LIMITED_STATUS))
     images,raws,stages,inputs,errors=(report[k] for k in ("images","rawRefs","stages","buildInputs","errors"))
     need(all(type(v) is dict for v in (images,raws,stages,inputs,errors)) and len(images)<=40 and
          set(raws)<=set(RAW_ROLES) and set(stages)<=STAGES and set(inputs)<=GO_STAGES)
@@ -273,7 +274,7 @@ def stage_line(report, actual):
         if key in report:
             component_rows.append({"role":role,"findings":count(report[key]["coordinateCoverage"]["findings"])})
     allowed={"raw:"+k:"raw:"+v for k,v in RAW_ROLES.items()}|{"stage:"+k:"stage:"+k for k in STAGES}|{
-        "resolved:"+k:"resolved:"+k for k in GO_STAGES}|{k:k for k in ("production-python","production-maven","production-maven-tool","copied-inputs")}
+        "resolved:"+k:"resolved:"+k for k in GO_STAGES}|{k:k for k in ("production-python","production-maven","production-maven-tool","copied-inputs",PRODUCT_ERROR)}
     need(set(errors)<=set(allowed)); error_roles=sorted(allowed[k] for k in errors)
     total=sum(x["findings"] for x in image_rows)+sum(x["findings"]+x.get("supplementFindings",0) for x in component_rows)
     need(total==count(report["findings"]))
@@ -301,10 +302,18 @@ def stage_line(report, actual):
     need(0<=replaced+metadata_count+retained<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
          and count(report.get("reviewedMetadataOnlyFindings",0))==metadata_count
          and count(report.get("unresolvedFindings",total))==unresolved)
-    expected_status=("review-required" if unresolved or error_roles
+    # Historical reports preserve their original status. The revised collector
+    # must provide typed same-solve product coverage, not a lower raw count.
+    product = None
+    if "productReleaseScope" in report:
+        product = public_scope(report, unresolved)
+        need(count(report["blockingFindings"]) == product["blockingFindings"])
+    blocking=unresolved if product is None else product["blockingFindings"]
+    expected_status=("review-required" if blocking or error_roles or product is not None and not product["actualCoverageComplete"]
+                     else LIMITED_STATUS if product is not None and product["retainedAuxiliaryUnresolved"]
                      else "scan-complete-no-unresolved-findings" if total else "scan-complete-no-findings")
     need(report["status"]==expected_status)
-    if report["status"] in ("scan-complete-no-findings","scan-complete-no-unresolved-findings"):
+    if report["status"] in ("scan-complete-no-findings","scan-complete-no-unresolved-findings",LIMITED_STATUS):
         need(set(raws)==set(RAW_ROLES) and set(stages)==STAGES and set(inputs)==GO_STAGES and
              all(k in report for k in ("productionPython","productionMaven","productionMavenTool","verifiedFileCopies")) and
              all(consumers.values()))
@@ -316,7 +325,8 @@ def stage_line(report, actual):
                 "unresolvedBeforeReferenceDisposition":before_disposition,"retainedRawReferenceFindings":retained,
                 "rawReferenceScopeComplete":bool(disposition and disposition["actualCompleteKnownScope"]),
                 "rawReplacedBinaryRoles":replacement_rows,"rawReplacementUnavailable":replacement_failures,
-                "publicAdvisoryTuples":[],"unmappedFindings":unresolved})
+                "publicAdvisoryTuples":[],"unmappedFindings":unresolved,
+                **({"productReleaseScope":product} if product is not None else {})})
 
 
 def emit_public_supplements(report, actual):

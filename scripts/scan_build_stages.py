@@ -13,11 +13,13 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import zipfile
 
 from build_stage_evidence import DIGEST, PLATFORM, ROOT, checked
 from scan_deployment_images import SCANNER, SEVERITIES, findings_from_report
 from public_ci_diagnostics import emit_scan, raw_reference_disposition
 from stage_copied_inputs import verify_handoff
+from product_release_risk_scope import collect_product_coverage, auxiliary_disposition, public_scope, LIMITED_STATUS, PRODUCT_ERROR
 from stage_registry import platform_receipt
 from stage_local_image import bind_reference, bound_reference, check_created_container
 
@@ -490,10 +492,21 @@ def main():
                 report["errors"]["stage:"+target] = str(exc)
             save()
     scan_resolved_build_inputs(bound_exports, out, cache, report, save)
+    product_inventory = None
     try:
-        report["verifiedFileCopies"] = verify_handoff(bound_exports, out)
+        with tempfile.TemporaryDirectory(prefix="ai-order-same-solve-product-copy-") as td:
+            capture = Path(td)
+            report["verifiedFileCopies"] = verify_handoff(bound_exports, out, gateway_capture=capture)
+            if not report["errors"]:
+                try:
+                    product_inventory = collect_product_coverage(out, cache, report, bound_exports, capture, run, SCANNER, SEVERITIES)
+                except (ValueError, OSError, RuntimeError, KeyError, TypeError, IndexError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile):
+                    # Fixed category only; original files and any partial exact coverage evidence remain.
+                    report["errors"][PRODUCT_ERROR] = "actual-distribution-coverage-incomplete"
     except (ValueError, OSError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         report["errors"]["copied-inputs"] = str(exc)
+    if product_inventory is None:
+        report["errors"].setdefault(PRODUCT_ERROR, "actual-distribution-coverage-incomplete")
     # The only reviewed raw replacement scope is the four historical public
     # Prometheus/Alertmanager product binary paths. All other raw inputs retain
     # the original gate; a missing/unrecognized proof leaves those rows unresolved.
@@ -613,13 +626,25 @@ def main():
     report["retainedRawReferenceScope"] = reference_scope
     report["unresolvedBeforeReferenceDisposition"] = findings - replaced - metadata_count
     report["unresolvedFindings"] = report["unresolvedBeforeReferenceDisposition"] - reference_scope["retainedRawReferenceFindings"]
-    report["status"] = ("review-required" if report["errors"] or report["unresolvedFindings"]
+    # Original unresolved count always remains an observation, including retained limitations.
+    # Same-solve actual product coverage is the hard release boundary; positive
+    # or ambiguous supplemental product overlap remains blocking.
+    try:
+        report["productReleaseScope"] = auxiliary_disposition(out, report, product_inventory, reference_scope["actualCompleteKnownScope"])
+        product = public_scope(report, report["unresolvedFindings"])
+    except (ValueError, OSError, RuntimeError, KeyError, TypeError, IndexError, AttributeError):
+        report["errors"][PRODUCT_ERROR] = "actual-distribution-role-disposition-incomplete"
+        report["productReleaseScope"] = auxiliary_disposition(out, report, None, False)
+        product = public_scope(report, report["unresolvedFindings"])
+    report["blockingFindings"] = product["blockingFindings"]
+    report["status"] = ("review-required" if report["errors"] or report["blockingFindings"] or not product["actualCoverageComplete"]
+                        else LIMITED_STATUS if product["retainedAuxiliaryUnresolved"]
                         else "scan-complete-no-unresolved-findings" if findings
                         else "scan-complete-no-findings")
     report["finished"] = datetime.now(UTC).isoformat()
     save()
     diagnostic_ok = not args.public_ci_diagnostic or emit_scan("build-stage-scan", report)
-    return 0 if report["status"] in ("scan-complete-no-findings", "scan-complete-no-unresolved-findings") and diagnostic_ok else 1
+    return 0 if report["status"] in ("scan-complete-no-findings", "scan-complete-no-unresolved-findings", LIMITED_STATUS) and diagnostic_ok else 1
 
 
 if __name__ == "__main__":

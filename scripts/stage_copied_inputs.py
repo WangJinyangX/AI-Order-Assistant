@@ -6,6 +6,7 @@ import json
 import subprocess
 import tarfile
 from xml.etree import ElementTree
+from pathlib import Path
 
 from build_stage_evidence import ROOT, DIGEST, PLATFORM, checked
 from stage_local_image import bound_reference, check_created_container
@@ -24,7 +25,7 @@ GO = {
 }
 
 
-def copied_file_hash(image, path):
+def copied_file_hash(image, path, *, capture=None):
     with bound_reference(command, image) as reference:
         cid = command(["docker", "create", "--platform", PLATFORM, "--pull", "never",
                        "--network", "none", "--entrypoint", "/not-started", reference]).strip()
@@ -37,7 +38,16 @@ def copied_file_hash(image, path):
                     for item in archive:
                         checked(item.isfile() and item.size > 0, "expected exactly one ordinary file")
                         with archive.extractfile(item) as content:
-                            entries.append((item.size, "sha256:" + hashlib.file_digest(content, "sha256").hexdigest()))
+                            if capture is None:
+                                entries.append((item.size, "sha256:" + hashlib.file_digest(content, "sha256").hexdigest()))
+                            else:
+                                checked(isinstance(capture, Path) and capture.parent.is_dir(), "invalid private COPY capture")
+                                sha = hashlib.sha256(); size = 0
+                                with capture.open("xb") as target:
+                                    while data := content.read(1024*1024):
+                                        size += len(data); sha.update(data); target.write(data)
+                                checked(size == item.size, "private COPY capture differs from actual file")
+                                entries.append((size, "sha256:"+sha.hexdigest()))
                 while process.stdout.read(65536):
                     pass
                 checked(process.wait() == 0 and len(entries) == 1, "copy produced no unique file")
@@ -46,7 +56,7 @@ def copied_file_hash(image, path):
             command(["docker", "rm", "-v", cid])
 
 
-def verify_handoff(exports, directory):
+def verify_handoff(exports, directory, *, gateway_capture=None):
     template = "{http://maven.apache.org/POM/4.0.0}"
     pom = ElementTree.parse(ROOT / "java-gateway/pom.xml").getroot()
     artifact = pom.findtext(template + "artifactId") + "-" + pom.findtext(template + "version") + ".jar"
@@ -69,7 +79,11 @@ def verify_handoff(exports, directory):
             (directory / ("go-build-inputs-"+service+".txt")).write_text(graph, encoding="utf-8")
         for src, dst in pairs:
             left = copied_file_hash(origin, src)
-            right = copied_file_hash(final, dst)
+            if service == "gateway" and gateway_capture is not None:
+                checked(dst in ("/app/app.jar", "/app/runtime-bom.json"), "unexpected Gateway private capture")
+                right = copied_file_hash(final, dst, capture=gateway_capture/dst.rsplit("/",1)[1])
+            else:
+                right = copied_file_hash(final, dst)
             checked(left == right, f"{service}: intermediate/final file mismatch: {dst}")
             record = {"service": service, "stage": stage, "source": src, "sourceImageId": origin["imageId"],
                       "destination": dst, "destinationImageId": final["imageId"], "bytes": left[0], "sha256": left[1]}
