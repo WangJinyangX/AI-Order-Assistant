@@ -12,17 +12,22 @@ Prometheus 使用 `github.com/klauspost/compress v1.20.3`，Caddy 和 Alertmanag
 
 Prometheus和Alertmanager固定源码提交、归档SHA-256、同版官方Web UI、Go工具链和运行基础摘要。通过Go模块工具更新 `x/net`、`x/crypto` 及必要传递依赖，校验模块并运行上游HTML解析和bcrypt测试。Prometheus先运行 `scripts/compress_assets.sh` 再启用 `builtinassets`；两个服务均嵌入真实页面资源。最终替换服务和配套命令两个二进制，继承官方用户、入口、配置、存储路径及原始许可证。
 
-以默认项目名构建候选镜像，不启动服务：
+在干净候选检出上做阶段采集，不必先启动业务服务，也不要覆盖本机日常标签。第一次先查看 17 个输出目标的计划；计划文件不是扫描报告。实际构建使用另一个新目录：
 
 ```powershell
 $env:APP_REVISION = git rev-parse HEAD
-$env:APP_DOMAIN = 'example.invalid' # 仅用于构建时解析公网覆盖
-$env:OPERATIONS_UID = '1000'
-$env:OPERATIONS_GID = '1000'
-docker compose --env-file .env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build proxy prometheus alertmanager
+python -B scripts/build_stage_evidence.py --plan-only --output .local/stage-plan
+python -B scripts/build_stage_evidence.py --output .local/stage-build
+python -B scripts/scan_build_stages.py --build-evidence .local/stage-build/stages.json --output .local/stage-scan --cache-volume ai-order-stage-audit-1
 ```
 
-默认产物为 `ai-order-assistant-proxy:latest`、`ai-order-assistant-prometheus:3.16.0-security1`、`ai-order-assistant-alertmanager:0.34.2-security1`。更换项目名时镜像前缀随之变化。通过 `org.opencontainers.image.revision` 和 `com.ai-order.security.compress` 识别修补构建，实际依赖版本以二进制模块信息和运行镜像扫描为准。
+每个本机输出使用独立标签。七个运行目标和十个中间阶段取自同一次构建；报告分别记录源码、前端与基础镜像、平台清单与配置摘要、有序层、扫描器版本及库日期。四个 Go 构建记录工具链、解析清单及实际拷入的二进制；Maven 记录打包插件和成品交接。没有操作系统的 RPM 暂存阶段核对十五个包的实际字节、签名和独立包数据库，而不拿 MySQL 最终镜像扫描顶替。真实测试所用的 Maven 插件、真实 Java 数据库测试使用的同源维护 MySQL 镜像及生命周期证据、Python 虚拟环境及浏览器依赖由 CI 单独留原件。存在告警、缺证或无法核对身份时不得称作通过。原件、SBOM 和许可证盘点可供复审，不等于已满足对应源码的分发义务。
+
+Java 集成测试候选的 Buildx 完整元数据及实际镜像归档描述仅留在隔离运行器的私有临时状态；未获明确范围授权时，上传的仅为严格校验的身份、摘要、层顺序和固定失败分类，并不等同于回收了原件。正式安全验收仍须取得适用的完整原件与独立复核，不以摘要替代。容器事件仅记录固定事件类别和合成测试标识，不记录执行命令或任意标签。
+
+构建和测试分别核对实际解析的 Maven、Go、npm、Python 包名及版本。原报告遗漏的坐标作为单独输入，使用同一次漏洞库再查；仍未识别的依赖或任何未处置的告警都不能通过。公开工件仅提供报告数量、提交与摘要，以及供仓库所有者读取的加密原件；工件保留期不代替本地归档。最终复核前从 GitHub 正式入口取回两组工件，按提交、运行、尝试次数及原始字节摘要核对，保存在本仓 `.local`。只有当前 Windows 用户能解开该项目本机保管的接收密钥。
+
+在一次性 CI runner 上使用日常命名以兼容原有工具时，默认产物为 `ai-order-assistant-proxy:latest`、`ai-order-assistant-prometheus:3.16.0-security1`、`ai-order-assistant-alertmanager:0.34.2-security1`。更换项目名时镜像前缀随之变化。通过 `org.opencontainers.image.revision` 和 `com.ai-order.security.compress` 识别修补构建，实际依赖版本以二进制模块信息和运行镜像扫描为准。
 
 ```powershell
 $env:CADDY_TEST_IMAGE = 'ai-order-assistant-proxy:latest'

@@ -24,7 +24,10 @@ python scripts/check-format.py
 node scripts/check-static-js.mjs
 python scripts/check-compose.py
 python scripts/check-cloud-compose.py
-mvn -B -ntp test -f java-gateway/pom.xml
+$fixture = Join-Path $env:TEMP ("ai-order-test-" + [Guid]::NewGuid().ToString("N"))
+python -B scripts/owned_mysql_fixture.py prepare --state $fixture
+python -B scripts/owned_mysql_fixture.py supervise --state $fixture --results (Join-Path $fixture "reports") --require-all -- mvn -B -ntp test
+python -B scripts/owned_mysql_fixture.py cleanup-image --state $fixture
 Push-Location agent-service
 python -m unittest discover -s tests -v
 Pop-Location

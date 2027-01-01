@@ -76,7 +76,7 @@
 
 售后 `/aftersales`、`/admin/aftersales`、`/platform/aftersales`，以及反馈 `/feedback`、`/admin/feedback`、`/platform/feedback` 均接受 `scope=all|active|history`、`page`（1–1000000）、`pageSize`（1–200），继续返回数组。不传参数时保留原 all/第1页/顾客与商户100条、平台200条。售后按创建时间及ID倒序稳定排序；商户 active 为本店 PENDING，平台及顾客 active 为各自范围内的 PENDING/DISPUTED，history 为对应补集。反馈 active 为 OPEN、history 为 CLOSED。管理页面默认 active/每页50条，顾客反馈默认 all/每页50条；范围切换回到第1页，刷新保留当前范围和页码。
 
-校园加购授权支持常见“加购商品”以及“来两杯商品，加入购物车”表达，仍拒绝提问、引用、假设、否定和不支持的混合指令。独立数量子句（例如“两杯”“每样两杯”）与工具目标总数量不一致时，在 Java 调用前停止该商品写入并返回 `needs_input`，不再额外调用模型重述错误；已完成的其他商品操作保留并明确提醒核对，本轮较早生成的报价不再作为确认入口返回。商品名称中的数量不做确定性推断，商品与规格仍需核对。页面根据重新读取的购物车展示本轮成功修改商品的店名、商品名和数量，核对入口仅定位购物车。
+校园加购授权支持常见“加购商品”以及“来两杯商品，加入购物车”表达，仍拒绝提问、引用、假设、否定和不支持的混合指令。独立数量子句（例如“两杯”“每样两杯”）与工具目标总数量不一致时，在 Java 调用前停止该商品写入并返回 `needs_input`，不再额外调用模型重述错误；已完成的其他商品操作保留并明确提醒核对，本轮较早生成的报价不再作为确认入口返回。商品名称中的数量不做确定性推断，商品与规格仍需核对。连接池或建连失败、本轮截止前未发出请求时，此项显示为未开始。请求发出后若回包丢失、超时、无效，或 Java 返回服务端错误（5xx）、数据库结果未确认、可能已提交的重复资源，则不能断定写入失败或成功；明确的参数、权限拒绝和购物车版本冲突仍按原有失败类型处理。结果未确认时：当轮立即停止，不自动重发，不执行剩余写入，不返回此前报价；已确认的其他商品仍保留。页面重新读取当前购物车，展示相关商品实际店名、商品名和数量。并发修改也会反映在读回结果中，读到相同数量并不能证明是本轮写入。核对入口仅定位购物车，确认订单和支付仍需顾客本人操作。
 
 ## 浏览、订单恢复与各角色待办
 
@@ -93,12 +93,18 @@ V6 为校园增量迁移，V7–V9 补充支付、用户服务和通知。V10 �
 在仓库根目录执行以下源码检查，环境要求见[开发与协作](../CONTRIBUTING.md#环境与配置)。
 
 ```powershell
-mvn -B -ntp test -f java-gateway/pom.xml
+# PowerShell, from the repository root. Use a fresh temporary fixture scope.
+$fixture = Join-Path $env:TEMP ("ai-order-test-" + [Guid]::NewGuid().ToString("N"))
+python -B scripts/owned_mysql_fixture.py prepare --state $fixture
+python -B scripts/owned_mysql_fixture.py supervise --state $fixture --results (Join-Path $fixture "reports") --require-all -- mvn -B -ntp test
+python -B scripts/owned_mysql_fixture.py cleanup-image --state $fixture
 node scripts/check-static-js.mjs
 Push-Location agent-service
 python -m unittest discover -s tests -v
 Pop-Location
 ```
+
+数据库测试使用本次实际构建并绑定源码、镜像配置及有序层的维护版 MySQL。每个原测试类仍使用独立容器、数据卷和本机回环端口；监督器不读取日常环境。如果强制中断，保留临时记录，执行相同 `--state` 的 `sweep` 精确回收已核实的测试容器和卷，再用 `cleanup-image` 回收独有且无消费者的测试镜像标签。禁止全局清理。
 
 浏览器验收会写入合成数据。先按[验证与压测](operations.md#验证与压测)启动隔离项目 `ai-order-clean`，并在同一 PowerShell 窗口设置 `$playwrightModule` 和 `$browserPath`。以下两条命令必须指向同一套环境，如需更换，须同时满足[库存检查的项目名白名单](../scripts/check-load-invariants.py)和[浏览器脚本的端口限制](operations.md#验证与压测)，并在两条命令中指定同一份 `--env-file`。
 

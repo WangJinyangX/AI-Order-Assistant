@@ -18,14 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "21", cache: maven }
+        with: { distribution: temurin, java-version: "21" }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: |
-            agent-service/requirements.txt
-            agent-service/requirements.lock.txt
+      - name: Select exact verified official Maven test launcher
+        shell: bash
+        run: |
+          python -B scripts/maven_toolchain.py fetch "$RUNNER_TEMP/apache-maven-3.10.3-bin.zip"
+          python -B scripts/maven_toolchain.py unpack "$RUNNER_TEMP/apache-maven-3.10.3-bin.zip" "$RUNNER_TEMP/ai-order-maven"
+          echo "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3/bin" >> "$GITHUB_PATH"
+          echo "MAVEN_HOME=$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" >> "$GITHUB_ENV"
       - name: Check formatting across tracked text files
         run: python scripts/check-format.py
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -34,6 +37,15 @@ jobs:
         with: { go-version: "1.27.5", cache: false }
       - name: Verify source materials and image distribution failure gates
         run: |
+          python -B -m unittest discover -s scripts -p test_python_installer_evidence.py -v
+          python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
+          python -B -m unittest discover -s scripts -p test_maven_role_binding.py -v
+          python -B -m unittest discover -s scripts -p test_scan_test_inputs.py -v
+          python -B -m unittest discover -s scripts -p test_owned_mysql_fixture.py -v
+          python -B -m unittest discover -s scripts -p test_public_ci_diagnostics.py -v
+          python -B -m unittest discover -s scripts -p test_reviewed_supplement_metadata.py -v
+          python -B -m unittest discover -s scripts -p test_public_test_input_diagnostics.py -v
+          python -B -m unittest discover -s scripts -p test_raw_replaced_binary_scope.py -v
           python -B -m unittest discover -s scripts/distribution-tests -p 'test_distribution*.py' -v
           python -B -m unittest discover -s scripts/distribution-tests -p test_container_distribution.py -v
           AI_ORDER_CONTAINER_PUBLICATION_DOCKER_TEST=1 python -B -m unittest discover -s scripts/distribution-tests -p test_container_publication.py -v
@@ -51,7 +63,9 @@ jobs:
           python -B -m unittest discover -s scripts/operations -p test_live_integrations.py -v
           python -B -m unittest discover -s scripts/operations -p test_recovery_artifacts.py -v
       - name: Build patched infrastructure runtimes
-        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build mysql redis proxy prometheus alertmanager
+        run: |
+          python -B scripts/owned_mysql_fixture.py prepare --state "$RUNNER_TEMP/ai-order-mysql-fixture" --ci-alias --results "$PWD/load/results"
+          APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml build redis proxy prometheus alertmanager
       - name: Verify backup shell supervision
         shell: bash
         run: |
@@ -75,10 +89,14 @@ jobs:
       - id: maven
         run: |
           mkdir -p ../load/results
-          docker events --filter type=container --filter label=org.testcontainers=true --format '{{json .}}' > ../load/results/mysql-container-events.jsonl &
-          event_pid=$!
-          trap 'kill "$event_pid" 2>/dev/null || true' EXIT
-          mvn -q test
+          set -o pipefail
+          maven_status=0
+          python -B ../scripts/owned_mysql_fixture.py supervise --state "$RUNNER_TEMP/ai-order-mysql-fixture" --results ../load/results --require-all -- mvn -B -ntp -X -Dstyle.color=never -Dmaven.repo.local="$RUNNER_TEMP/ai-order-test-m2" test 2>&1 | awk -v public_diagnostic=1 -f maven-realm.awk | LC_ALL=C sort -u > ../load/results/maven-test-realm.txt || maven_status=$?
+          diagnostic_status=0
+          python -B ../scripts/public_ci_diagnostics.py --fixture-state "$RUNNER_TEMP/ai-order-mysql-fixture" --pipeline-exit "$maven_status" || diagnostic_status=$?
+          if [ "$maven_status" -ne 0 ]; then exit "$maven_status"; fi
+          test "$diagnostic_status" -eq 0
+          test -s ../load/results/maven-test-realm.txt
         working-directory: java-gateway
       - name: Require a complete Java test report for every suite
         working-directory: java-gateway
@@ -107,6 +125,7 @@ jobs:
           if missing or skipped:
               raise SystemExit("All Java tests must run in CI; " + "; ".join(missing + skipped))
           PY
+          python -B ../scripts/owned_mysql_fixture.py verify-suites --state "$RUNNER_TEMP/ai-order-mysql-fixture" --reports target/surefire-reports --results ../load/results
       - name: Publish Maven test failure details
         if: failure() && steps.maven.outcome == 'failure'
         shell: bash
@@ -123,7 +142,14 @@ jobs:
               echo "::error file=${report},title=Surefire failure::${line}"
             done < <(grep -E '<<< (FAILURE|ERROR)!|Caused by:|AssertionFailedError|Exception:' "${report}" | head -n 20 || true)
           done
-      - run: pip install -r requirements.txt -r requirements.lock.txt && pip check && python -m compileall -q app && python -m unittest discover -s tests -v
+      - name: Isolate the actual Python acceptance dependencies
+        working-directory: agent-service
+        run: |
+          mkdir -p ../load/results
+          python -B install-locked.py --venv "$RUNNER_TEMP/ai-order-test-python" --work "$RUNNER_TEMP/ai-order-test-python-tools" --inventory ../load/results/python-installed.json
+          cp "$RUNNER_TEMP/ai-order-test-python-tools/installer-inputs.json" ../load/results/python-installer-inputs.json
+          echo "$RUNNER_TEMP/ai-order-test-python/bin" >> "$GITHUB_PATH"
+      - run: python -m compileall -q app && python -m unittest discover -s tests -v
         working-directory: agent-service
       - name: Verify deterministic model fixture credentials after installing HTTP dependencies
         run: python -B -m unittest discover -s scripts/acceptance -p test_model_fixture_credentials.py -v
@@ -143,7 +169,11 @@ jobs:
           AGENT_TEST_REDIS_URL=redis://127.0.0.1:16379/0 python -m unittest discover -s tests -p test_evaluation_budget.py -k EvaluationRedisTest -v
       - name: Build clean disposable deployment and verify HTTP contracts
         run: |
-          docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/ci/maven-mirror.yml up --build -d --wait --wait-timeout 180
+          python -B scripts/owned_mysql_fixture.py alias --state "$RUNNER_TEMP/ai-order-mysql-fixture"
+          stack=(docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/ci/maven-mirror.yml)
+          "${stack[@]}" build redis gateway agent
+          "${stack[@]}" up --no-build --pull never -d --wait --wait-timeout 180
+          python -B scripts/owned_mysql_fixture.py verify-deployment --state "$RUNNER_TEMP/ai-order-mysql-fixture" --container "$("${stack[@]}" ps -q mysql)" --results "$PWD/load/results"
           docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml exec -T agent \
             python -c 'from pathlib import Path; from app.evaluation import status; assert not Path("/app/evals").exists()'
           python agent-service/evals/run_live_eval.py --help
@@ -160,7 +190,9 @@ jobs:
           python scripts/operations/test-alert-delivery.py --receiver-image ai-order-clean-agent:latest --output-directory .local/ci-alert-delivery
       - name: Verify complete browser workflows
         run: |
-          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright@1.62.1
+          mkdir -p "$RUNNER_TEMP/browser"
+          printf '%s\n' '{"name":"ai-order-ci-browser","private":true,"version":"1.0.0"}' > "$RUNNER_TEMP/browser/package.json"
+          npm install --prefix "$RUNNER_TEMP/browser" --save-exact --ignore-scripts playwright@1.62.1
           node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps chromium
           node scripts/browser/test-campus-recovery.cjs "$RUNNER_TEMP/browser/node_modules/playwright"
           node scripts/browser/test-campus-event-edit.cjs "$RUNNER_TEMP/browser/node_modules/playwright"
@@ -206,6 +238,38 @@ jobs:
             --base-url http://127.0.0.1:19092 --override .local/campus-fixture-images.yml \
             --env-file .local/campus-fixture.env --model gpt-6-luna --configuration fixture \
             --run-id "ci-fixture-$GITHUB_RUN_ID" --runs 1 --output load/results/campus-eval
+      - name: Verify committed cart write with a lost acknowledgement
+        env:
+          CAMPUS_EVAL_FIXTURE_IMAGE: ai-order-clean-agent
+        shell: bash
+        run: |
+          cat > .local/cart-loss-port.yml <<'YAML'
+          services:
+            gateway:
+              ports: !override ["127.0.0.1:19093:9090"]
+          YAML
+          stack=(docker compose --env-file .local/campus-fixture.env -p ai-order-eval-cart-ci -f compose.yaml -f deploy/compose/isolated.yml -f deploy/compose/eval-fixture.yml -f deploy/compose/cart-ack-loss-fixture.yml -f .local/campus-fixture-images.yml -f .local/cart-loss-port.yml)
+          trap '"${stack[@]}" down --volumes' EXIT
+          "${stack[@]}" up -d --no-build --pull never --wait --wait-timeout 180 model-fixture gateway agent
+          python -B scripts/acceptance/verify_cart_fixture_services.py --report load/results/cart-ack-services.json
+          node scripts/browser/test-campus-browser.cjs --base-url http://127.0.0.1:19093 --cart-ack-loss-only true --playwright-module "$RUNNER_TEMP/browser/node_modules/playwright" --report load/results/cart-ack-loss.json
+          test "$("${stack[@]}" logs --no-color agent | grep -Fc 'cart-loss-fixture: acknowledged write')" -eq 1
+      - name: Scan the actual resolved test and source inputs
+        run: |
+          python -B scripts/scan_test_inputs.py --output .local/test-stage-scan --maven "$RUNNER_TEMP/ai-order-test-m2" --maven-home "$RUNNER_TEMP/ai-order-maven/apache-maven-3.10.3" --npm "$RUNNER_TEMP/browser" --test-images load/results/test-images-at-create.jsonl --python-work "$RUNNER_TEMP/ai-order-test-python-tools" --owned-fixture-state "$RUNNER_TEMP/ai-order-mysql-fixture" --public-ci-diagnostic
+      - name: Seal exact test-stage reports for the owner
+        id: seal_test
+        if: ${{ !cancelled() }}
+        run: python -B scripts/seal_source_scan_evidence.py seal --kind test
+      - name: Retain sealed test-stage evidence and a public count-and-digest receipt
+        if: ${{ !cancelled() && steps.seal_test.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: test-stage-audit-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/sealed-audit/test/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Show deployment failure details
         if: failure()
         run: docker compose --env-file deploy/compose/ci/compose.env -p ai-order-clean -f compose.yaml -f deploy/compose/isolated.yml logs --tail 100 gateway agent
@@ -228,6 +292,7 @@ jobs:
             load/results/browser-full.json
             load/results/browser-full-failure-*.png
             load/results/campus-browser.json
+            load/results/cart-ack-loss.json
             load/results/campus-eval/*.json
             load/results/role-experience.json
             load/results/campus-safety.json

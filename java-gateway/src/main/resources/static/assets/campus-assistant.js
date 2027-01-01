@@ -108,8 +108,9 @@ export function initCampusAssistant({
       await loadCoupons();
       await loadCart();
       await loadMenu();
+      // A refreshed row is current cart state, not proof of who committed an uncertain write.
       const written = (r.toolCalls ?? []).filter(
-        (call) => call.tool === "prepare_campus_cart" && call.status === "ok",
+        (call) => call.tool === "prepare_campus_cart" && ["ok", "unknown"].includes(call.status),
       );
       if (written.length) {
         const prepared = cartController.items.filter((item) =>
@@ -150,6 +151,7 @@ export function initCampusAssistant({
       }
       if (
         r.quote &&
+        !written.some((call) => call.status === "unknown") &&
         !changed &&
         responseRevision === quoteController.revision &&
         (await applyAssistantQuote(r.quote, responseRevision))

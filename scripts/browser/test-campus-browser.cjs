@@ -361,6 +361,136 @@ async function verifyRecommendationRequotes(
       products.push(
         (await request(customer, "/campus-menu/" + m.id))[0].product,
       );
+    if (options["cart-ack-loss-only"] === "true") {
+      const target = products[1], confirm = { name: "确认本次报价并创建订单", exact: true };
+      const targetDish = "奶茶" + suffix;
+      // Independently read the same real Java menu the Agent will search.
+      // Validate the actual seeded default SKU identity, not a fixture response.
+      const searched = await request(customer, "/campus-assistant/search?campusId=" + east +
+        "&keyword=" + encodeURIComponent(targetDish));
+      const exactDish = searched.filter((item) => item.name.split(" / ", 1)[0] === targetDish);
+      check("synthetic_default_sku_matches_real_java_search_dto", exactDish.length === 1 &&
+        exactDish[0].name === targetDish + " / 默认规格" && exactDish[0].type === "SKU" &&
+        target.type === "SKU" && target.name === exactDish[0].name &&
+        exactDish[0].id === target.id && exactDish[0].merchantId === stores[1].id);
+      const body = (quantity, expectedVersion) => ({
+        productType: target.type, productId: target.id, quantity, expectedVersion, remark: "",
+      });
+      const current = async () => {
+        const rows = (await request(customer, "/cart")).filter((r) => r.product_id === target.id && r.product_type === target.type);
+        assert.equal(rows.length, 1, "one persisted cart row");
+        return rows[0];
+      };
+      assert.deepEqual(await request(customer, "/cart"), []);
+      await request(customer, "/cart", "PUT", body(1, null));
+      const original = await current(), beforeOrders = await request(customer, "/checkouts?scope=all");
+      const page = await open(customer, "/campus/");
+      await page.locator("#campus").selectOption(String(east));
+      await page.locator("#address").selectOption(String(address));
+      await clickMutation(page, page.locator("#quoteButton"), "/checkouts/quotes");
+      await page.getByRole("button", confirm).waitFor();
+      let chats = 0, observed, intervening, routeFailure, httpStatus;
+      let phase = "start";
+      let resolveRoute;
+      const routeDone = new Promise((resolve) => { resolveRoute = resolve; });
+      // Wait for the actual backend exchange, not a 30s locator deadline that
+      // starts before the gateway's contractually allowed 35s Agent duration.
+      // Reconciliation and one-write assertions remain strict after the response.
+      await page.route("**/campus-assistant/chat", async (route) => {
+        chats++;
+        let upstream;
+        try {
+          phase = "await-backend";
+          upstream = await route.fetch({ maxRetries: 0, timeout: 45000 });
+          phase = "assert-backend-reply";
+          httpStatus = upstream.status();
+          assert.equal(httpStatus, 200);
+          observed = await upstream.json();
+          phase = "assert-backend-code";
+          assert.equal(observed.code, 1);
+          phase = "assert-backend-outcome";
+          assert.equal(observed.data.outcome, "degraded");
+          phase = "assert-backend-write-status";
+          const actualWrites = observed.data.toolCalls.filter((c) => c.tool === "prepare_campus_cart");
+          assert.deepEqual(actualWrites.map((c) => c.status), ["unknown"]);
+          phase = "assert-one-real-write";
+          const written = await current();
+          assert.equal(written.quantity, 2);
+          assert.equal(written.version, original.version + 1);
+          phase = "apply-real-independent-edit";
+          await request(customer, "/cart", "PUT", body(3, written.version));
+          intervening = await current();
+          phase = "deliver-observed-response";
+          await route.fulfill({ response: upstream });
+          phase = "await-browser-reconciliation";
+        } catch (error) {
+          // Only synthetic stage and stable error class are reportable. No raw
+          // model message, session state or request body goes to the CI log.
+          routeFailure = error;
+          try { await route.abort(); } catch {}
+        } finally {
+          try {
+            if (upstream) await upstream.dispose();
+          } catch (error) {
+            if (!routeFailure) routeFailure = error;
+          } finally {
+            resolveRoute();
+          }
+        }
+      });
+      // The real production authorization accepts the generated title itself,
+      // not the old bracket-marked test-only wording.
+      await page.locator("#campusPrompt").fill("请帮我把奶茶" + suffix + "加入购物车，两杯。");
+      await page.locator("#campusChat button").click();
+      let waitTimer;
+      try {
+        await Promise.race([routeDone, new Promise((_, reject) => {
+          waitTimer = setTimeout(() => reject(new Error("declared backend exchange window expired")), 55000);
+        })]);
+        if (routeFailure) throw routeFailure;
+        await page.getByText(/已同步购物车：.*× 3/).waitFor();
+        assert.deepEqual(errors, []);
+      } catch (error) {
+        fs.mkdirSync(path.dirname(output), {recursive: true});
+        // Persist only comparisons against the known synthetic response contract.
+        // Never include the actual response code/outcome, text, item, or request.
+        const received = observed !== undefined && observed !== null;
+        const calls = observed?.data?.toolCalls;
+        const writes = Array.isArray(calls) ? calls.filter((c) => c?.tool === "prepare_campus_cart") : null;
+        fs.writeFileSync(output, JSON.stringify({passed: false, phase, errorClass: error.name,
+          chatRequests: chats, httpStatus: httpStatus ?? null,
+          receivedResponse: Boolean(observed), independentEditApplied: Boolean(intervening),
+          replyCodeIsSuccess: received ? observed.code === 1 : null,
+          replyOutcomeIsDegraded: received ? observed.data?.outcome === "degraded" : null,
+          toolCallsArray: Array.isArray(calls), prepareCount: writes?.length ?? null,
+          solePrepareUnknown: writes ? writes.length === 1 && writes[0].status === "unknown" : null,
+          model: "local-scripted"}, null, 2), {flag: "wx"});
+        throw new Error("isolated cart acknowledgement scenario failed at " + phase +
+          " (" + error.name + ")");
+      } finally {
+        clearTimeout(waitTimer);
+      }
+      assert.equal(chats, 1);
+      assert.equal(observed.code, 1);
+      assert.equal(observed.data.outcome, "degraded");
+      const writes = observed.data.toolCalls.filter((c) => c.tool === "prepare_campus_cart");
+      assert.deepEqual(writes.map((c) => c.status), ["unknown"]);
+      assert.equal(observed.data.toolCalls.at(-1).tool, "prepare_campus_cart");
+      assert.equal(writes[0].item.expectedVersion, original.version);
+      assert.equal(await page.getByRole("button", confirm).count(), 0);
+      const fresh = await current();
+      assert.equal(fresh.quantity, 3);
+      assert.equal(fresh.version, original.version + 2);
+      assert.deepEqual(fresh, intervening);
+      assert.deepEqual(await request(customer, "/checkouts?scope=all"), beforeOrders);
+      check("real_java_commit_python_unknown_concurrent_edit_and_browser_reconciliation", true);
+      fs.mkdirSync(path.dirname(output), {recursive: true});
+      fs.writeFileSync(output, JSON.stringify({checks, passed: true, model: "local-scripted",
+        requestedQuantity: 2, reconciledQuantity: fresh.quantity,
+        previousVersion: original.version, reconciledVersion: fresh.version, prepareCount: writes.length,
+        otherCheckoutCreated: false, browserObservedUnknown: true}, null, 2), {flag: "wx"});
+      return;
+    }
     const campaign = (name) => ({
       name,
       thresholdAmount: 20,

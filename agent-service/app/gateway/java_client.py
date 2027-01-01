@@ -47,9 +47,12 @@ def close_http_client() -> None:
 class JavaApiError(Exception):
     """Java 后端返回失败或网络异常。"""
 
-    def __init__(self, msg: str, category: str = "java_business_rejection"):
+    def __init__(self, msg: str, category: str = "java_business_rejection", *,
+                 not_sent: bool = False, mutation_unconfirmed: bool = False):
         self.msg = msg
         self.category = category
+        self.not_sent = not_sent
+        self.mutation_unconfirmed = mutation_unconfirmed
         super().__init__(msg)
 
 
@@ -147,7 +150,11 @@ class JavaClient:
                 timeout=httpx.Timeout(seconds, connect=min(1.0, seconds), pool=min(0.5, seconds)),
             )
         except BudgetExceeded:
-            raise JavaApiError("本轮已到截止时间，请使用菜单继续点餐", "agent_deadline") from None
+            raise JavaApiError("本轮已到截止时间，请使用菜单继续点餐", "agent_deadline", not_sent=True) from None
+        except (httpx.ConnectTimeout, httpx.PoolTimeout):
+            raise JavaApiError("Java 后端连接超时", "java_timeout", not_sent=True) from None
+        except httpx.ConnectError:
+            raise JavaApiError("无法连接 Java 后端", "java_network_error", not_sent=True) from None
         except httpx.TimeoutException:
             raise JavaApiError("Java 后端请求超时，请稍后重试", "java_timeout") from None
         except httpx.HTTPError:
@@ -180,4 +187,12 @@ class JavaClient:
                         "Java 后端响应数据不符合约定", "java_invalid_response"
                     ) from None
             return data
-        raise JavaApiError(body.get("msg") or f"Java 后端返回失败（code={code}）")
+        message = body.get("msg")
+        if message is not None and not isinstance(message, str):
+            raise JavaApiError("Java 后端错误消息不符合约定", "java_invalid_response")
+        # A negative envelope proves an error, not necessarily rollback. Keep the
+        # distinction as structured metadata for mutating tools; ordinary 4xx
+        # validation and version conflicts remain declared business rejections.
+        unconfirmed = (resp.is_server_error or resp.is_redirect or resp.status_code == 408 or
+                       body.get("errorCode") in ("DATABASE_RESULT_UNCONFIRMED", "DATABASE_TIMEOUT", "DUPLICATE_RESOURCE"))
+        raise JavaApiError(message or f"Java 后端返回失败（code={code}）", mutation_unconfirmed=unconfirmed)

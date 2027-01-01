@@ -128,6 +128,15 @@ const checks = [];
         return json({ candidates: [candidate], message: "fixture" });
       if (p === "/campus-assistant/chat") {
         chatCalls++;
+        if (chatMode === "unknown") {
+          cart = [{ ...row({ productId: 1, productType: "SKU", quantity: 3, remark: "" }), version: 4 }];
+          return json({
+            reply: "未收到可确认的加购结果，请核对页面购物车，不要重复加购。",
+            outcome: "degraded",
+            toolCalls: [{ tool: "prepare_campus_cart", status: "unknown",
+              item: { productType: "SKU", productId: 1, quantity: 2, expectedVersion: 2 } }],
+          });
+        }
         if (chatMode === "quote") {
           cart = products.map((product) =>
             row({
@@ -359,6 +368,16 @@ const checks = [];
     checks.push(
       "assistant cart review uses synchronized names and quantities without confirming an order",
     );
+    chatMode = "unknown";
+    const writesBefore = batchCalls, chatsBefore = chatCalls;
+    await prompt.fill("把商品1加入购物车，两份。");
+    await prompt.press("Control+Enter");
+    await page.getByText("已同步购物车：测试店 · 商品1 × 3", { exact: true }).waitFor();
+    assert.equal(await page.locator(".assistant-steps").count(), 1, "unknown is not a second success");
+    assert.equal(chatCalls, chatsBefore + 1);
+    assert.equal(batchCalls, writesBefore);
+    assert.equal(await page.getByRole("button", { name: "确认本次报价并创建订单", exact: true }).count(), 0);
+    checks.push("unconfirmed chat write displays concurrently updated cart instead of requested quantity; old quote is invalid");
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, checks }));
   } finally {

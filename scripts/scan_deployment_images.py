@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+from public_ci_diagnostics import emit_scan
 import re
 import subprocess
 import sys
@@ -146,7 +147,7 @@ def image_identity(reference: str, built: bool, pull_missing: bool) -> dict:
         raise ScanError("Image inspection returned invalid identity metadata") from exc
 
 
-def findings_from_report(path: Path) -> list[dict]:
+def findings_from_report(path: Path, *, expected_sbom: str | None = None) -> list[dict]:
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
         if (
@@ -157,12 +158,15 @@ def findings_from_report(path: Path) -> list[dict]:
             or not isinstance(report.get("Results"), list)
         ):
             raise ValueError("incomplete Trivy report")
+        if expected_sbom is not None:
+            if report.get("ArtifactType") != "cyclonedx" or report["ArtifactName"] != expected_sbom:
+                raise ValueError("supplemental scan is not the reviewed exact SBOM")
         findings = []
         for result in report["Results"]:
             if (
                 not isinstance(result, dict)
                 or not isinstance(result.get("Target"), str)
-                or not result["Target"]
+                or (not result["Target"] and expected_sbom is None)
             ):
                 raise ValueError("invalid Trivy result")
             vulnerabilities = result.get("Vulnerabilities", [])
@@ -409,6 +413,7 @@ def main() -> int:
     parser.add_argument("--output-directory", type=Path, default=ROOT / ".local/security")
     parser.add_argument("--skip-public", action="store_true")
     parser.add_argument("--no-pull-missing", action="store_true")
+    parser.add_argument("--public-ci-diagnostic", action="store_true")
     args = parser.parse_args()
     directory, manifest = scan_deployment(
         args.project_name,
@@ -426,7 +431,8 @@ def main() -> int:
         f"fixable={manifest['fixableVulnerabilities']}; no fixed version={manifest['unfixedVulnerabilities']}; "
         f"{severity_counts}; errors={len(manifest['errors'])}"
     )
-    return 0 if manifest["status"] == "passed" else 1
+    diagnostic_ok = not args.public_ci_diagnostic or emit_scan("deployment-scan", manifest)
+    return 0 if manifest["status"] == "passed" and diagnostic_ok else 1
 
 
 if __name__ == "__main__":

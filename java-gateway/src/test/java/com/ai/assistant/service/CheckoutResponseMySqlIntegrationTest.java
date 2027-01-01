@@ -18,13 +18,13 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
 class CheckoutResponseMySqlIntegrationTest {
-  static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(CheckoutResponseMySqlIntegrationTest.class)
           .withDatabaseName("checkout_response_test")
           .withUsername("test")
           .withPassword("test");

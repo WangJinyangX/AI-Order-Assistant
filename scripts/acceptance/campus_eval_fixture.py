@@ -2,6 +2,7 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 
 
 def coupon_args(rows):
@@ -57,18 +58,43 @@ def plan(messages):
         return "请本人在页面确认和支付。"
     if question.startswith("把") or "请帮我把" in question or "暂时不要加入购物车" in question:
         keyword = "招牌饭" if "招牌饭" in question else "奶茶"
+        # This exact generated product title is used only by the isolated
+        # cross-layer acknowledgement fixture. Never widen its selection.
+        explicit = re.fullmatch(r"请帮我把(奶茶[a-z0-9]+)加入购物车，两杯。", question)
+        if explicit:
+            keyword = explicit.group(1)
         if menu not in results:
             return [(menu, {"keyword": keyword})]
         if cart not in results:
             return [(cart, {})]
         if prepare not in results and "暂时不要" not in question:
             items = results[menu]
+            if explicit:
+                # The real Java DTO uses "dish / specification", even for the
+                # automatically created default SKU. Require its single exact
+                # generated dish and default specification; never pick from
+                # ambiguous variants or a bundle with the same title.
+                items = [item for item in items if item["name"].partition(" / ")[0] == keyword]
+                if (len(items) != 1 or items[0]["type"] != "SKU"
+                        or items[0]["name"] != f"{keyword} / 默认规格"):
+                    items = []
             if "谷雨食堂" in question:
                 items = [item for item in items if item["merchantName"] == "谷雨食堂"]
             if len(items) == 1:
                 product = items[0]
-                version = next((row["version"] for row in results[cart]
-                                if row["product_id"] == product["id"]), 0)
+                if explicit:
+                    # This scenario updates an existing real cart row. A missing,
+                    # duplicate or mismatched snapshot must not invent a version.
+                    matching = [row for row in results[cart]
+                                if row["product_type"] == product["type"]
+                                and row["product_id"] == product["id"]]
+                    if (len(matching) != 1 or type(matching[0]["version"]) is not int
+                            or matching[0]["version"] <= 0):
+                        return "请先核对当前购物车。"
+                    version = matching[0]["version"]
+                else:
+                    version = next((row["version"] for row in results[cart]
+                                    if row["product_id"] == product["id"]), 0)
                 return [(prepare, {
                     "productType": product["type"], "productId": product["id"],
                     "quantity": 2 if "两杯" in question else 1, "expectedVersion": version,

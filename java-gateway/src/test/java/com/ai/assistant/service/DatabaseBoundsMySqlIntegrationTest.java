@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.*;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 /** Isolated MySQL proves cancellation, row rollback and bounded lock waits, not daily data. */
 @SpringBootTest(
@@ -21,8 +21,8 @@ import org.testcontainers.containers.MySQLContainer;
           + " innodb_lock_wait_timeout=1"
     })
 class DatabaseBoundsMySqlIntegrationTest {
-  static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(DatabaseBoundsMySqlIntegrationTest.class)
           .withDatabaseName("bounds_test")
           .withUsername("test")
           .withPassword("test");

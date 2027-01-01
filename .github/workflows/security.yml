@@ -23,8 +23,21 @@ jobs:
         with: { go-version: "1.27.5", cache: false }
       - name: Verify deployment scanner coverage and failure gates
         run: python -B -m unittest discover -s scripts -p test_scan_deployment_images.py -v
-      - name: Build clean runtime images
-        run: APP_DOMAIN=example.invalid OPERATIONS_UID=$(id -u) OPERATIONS_GID=$(id -g) docker compose --env-file deploy/compose/ci/compose.env -p ai-order-assistant -f compose.yaml -f deploy/compose/public.yml -f deploy/compose/operations.yml --profile manual-backup build
+      - name: Test stage identities and collection failure gates
+        run: |
+          python -B -m unittest discover -s scripts -p test_build_stage_evidence.py -v
+          python -B -m unittest discover -s scripts -p test_dependency_scan_coverage.py -v
+          python -B -m unittest discover -s scripts -p test_public_input_risk_disposition.py -v
+          python -B -m unittest discover -s scripts -p test_product_release_risk_scope.py -v
+          python -B -m unittest discover -s scripts -p test_seal_source_scan_evidence.py -v
+          python -B -m unittest discover -s scripts -p test_python_installer_evidence.py -v
+          python -B -m unittest discover -s scripts -p test_maven_toolchain.py -v
+          python -B -m unittest discover -s scripts -p test_maven_role_binding.py -v
+          python -B -m unittest discover -s scripts -p test_public_ci_diagnostics.py -v
+          python -B -m unittest discover -s scripts -p test_reviewed_supplement_metadata.py -v
+      - name: Export original intermediate and runtime images in the same solve
+        id: stage_build
+        run: python -B scripts/build_stage_evidence.py --ci-runtime-tags --output .local/stage-build
       - name: Verify signed corresponding MySQL runtime source
         id: mysql_source
         shell: bash
@@ -54,7 +67,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Scan every resolved local and public deployment image
-        run: python -X utf8 -B scripts/scan_deployment_images.py --env-file deploy/compose/ci/compose.env --output-directory security-reports
+        run: python -X utf8 -B scripts/scan_deployment_images.py --env-file deploy/compose/ci/compose.env --output-directory security-reports --public-ci-diagnostic
       - name: Export verified infrastructure images
         shell: bash
         run: |
@@ -88,11 +101,39 @@ jobs:
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
+      - name: Collect actual stage, raw base, RPM, SBOM and input-copy evidence
+        if: ${{ !cancelled() && steps.stage_build.outcome == 'success' }}
+        run: python -B scripts/scan_build_stages.py --build-evidence .local/stage-build/stages.json --output .local/stage-scan --cache-volume "ai-order-stage-db-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --public-ci-diagnostic
+      - name: Freeze application image bytes from the audited solve
+        if: ${{ !cancelled() && steps.stage_build.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .local/audited-apps
+          gateway=$(jq -er '.recipes.gateway.stages[-1].tags[0]' .local/stage-build/stages.json)
+          agent=$(jq -er '.recipes.agent.stages[-1].tags[0]' .local/stage-build/stages.json)
+          docker image save "$gateway" "$agent" | gzip -1 > .local/audited-apps/application-images.tar.gz
+          (cd .local/audited-apps && sha256sum application-images.tar.gz > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - name: Preserve exact application candidates for independent comparison and acceptance
+        if: ${{ !cancelled() && steps.stage_build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          {
-            name: dependency-image-scan,
-            path: security-reports,
-            if-no-files-found: error,
-          }
+          name: audited-application-images-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/audited-apps/
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - name: Seal exact build-stage and deployment reports for the owner
+        id: seal_build
+        if: ${{ !cancelled() && steps.stage_build.conclusion != 'skipped' }}
+        run: python -B scripts/seal_source_scan_evidence.py seal --kind build
+      - name: Retain sealed build evidence and a public count-and-digest receipt
+        if: ${{ !cancelled() && steps.seal_build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: build-stage-audit-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/sealed-audit/build/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

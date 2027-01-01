@@ -807,6 +807,199 @@
         "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
         "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
       }
+    },
+    {
+      "path": "lib/apk/db/installed",
+      "sha256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "bundles": [
+        "os",
+        "caddy-alpine-20261125",
+        "caddy-alpine-20261202",
+        "caddy-openssl-20261202",
+        "caddy-apk-tools-3.0.15",
+        "caddy-busybox-1.37.0-r34",
+        "caddy-musl-1.2.5-r25"
+      ],
+      "requiredLayerProof": {
+        "kind": "caddy-alpine-apk-upgrade-v2",
+        "memberCount": 89,
+        "transactionMtimePaths": [
+          "bin",
+          "bin/sh",
+          "etc",
+          "etc/apk",
+          "etc/apk/world",
+          "etc/busybox-paths.d",
+          "etc/group",
+          "etc/group-",
+          "etc/logrotate.d",
+          "etc/network/if-up.d",
+          "etc/os-release",
+          "etc/passwd",
+          "etc/secfixes.d",
+          "etc/shadow",
+          "etc/ssl",
+          "etc/ssl/certs",
+          "etc/ssl/certs/ca-certificates.crt",
+          "etc/udhcpc",
+          "lib",
+          "lib/apk/db",
+          "lib/apk/db/installed",
+          "lib/apk/db/scripts.tar.gz",
+          "lib/apk/db/triggers",
+          "lib/libc.musl-x86_64.so.1",
+          "sbin",
+          "usr/bin",
+          "usr/lib",
+          "usr/lib/engines-3",
+          "usr/lib/libbrotlicommon.so.1",
+          "usr/lib/libbrotlidec.so.1",
+          "usr/lib/libbrotlienc.so.1",
+          "usr/lib/libcurl.so.4",
+          "usr/lib/libz.so.1",
+          "usr/lib/libzstd.so.1",
+          "usr/lib/ossl-modules",
+          "usr/share/udhcpc",
+          "var/log/apk.log"
+        ],
+        "canonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
+        "transactionMtimeCount": 37,
+        "logLineCount": 50,
+        "logHeaderIndices": [
+          23,
+          31
+        ],
+        "baseDiffIDs": [
+          "sha256:54ea9baa1bbd7651dbda5c61569dad60fa601c73e5b784e154e8ba0f314e84fd",
+          "sha256:ffe3f66a572836b76678fc7bd0f6cc19a2ef8585cca6fe0ba7c2e1037d2e1159",
+          "sha256:4bb692fe970995252617470d76a9c95d18cd822a52a59558822b5f1d29d6cf2f",
+          "sha256:d08f1a0adb5011e488b16040328bb140738ff8248022d359170147464b656e5b",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "restrictedNative": {
+        "lib/ld-musl-x86_64.so.1": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861",
+        "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
+        "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+      },
+      "databaseBytes": 31830,
+      "expectedElfFiles": [
+        {
+          "bytes": 804616,
+          "path": "bin/busybox",
+          "sha256": "887a9eb04bea7ae726cbd2dd27bdac610e1034b307b8d2921384d76cc4d84e88"
+        },
+        {
+          "bytes": 666216,
+          "path": "lib/ld-musl-x86_64.so.1",
+          "sha256": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861"
+        },
+        {
+          "bytes": 119192,
+          "path": "sbin/apk",
+          "sha256": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777"
+        },
+        {
+          "bytes": 272432,
+          "path": "usr/bin/curl",
+          "sha256": "0245018bc932c56f56702dea6d5c08b19408edee0f1e4205ab0cb7740992b371"
+        },
+        {
+          "bytes": 22344,
+          "path": "usr/bin/getconf",
+          "sha256": "d2aa699d738b187ccfd2ac3aaace341dc46dd02249e1bd74200a5dde3da465d5"
+        },
+        {
+          "bytes": 18480,
+          "path": "usr/bin/getent",
+          "sha256": "fa9c856a9ade2a121fa9e7ad7ae918e54404b4cf43d46e6af8084953d3ca4784"
+        },
+        {
+          "bytes": 14152,
+          "path": "usr/bin/iconv",
+          "sha256": "64950357bb82b30acf5a8ca1701f5dd918c1bbf47e271027e5b4cf6bbc26c1e6"
+        },
+        {
+          "bytes": 14384,
+          "path": "usr/bin/ssl_client",
+          "sha256": "68a565c71dcfd70e59b2659cec765e704949b088e288648483680470c7827792"
+        },
+        {
+          "bytes": 18504,
+          "path": "usr/lib/engines-3/afalg.so",
+          "sha256": "8375b8000a49f7c11cf74d4ccc18055ec93cac706b61c029fd477e4d099013fb"
+        },
+        {
+          "bytes": 13864,
+          "path": "usr/lib/engines-3/capi.so",
+          "sha256": "18777f0842a632b5ed8cf026c44f221ac6e19d21c3217163eb2a8d100b23db2d"
+        },
+        {
+          "bytes": 47608,
+          "path": "usr/lib/engines-3/loader_attic.so",
+          "sha256": "afa45c902325e8a18a76259d9efc71a197e96f42d3f87949d73b8629d1f2eb76"
+        },
+        {
+          "bytes": 22360,
+          "path": "usr/lib/engines-3/padlock.so",
+          "sha256": "4b0eebaaba39bc5fe1469accb939b61f92aef6d5d351005f3f6fbe446a9b3bd5"
+        },
+        {
+          "bytes": 293704,
+          "path": "usr/lib/libapk.so.3.0.0",
+          "sha256": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+        },
+        {
+          "bytes": 140992,
+          "path": "usr/lib/libbrotlicommon.so.1.2.1",
+          "sha256": "1a1eeb67510dad304138c2b746b74896d486b992cbc38dbf3f7713307fe0ab78"
+        },
+        {
+          "bytes": 54896,
+          "path": "usr/lib/libbrotlidec.so.1.2.1",
+          "sha256": "10f40061031ab9ce9d527757ee86d7ee2f606bd6784ebcee0759a71920e2b3c5"
+        },
+        {
+          "bytes": 784600,
+          "path": "usr/lib/libbrotlienc.so.1.2.1",
+          "sha256": "450ac0169df1402959f3b5b06122b410df5ed8d5fb60e96cc388f8cfbadd8697"
+        },
+        {
+          "bytes": 4997904,
+          "path": "usr/lib/libcrypto.so.3",
+          "sha256": "342e90b5d70f31748929f52f99456b6be4ce76ace1e117a1171218e55e0b89da"
+        },
+        {
+          "bytes": 750432,
+          "path": "usr/lib/libcurl.so.4.8.0",
+          "sha256": "cc690485c43a1eea2246be7b4366eab92f582a7df12fd6093c964c72d5bcb64f"
+        },
+        {
+          "bytes": 851832,
+          "path": "usr/lib/libssl.so.3",
+          "sha256": "5ec61eddc304ee3d3ddeb85182118137dcc7c61a6ff6bdb2ae20c55ad356f5a3"
+        },
+        {
+          "bytes": 108376,
+          "path": "usr/lib/libz.so.1.4",
+          "sha256": "abab3792b17d2bed4502f1e3383e8e41bfde68077d0b555097256968b15cd0c2"
+        },
+        {
+          "bytes": 661184,
+          "path": "usr/lib/libzstd.so.1.6.0",
+          "sha256": "1de00bababbbe1ff03a598b83f18d6353a483ceebb7881393b2279f582f54e27"
+        },
+        {
+          "bytes": 100184,
+          "path": "usr/lib/ossl-modules/legacy.so",
+          "sha256": "1f4fa4c1883947d73370af7e65be50a5260f68690305cf80f6ce33e83daef1ad"
+        }
+      ],
+      "independentReviewedCanonicalAlternative": {
+        "canonicalSHA256": "f8ea3cf496e2d8f35997842b8f45aa5118463975d6793808aaa229ea6eb6daaa",
+        "formalProjectionSHA256": "eb86f6535049abb9394d3aded12768f5d9131e7a55fed523177dfa4e25f3b344",
+        "independentLocalReceiptSHA256": "f000bf3a15051969ac7da93b944ac803ea419caf89cafd94c6ee50579497ddc5"
+      }
     }
   ],
   "buildInputDirectories": {
@@ -834,14 +1027,14 @@
   },
   "buildInputs": {
     "deploy/docker/caddy/.dockerignore": "968671aff002076ef6d16a66c2dac09493ef05d454a5aae781ffd87df6b470a2",
-    "deploy/docker/caddy/Dockerfile": "86634aea2fe162eda416d899c2ac13f8a574edb7a40485a54a0dc32be74a8208",
-    "deploy/docker/caddy/go.mod": "0cb77408dbac10fbe0bdc34752100730046793c84d8d0797fc6cde792130e831",
-    "deploy/docker/caddy/go.sum": "f5c626355d8b85ef5df6f1c18737fada894237dd8adcaf5dc8f2edc6bf8acb6d",
+    "deploy/docker/caddy/Dockerfile": "25ab57371bdb0bf22db95075e1af9797459cb498198bbef6719ea9f389a927b9",
+    "deploy/docker/caddy/go.mod": "ee9de5f6fc32589b59fb9f82bf66ff45f325484e6fb821c24555dec3f22c5353",
+    "deploy/docker/caddy/go.sum": "d23446abf4dfceaf8c5b78be2cfd265a629f5e16cd68a494e5bd1c751e6a9359",
     "deploy/docker/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
-    "deploy/docker/prometheus/Dockerfile": "904ddeed40324a7c66a976358a22d796f4261f899ab4413b4e464c6e79b538a9",
-    "deploy/docker/alertmanager/Dockerfile": "06e182c2fa3b5a73353bd9115ef08bc488cf03011889299ed188bb1d4163dc45",
+    "deploy/docker/prometheus/Dockerfile": "63413191c6dfb98290af77528e6e76fff61f06378bed1d43a31eb73afde1eae7",
+    "deploy/docker/alertmanager/Dockerfile": "bf7cc0940155f9d4d5958242f71613f847cea6a002c3e0143fc4d331a6cf24c0",
     "deploy/docker/mysql/.dockerignore": "c4c61408c8507a6d47a623951343aae59fa85647a1c87cfc1f433e7b377b662e",
-    "deploy/docker/mysql/Dockerfile": "bd70b6189460aa68fbc1bf513d3faa0b901e53d6c0be3918d41614506b942cbf",
+    "deploy/docker/mysql/Dockerfile": "473df043af413cf4eb107c515f2c6508e70398a9fc4344874d25515b0287f200",
     "deploy/docker/mysql/go.mod": "ae1ddde8ee44bccffcc7df1ac03ccfed4ac75776ad20b370b7b9c37298ea9bfa",
     "deploy/docker/mysql/go.sum": "5f3a4dcbabbf663822ed2f1cdad2f3fae988f27878c440c3e04dbc996e8608e6",
     "deploy/docker/mysql/init-users.sh": "25eeb4c6aad40eebede4d4e92d732427b5d3885553da925125caf0ebcac94b5c",
@@ -858,7 +1051,13 @@
     "licenses/mysql-shadow-utils-4.9-17.el9_9.1-source.json": "78133cec092be3c27296b1e6f42dcee02fccdf451988edad69afd6a7d8a12ccb",
     "scripts/verify-mysql-runtime-source.py": "d501bef95dffc349f660687c6028b207b95e631dc7a49a1218ca95705d2debd1",
     "licenses/caddy-apk-tools-3.0.14-source.json": "9667368818fb67ef123c72964058005f56ecc47dec8eee0953b2ff466c282bda",
-    "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858"
+    "licenses/caddy-apk-tools-3.0.15-source.json": "42bcc0971af00ef02b4ba87e140d7e7fd6c48a95ee98c2f010b8045a131e7858",
+    "licenses/caddy-musl-1.2.5-r25-source.json": "8acb20ed7902019bb1566cbd8683958a1a7dea49889926eba7693f3f25e19c39",
+    "scripts/caddy_short_layer_secondary.py": "39e0a08435519a356c950af2f76c3d51ce38398c74e620ade865c5f068c06cc3",
+    "licenses/otel-1.48.0-source-inputs.json": "7970b230f8a63d0c01af536dfe10bf257f28b7064ca2e1937263ffe921b55197",
+    "scripts/reviewed_supplement_metadata.py": "f0ac07f66f8ee2e69a924c84bc330b04f99c791b086d315842f24b6eba6523f3",
+    "scripts/reviewed-supplemental-metadata-scope-v1.json": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0",
+    "scripts/reviewed-supplemental-metadata-scope-v2.json": "16300acb0eed194cfddca2363ff067522697cd5b484f5255ca32ab59bebf52b3"
   },
   "bundles": [
     {
@@ -20648,6 +20847,50 @@
       "noticeMembers": [
         "alpine-sources/apk-tools-3.0.15-r0/LICENSE"
       ]
+    },
+    {
+      "id": "caddy-musl-1.2.5-r25",
+      "upstreamInputLock": "licenses/caddy-musl-1.2.5-r25-source.json",
+      "noticeMembers": [
+        "alpine-sources/musl-1.2.5-r25/COPYRIGHT",
+        "alpine-sources/musl-1.2.5-r25/getconf.c",
+        "alpine-sources/musl-1.2.5-r25/getent.c",
+        "alpine-sources/musl-1.2.5-r25/iconv.c"
+      ]
+    },
+    {
+      "id": "otel-1.48.0-20261230",
+      "upstreamInputLock": "licenses/otel-1.48.0-source-inputs.json",
+      "noticeMembers": [
+        "go/module-notices/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip/LICENSE",
+        "go/module-notices/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip/internal/casing/LICENSE.md",
+        "go/module-notices/go.opentelemetry.io--auto--sdk@v1.2.2.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--log@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--metric@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--sdk@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--sdk--log@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--sdk--metric@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--trace@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.yaml.in--yaml--v3@v3.0.6.zip/LICENSE",
+        "go/module-notices/go.yaml.in--yaml--v3@v3.0.6.zip/NOTICE",
+        "go/module-notices/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.zip/LICENSE",
+        "go/module-notices/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE",
+        "go/module-notices/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE",
+        "go/module-notices/github.com--cenkalti--backoff--v7@v7.0.3.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--log--global@v1.48.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--metric--x@v0.70.0.zip/LICENSE",
+        "go/module-notices/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.zip/LICENSE"
+      ]
     }
   ],
   "compiledGoPaths": [
@@ -25994,6 +26237,372 @@
       ],
       "path": "k8s.io/client-go",
       "version": "v0.37.1"
+    },
+    {
+      "path": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.34.0",
+      "h1": "h1:vzlTzzi4tHLa/JQdIE5LeXw6SEX5EVVhq/VPqKHnKOk=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip",
+        "go/module-sources/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.mod"
+      ],
+      "goModH1": "h1:FHXQZnW5pA0txiMr3jApv9uNJzZ+7mYZd+u+PPenCFU=",
+      "noticeMaterials": [
+        "go/module-notices/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip/LICENSE",
+        "go/module-notices/github.com--grpc-ecosystem--grpc-gateway--v2@v2.34.0.zip/internal/casing/LICENSE.md"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/auto/sdk",
+      "version": "v1.2.2",
+      "h1": "h1:ErNn7NW2t1F9CFBLb9iyPMyLRbcEd07l5m/StCe9AEE=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--auto--sdk@v1.2.2.zip",
+        "go/module-sources/go.opentelemetry.io--auto--sdk@v1.2.2.mod"
+      ],
+      "goModH1": "h1:Ca3X8ec6gdTYjAirla//dnp05ECtQPfN4Ut74OJLVsQ=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--auto--sdk@v1.2.2.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel",
+      "version": "v1.48.0",
+      "h1": "h1:+B+p9J2Mt8jNFzbQddQzBt5dcwIzjYZVeRE1pPaTI6Y=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel@v1.48.0.mod"
+      ],
+      "goModH1": "h1:eZOWPvdtyhR+5xJ4z53+JXD94Kb6ulSVbRYF5s3Ez9s=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc",
+      "version": "v0.24.0",
+      "h1": "h1:KVZbqtAf5shQAfbcWZsxCRiUhxfLuTfGpwhrn9HoFuE=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.mod"
+      ],
+      "goModH1": "h1:YmUDdPAnRg3rWqxuBAzokISBEbqzWpavtn25Cpw3OGM=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploggrpc@v0.24.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp",
+      "version": "v0.24.0",
+      "h1": "h1:nU6KeHUhxNGvgMS51MRmfJRQibbE/BL60NG7TxKLeZU=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.mod"
+      ],
+      "goModH1": "h1:z35lW3UxqaqpPkgc3ghOr4Ha2aminOj5bRs1xmzyapg=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlplog--otlploghttp@v0.24.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc",
+      "version": "v1.48.0",
+      "h1": "h1:CKd9RVqqmcLGld85lD3Din44N924BVhSqfChCRhT0N0=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.mod"
+      ],
+      "goModH1": "h1:qUGkqTDVgaij20bHNImxin2i6N2lGtaJmEtFKrOSRkM=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetricgrpc@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp",
+      "version": "v1.48.0",
+      "h1": "h1:00w9xOQRiXJHmWbFf1Dzff0PrEln/xzKllXGQszKkkU=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.mod"
+      ],
+      "goModH1": "h1:6cidiC3kozfzjGSrqmP5e3+E98gukxseRiMD4+IZUWU=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlpmetric--otlpmetrichttp@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+      "version": "v1.48.0",
+      "h1": "h1:CuXLX0J8TrokZ6C1XmBYlJgQzVl2GTtMcY5jE23t/hg=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.mod"
+      ],
+      "goModH1": "h1:OyW2/YjD4TPITIypYuWhLzJ7ko8A9NBPWfxUp36FPr8=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc",
+      "version": "v1.48.0",
+      "h1": "h1:/OfvskqWS/gpFk8Uoj9uY1eUS3Ib39LR7CXOxp1RS5E=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.mod"
+      ],
+      "goModH1": "h1:Az3TuNq1sgPO6CMdWq0jyHloxQmWuou1gHr/JV8ieJU=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracegrpc@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+      "version": "v1.48.0",
+      "h1": "h1:VU+LgQ5ZCS4JUr8xFjkSDRHVGgtbP8uKDG1XiQvwFFg=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.mod"
+      ],
+      "goModH1": "h1:/XhwmD+kqbGuJZrNYKdkuP6ysLv9FBVfps7XEb4hPCc=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--exporters--otlp--otlptrace--otlptracehttp@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/log",
+      "version": "v1.48.0",
+      "h1": "h1:End7kfHjTOT7m2aQxasIeXyk03VkGja8OLy/z11DzOw=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--log@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--log@v1.48.0.mod"
+      ],
+      "goModH1": "h1:J2AqJn5ckRJ/7/gAyI1tvhuy/kjMuKrbnDZ7mkkHPE8=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--log@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/metric",
+      "version": "v1.48.0",
+      "h1": "h1:cnE2xH39/AzZLwuCs5Z8f0y92kdskuAz25cSU+tCXiA=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--metric@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--metric@v1.48.0.mod"
+      ],
+      "goModH1": "h1:sgzQ/mqhJzbrA2xUtO3Bh7bqoDwZxtuE1tXBJfS9Lhw=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--metric@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/sdk",
+      "version": "v1.48.0",
+      "h1": "h1:qlsDCB0xHG2Fp0MRlPAIoK/I7aMKKJJJCbLfY7U7uQI=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--sdk@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--sdk@v1.48.0.mod"
+      ],
+      "goModH1": "h1:FrKDqW0po4chr9XJ48sR8borRbMZ/ym10xrMWQETzFM=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--sdk@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/sdk/log",
+      "version": "v1.48.0",
+      "h1": "h1:sZtoUKejhc8aGvNw1xpxA81XP5OP7wCMHHKnbpo7Lo4=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--sdk--log@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--sdk--log@v1.48.0.mod"
+      ],
+      "goModH1": "h1:sK0GNDLXMhBcYaSVBJ4wxCMcBO+bvO4OyARi9zxLPSw=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--sdk--log@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/sdk/metric",
+      "version": "v1.48.0",
+      "h1": "h1:zu7cDV8E+M/ZMSHuG4xXp+mJerzJZ9Gvd9PVqzPPa4s=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--sdk--metric@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--sdk--metric@v1.48.0.mod"
+      ],
+      "goModH1": "h1:QuH0bjjuGpdityXBrF3+JmVRvyvKRJeCk3NxBgiQzCo=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--sdk--metric@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/trace",
+      "version": "v1.48.0",
+      "h1": "h1:iHfNaHEbGEuR+KbEI9A53POz65oqZN4Et+QcRma2iGk=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--trace@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--trace@v1.48.0.mod"
+      ],
+      "goModH1": "h1:bwi5DwkYvU0t4AhGnAkfZ4YJDQosiB0zKnba7+bxvTU=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--trace@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.yaml.in/yaml/v3",
+      "version": "v3.0.6",
+      "h1": "h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.yaml.in--yaml--v3@v3.0.6.zip",
+        "go/module-sources/go.yaml.in--yaml--v3@v3.0.6.mod"
+      ],
+      "goModH1": "h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=",
+      "noticeMaterials": [
+        "go/module-notices/go.yaml.in--yaml--v3@v3.0.6.zip/LICENSE",
+        "go/module-notices/go.yaml.in--yaml--v3@v3.0.6.zip/NOTICE"
+      ]
+    },
+    {
+      "path": "golang.org/x/exp",
+      "version": "v0.0.0-20261113113407-e3970619a1a4",
+      "h1": "h1:lfvjMWyv5q5oJgIhGfBDf7Szvu8POtgSpMy2XbXlEFs=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.zip",
+        "go/module-sources/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.mod"
+      ],
+      "goModH1": "h1:J3U+E8RzytcGvwz+uJuAP4zULJ2TkAQBnmPZMexpdXs=",
+      "noticeMaterials": [
+        "go/module-notices/golang.org--x--exp@v0.0.0-20261113113407-e3970619a1a4.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "h1": "h1:gCcQH4NWwNzKNSZECKA7HFLmPqPzLjpi1wdn/9jHybE=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip",
+        "go/module-sources/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.mod"
+      ],
+      "goModH1": "h1:T2EZt+uhefg9Jhmovc6NLhtwf6cJnFAk1UDcWG5zS9k=",
+      "noticeMaterials": [
+        "go/module-notices/google.golang.org--genproto--googleapis--api@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20261202194610-22e8acf14972",
+      "h1": "h1:+HvG6t+1Owr+0YLuHo6vnpgP1MvAqlpovMQ2QIMKNsg=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip",
+        "go/module-sources/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.mod"
+      ],
+      "goModH1": "h1:OaIUM3+LpYcK2GXM4FTmhWoIq371Owdr+Cc7/BsYHHc=",
+      "noticeMaterials": [
+        "go/module-notices/google.golang.org--genproto--googleapis--rpc@v0.0.0-20261202194610-22e8acf14972.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "github.com/cenkalti/backoff/v7",
+      "version": "v7.0.3",
+      "h1": "h1:oJlXCmDgfNcGYViwioz1cZ1kHebejP4OLfJ/gqMQVWA=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/github.com--cenkalti--backoff--v7@v7.0.3.zip",
+        "go/module-sources/github.com--cenkalti--backoff--v7@v7.0.3.mod"
+      ],
+      "goModH1": "h1:qcKBGwsu4hpxHtQ8tWYsQ+ifzx2+sS+Xx/3jfe30lI8=",
+      "noticeMaterials": [
+        "go/module-notices/github.com--cenkalti--backoff--v7@v7.0.3.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/proto/slim/otlp",
+      "version": "v1.11.1",
+      "h1": "h1:qf2OA3kQcIDXh3q7b6kc0IzRe8BFXlVIlH5uaOACrVQ=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip",
+        "go/module-sources/go.opentelemetry.io--proto--slim--otlp@v1.11.1.mod"
+      ],
+      "goModH1": "h1:15pWfj6/rYjQzyrC3ZGQoZ0rNgLqI/Lk+jFgYgV4UIE=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--proto--slim--otlp@v1.11.1.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc",
+      "version": "v0.67.0",
+      "h1": "h1:yI1/OhfEPy7J9eoa6Sj051C7n5dvpj0QX8g4sRchg04=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.zip",
+        "go/module-sources/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.mod"
+      ],
+      "goModH1": "h1:NoUCKYWK+3ecatC4HjkRktREheMeEtrXoQxrqYFeHSc=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--contrib--instrumentation--google.golang.org--grpc--otelgrpc@v0.67.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/log/global",
+      "version": "v1.48.0",
+      "h1": "h1:Vu8wgWqVrQM1xaDn05K3psZdq0CaWLEktGTqCYuMw4g=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--log--global@v1.48.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--log--global@v1.48.0.mod"
+      ],
+      "goModH1": "h1:CQNUyv/qTDHD9IW4vc4L5B+ZVFkuMEe3IzBPlhTd1FY=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--log--global@v1.48.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/metric/x",
+      "version": "v0.70.0",
+      "h1": "h1:Td11/3l9/LFa5NhIesdVZimVrDYYweXW0PmpLeZ7viI=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--metric--x@v0.70.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--metric--x@v0.70.0.mod"
+      ],
+      "goModH1": "h1:0brLEhgs4qAUdgmygdtyD8W7chH/V/JJvN8NP5ByUhE=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--metric--x@v0.70.0.zip/LICENSE"
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/sdk/log/logtest",
+      "version": "v0.24.0",
+      "h1": "h1:v37tXY6elm4eKT9i8PMGj3nV7lxVRTLcY5GJ5d7Rg8c=",
+      "bundle": "otel-1.48.0-20261230",
+      "materials": [
+        "go/module-sources/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.zip",
+        "go/module-sources/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.mod"
+      ],
+      "goModH1": "h1:lBcbqvGIPOA/msghB4i012T0ofVqm7pMSkYWh9g+9Rc=",
+      "noticeMaterials": [
+        "go/module-notices/go.opentelemetry.io--otel--sdk--log--logtest@v0.24.0.zip/LICENSE"
+      ]
     }
   ],
   "goToolchains": [
@@ -26521,6 +27130,553 @@
       "restrictedWholeLayerCanonicalSHA256": "8a7a1c2c3d55f5304d6a45aae7fe51eb494da60ecf3d6e0821ebd1c8bb8e2dc8",
       "bundle": "caddy-apk-tools-3.0.15",
       "newNativeApprovalScope": "Only the new exact whole-layer proof; other existing approvals unchanged"
+    },
+    "caddyMusl20261230SourcePreflight": {
+      "sourceCommit": "0792e2389e1ab4afe2d114bcc3daabcafe0931c3",
+      "version": "1.2.5-r25",
+      "diagnosticArtifactId": 18202516705,
+      "diagnosticArtifactSHA256": "03cb33f95ae530cde32bbda4cc456f6ca890dfa525295b2abded03d5826bdab5",
+      "observedUnapprovedDatabaseSHA256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "officialIndexSHA256": "02b356b2a411253c7ccb0f3ee0048b3bc51b3d0dab75977f89848685baecef96",
+      "publicSigningKeySHA256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+      "packages": {
+        "musl": "adfba4e6a8026180c4acbdb154eb1b03b85249e8daf65737d4678bb5cacb0a00",
+        "musl-utils": "b0c38569382512982b64b95ce1482016760260059f4a76e43e806d209b8c9d43"
+      },
+      "officialNativeFiles": {
+        "lib/ld-musl-x86_64.so.1": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861",
+        "usr/bin/getconf": "d2aa699d738b187ccfd2ac3aaace341dc46dd02249e1bd74200a5dde3da465d5",
+        "usr/bin/getent": "fa9c856a9ade2a121fa9e7ad7ae918e54404b4cf43d46e6af8084953d3ca4784",
+        "usr/bin/iconv": "64950357bb82b30acf5a8ca1701f5dd918c1bbf47e271027e5b4cf6bbc26c1e6"
+      },
+      "bundle": "caddy-musl-1.2.5-r25",
+      "utilityNotices": {
+        "getconf.c": {
+          "license": "BSD-2-Clause",
+          "sha256": "d87d0cbb3690ae2c5d8cc218349fd8278b93855dd625deaf7ae50e320aad247c"
+        },
+        "getent.c": {
+          "license": "BSD-2-Clause",
+          "sha256": "a6171c2db641cdd99c164169d3c5c6ca323617483cedec4cbbe3eb39c5834df0"
+        },
+        "iconv.c": {
+          "license": "GPL-2.0-or-later",
+          "sha256": "f79a2930a2e5bb0624321589edf8b889d1e9b603e01e6b7ae214616605b3fdd7"
+        },
+        "completeGPLv2Text": {
+          "bundle": "caddy-apk-tools-3.0.15",
+          "member": "alpine-sources/apk-tools-3.0.15-r0/LICENSE",
+          "sha256": "b3c87315aae4c9f276c37168f2655dd8bd990544d7a0bbfb929664155c7ab257"
+        },
+        "ldconfig": {
+          "sourceSHA256": "7065021e04a5060957b5c6907af671a7028230d91927fb0c25892cadd9312b7c",
+          "notice": "Actual signed script equals the corresponding original source; no distinct notice header."
+        },
+        "ldd": {
+          "source": "APKBUILD",
+          "notice": "Generated by the included original build recipe."
+        }
+      },
+      "scope": "Corresponding source evidence only; database, loader and whole layer remain unapproved."
+    },
+    "caddyMusl20261230WholeLayerR3": {
+      "sourceCommit": "0792e2389e1ab4afe2d114bcc3daabcafe0931c3",
+      "sourcePreflightRetained": true,
+      "diagnosticCommit": "00995e9d16c54036f1016e5f6162465f01d68762",
+      "diagnosticRunId": 52735290479,
+      "diagnosticArtifactId": 18233214590,
+      "diagnosticArtifactSHA256": "fc2ba413142c96b8da2a29c4d147076503bf0c6506c632f7d1441f97f0fd4ff4",
+      "diagnosticArtifactBytes": 3449,
+      "diagnosticReceiptSHA256": "da1b048d02ef27f83d2eab91efba17ac11b9ee3789a1ec53bc130857ce44d052",
+      "diagnosticReceiptBytes": 13236,
+      "baseRootDigest": "sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5",
+      "basePlatformManifest": "sha256:04913b1da43339a40ad1ea87827d70a576ac5aa6cf674c6e24fdca675887533a",
+      "baseConfigDigest": "sha256:3067cc4e02c091399edbd5d65f85a3ff4d511574aecadb47f280c3761e68852e",
+      "baseOrderedDiffIDs": [
+        "sha256:54ea9baa1bbd7651dbda5c61569dad60fa601c73e5b784e154e8ba0f314e84fd",
+        "sha256:ffe3f66a572836b76678fc7bd0f6cc19a2ef8585cca6fe0ba7c2e1037d2e1159",
+        "sha256:4bb692fe970995252617470d76a9c95d18cd822a52a59558822b5f1d29d6cf2f",
+        "sha256:d08f1a0adb5011e488b16040328bb140738ff8248022d359170147464b656e5b",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "actualDiagnosticConfigDigest": "sha256:82193542964b2f5e1d478d6a4d8a29e504214e227c2452daf7d3a67689235a1e",
+      "actualDiagnosticPackedLayerSHA256": "sha256:72e0518f1331313b158621e610b22178cdcc5532dddadf496507d6ff8d975a5a",
+      "actualDiagnosticLayerDiffId": "sha256:72e0518f1331313b158621e610b22178cdcc5532dddadf496507d6ff8d975a5a",
+      "actualDiagnosticLayerBytes": 11106816,
+      "osDatabaseSHA256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "osDatabaseBytes": 31830,
+      "packageCount": 32,
+      "elfCount": 22,
+      "originSourceGroups": [
+        {
+          "origin": "alpine-base",
+          "version": "3.23.8-r0",
+          "aportsCommit": "76ca532f19680bcc9b73d7efb1aa09da3d6624ed",
+          "bundle": "os",
+          "packages": [
+            "alpine-release"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/alpine-base-3.23.8-r0-76ca532f1968/recipe/APKBUILD"
+        },
+        {
+          "origin": "alpine-baselayout",
+          "version": "3.7.2-r0",
+          "aportsCommit": "15b3b78187b3808104f98f765e9632e0b09281a7",
+          "bundle": "os",
+          "packages": [
+            "alpine-baselayout",
+            "alpine-baselayout-data"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/alpine-baselayout-3.7.2-r0-15b3b78187b3/recipe/APKBUILD"
+        },
+        {
+          "origin": "alpine-keys",
+          "version": "2.6-r0",
+          "aportsCommit": "b9f23becced4d7b3ccc0fa0f28530243ccd314a0",
+          "bundle": "os",
+          "packages": [
+            "alpine-keys"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/alpine-keys-2.6-r0-b9f23becced4/recipe/APKBUILD"
+        },
+        {
+          "origin": "apk-tools",
+          "version": "3.0.15-r0",
+          "aportsCommit": "052dd08dc2116cdb3e8504345e44ae7f9236bd1a",
+          "bundle": "caddy-apk-tools-3.0.15",
+          "packages": [
+            "apk-tools",
+            "libapk"
+          ]
+        },
+        {
+          "origin": "brotli",
+          "version": "1.2.1-r0",
+          "aportsCommit": "613a63bfdea80e8e7ab904805c95e19beedbcde3",
+          "bundle": "os",
+          "packages": [
+            "brotli-libs"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/brotli-1.2.1-r0-613a63bfdea8/recipe/APKBUILD"
+        },
+        {
+          "origin": "busybox",
+          "version": "1.37.0-r34",
+          "aportsCommit": "f6af83adcb64af9bf1f0cdb7f6955f17775e38d1",
+          "bundle": "caddy-busybox-1.37.0-r34",
+          "packages": [
+            "busybox",
+            "busybox-binsh",
+            "ssl_client"
+          ]
+        },
+        {
+          "origin": "c-ares",
+          "version": "1.34.9-r0",
+          "aportsCommit": "3ad686d491ca23a0182a59883595ca078960b958",
+          "bundle": "os",
+          "packages": [
+            "c-ares"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/c-ares-1.34.9-r0-3ad686d491ca/recipe/APKBUILD"
+        },
+        {
+          "origin": "ca-certificates",
+          "version": "20261020-r0",
+          "aportsCommit": "ac857c298f6fd212498ce76bb87836d940cdba2d",
+          "bundle": "os",
+          "packages": [
+            "ca-certificates",
+            "ca-certificates-bundle"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/ca-certificates-20261020-r0-ac857c298f6f/recipe/APKBUILD"
+        },
+        {
+          "origin": "curl",
+          "version": "8.23.0-r0",
+          "aportsCommit": "856d76205ed1b7f875d32fd7b72eb93912f32acd",
+          "bundle": "os",
+          "packages": [
+            "curl",
+            "libcurl"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/curl-8.23.0-r0-856d76205ed1/recipe/APKBUILD"
+        },
+        {
+          "origin": "libcap",
+          "version": "2.78-r0",
+          "aportsCommit": "91f6971a1590396adc8c65ddf45c324f9540a1a0",
+          "bundle": "os",
+          "packages": [
+            "libcap",
+            "libcap-getcap",
+            "libcap-setcap",
+            "libcap-utils",
+            "libcap2"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libcap-2.78-r0-91f6971a1590/recipe/APKBUILD"
+        },
+        {
+          "origin": "libidn2",
+          "version": "2.3.8-r0",
+          "aportsCommit": "8240e09aa2fdd8f9979b2016be082273965aff0c",
+          "bundle": "os",
+          "packages": [
+            "libidn2"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libidn2-2.3.8-r0-8240e09aa2fd/recipe/APKBUILD"
+        },
+        {
+          "origin": "libpsl",
+          "version": "0.21.5-r3",
+          "aportsCommit": "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+          "bundle": "os",
+          "packages": [
+            "libpsl"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libpsl-0.21.5-r3-6bd45b53fb31/recipe/APKBUILD"
+        },
+        {
+          "origin": "libunistring",
+          "version": "1.4.1-r0",
+          "aportsCommit": "cd5407e1341869af38d836fe83f9dbc98799f43a",
+          "bundle": "os",
+          "packages": [
+            "libunistring"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/libunistring-1.4.1-r0-cd5407e13418/recipe/APKBUILD"
+        },
+        {
+          "origin": "mailcap",
+          "version": "2.1.54-r0",
+          "aportsCommit": "0c8e332694755cf1b57465c56ae1f3664d341ab6",
+          "bundle": "os",
+          "packages": [
+            "mailcap"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/mailcap-2.1.54-r0-0c8e33269475/recipe/APKBUILD"
+        },
+        {
+          "origin": "musl",
+          "version": "1.2.5-r25",
+          "aportsCommit": "0792e2389e1ab4afe2d114bcc3daabcafe0931c3",
+          "bundle": "caddy-musl-1.2.5-r25",
+          "packages": [
+            "musl",
+            "musl-utils"
+          ]
+        },
+        {
+          "origin": "nghttp2",
+          "version": "1.69.0-r0",
+          "aportsCommit": "40d265063c14143f5ef8a35c216b9e6392d120a7",
+          "bundle": "os",
+          "packages": [
+            "nghttp2-libs"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/nghttp2-1.69.0-r0-40d265063c14/recipe/APKBUILD"
+        },
+        {
+          "origin": "openssl",
+          "version": "3.5.10-r0",
+          "aportsCommit": "ca300c84a591f8d66fcc58f99b6d72beb42b04c7",
+          "bundle": "caddy-openssl-20261202",
+          "packages": [
+            "libcrypto3",
+            "libssl3"
+          ]
+        },
+        {
+          "origin": "pax-utils",
+          "version": "1.3.8-r2",
+          "aportsCommit": "3912b4fa83437852312ad3c37a00229ff59fab1c",
+          "bundle": "os",
+          "packages": [
+            "scanelf"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/pax-utils-1.3.8-r2-3912b4fa8343/recipe/APKBUILD"
+        },
+        {
+          "origin": "zlib",
+          "version": "1.4-r0",
+          "aportsCommit": "0436c6d655a04cbfd7987202a970f5aa7870a901",
+          "bundle": "os",
+          "packages": [
+            "zlib"
+          ],
+          "lockedRecipeMember": "materials/alpine-sources/zlib-1.4-r0-0436c6d655a0/recipe/APKBUILD"
+        },
+        {
+          "origin": "zstd",
+          "version": "1.6.0-r1",
+          "aportsCommit": "7977bff716a0f7cf852fc81277b36d6e6e8d47b3",
+          "bundle": "caddy-alpine-20261125",
+          "packages": [
+            "zstd-libs"
+          ]
+        }
+      ],
+      "original67TransactionCandidatesSHA256": "1b58f31e9798c58ef382f9d0bc2295b5130d6dc4b6451e524c334f894a43ed96",
+      "actualTransactionMtimeFlags": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "actualTransactionMtimeCount": 37,
+      "actualMemberCount": 89,
+      "actualLogLineCount": 50,
+      "actualLogHeaderIndices": [
+        23,
+        31
+      ],
+      "restrictedWholeLayerCanonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
+      "independentCanonicalAgreement": true,
+      "independentRawHeaderSourceSHA256": "39e0a08435519a356c950af2f76c3d51ce38398c74e620ade865c5f068c06cc3",
+      "diagnosticIndependentRawHeaderSourceSHA256": "68afded1bd68ff762944ffdae40747f7ac72415436411664fdc0361e55d57f72",
+      "independentRawHeaderSourceRelation": "Current formal source (independentRawHeaderSourceSHA256) equals the exact diagnostic source at diagnosticCommit plus one final LF; Python AST identical. The actual diagnostic evidence used the diagnostic source SHA256, not the current formal SHA256.",
+      "restrictedNativeOnly": {
+        "lib/ld-musl-x86_64.so.1": "a80a25e7ff8ded30927d294ede91fbe1c55e5d7482a2d09701d1b411e6fdc861",
+        "sbin/apk": "27223ada2a5f5b44d61298d7e9b80c9c9ffca209c8cc7fc997c45842ec27d777",
+        "usr/lib/libapk.so.3.0.0": "948ed6db668edb846c9604adeece8e8bea26f02a1b72ed983124128b7531b60f"
+      },
+      "oldR2FailureRetained": {
+        "runId": 52675583806,
+        "receiptSHA256": "30b504c22a53562eff798ba37a51701eb99077e29f38351a77c8cbb94c9518bf",
+        "primaryUnknownTransactionMtimeCount": 5,
+        "secondaryCategory": "link"
+      },
+      "scope": "Restricted actual whole-layer canonical approval for this exact DB and official five-layer ancestry; formal candidate must independently recompute both proofs and exact physical inventories. Actual diagnostic packed/diff ID is evidence only, not a global layer approval. No current candidate or G07 approval."
+    },
+    "otel20261230OfficialSourceAndLockPreflight": {
+      "scope": "Exact 20 public Go source archives and fixed module descriptors, 22 original license-notice bodies. Caddy normal verified Go 1.27.5 actual metadata MVS and exact selected archive checksums completed. Prometheus/Alertmanager official compatible trace exporter candidate versions. No claim of actual runtime or complete build-stage linkage, full scan, source-first release or promotion.",
+      "actualCaddyMVSReceiptSHA256": "28b8a7ec1516a515c926672be263f4bc781018bdb43d6991242fea5e1334e762",
+      "actualGoGeneratedArchiveChecksumsReceiptSHA256": "2dd8a5791c01786155d053a4fbf486aaed02dccd2f0ae45aecb9acacda864edb",
+      "actualOTel14SourceMaterialReceiptSHA256": "f7bb97dbb75c39a3229b3b49ab5c2a4bc3aa3778bfcb6d42813e56af4274635c",
+      "actualSixSourceMaterialReceiptSHA256": "8c277c999ca13b9843d71258fd358b0fc7131130df90a525b1caddc2682cc74c",
+      "officialSourceInputLockSHA256": "e14357c51cc35661d47aff5e1435740b0c942cf1a6d19588352508d0175fe96e",
+      "actualCaddySelectedModuleMetadataCount": 574,
+      "actualChangedDeclaredAndSelectedModuleCount": 20,
+      "actualVerifiedSourceArchiveCount": 20,
+      "actualOriginalNoticeMembers": 22,
+      "actualRuntimeLinkRolesNotReviewed": true,
+      "scopeOfSourceRepair": [
+        "proxy",
+        "prometheus",
+        "alertmanager"
+      ]
+    },
+    "otel20261230ActualCaddyMissingSelectedArchiveCompletion": {
+      "scope": "Exactly two missing public selected transitive archive rows observed in both hosted proxy readonly test failures. Official Go archive/descriptor checksums and original notice bodies verified; previous actual source repair evidence remains historical. No actual compile, test or full safety scan is claimed here.",
+      "actualPublicFailedRuns": [
+        52780804822,
+        52780804833
+      ],
+      "actualMissingGoSumPackageRows": 7,
+      "actualMissingSelectedModules": [
+        {
+          "path": "github.com/cenkalti/backoff/v7",
+          "version": "v7.0.3"
+        },
+        {
+          "path": "go.opentelemetry.io/proto/slim/otlp",
+          "version": "v1.11.1"
+        }
+      ],
+      "actualGoGeneratedArchiveCompletionReceiptSHA256": "96246dd17084a0f5d6eaf1c1e952bfedd263e7e9895263373705d54d80d13fda",
+      "priorOfficialSourceInputLockSHA256": "e14357c51cc35661d47aff5e1435740b0c942cf1a6d19588352508d0175fe96e",
+      "currentOfficialSourceInputLockSHA256": "19554a7e8e7981ce425373dd395900fe9c101f8054548cb6882c4f2f592f376d",
+      "previousGoSumSHA256": "b938b807b82380986c6ac1e816825d41897101b427e13d569196f6f82570d458",
+      "currentGoSumSHA256": "f76c11cd1fc2ddb2ab1c5380d38edf050b5334cba48cf1f32fdf7f5f5ef41ca7",
+      "goModUnchangedSHA256": "ba4c2c58bb253cf2a1cb638c26d05b00f45e2f55f443bc14f56636c2a470966f",
+      "actualAddedArchiveChecksumRows": 2,
+      "actualVerifiedSourceArchivesAdded": 2,
+      "actualOriginalNoticeMembersAdded": 2,
+      "actualRuntimeLinkRolesNotReviewed": true
+    },
+    "otel20261230ActualCaddyCanonicalPackageClosure": {
+      "scope": "Official Go 1.27.5 canonical package-closure tidy on the exact current Caddy main source targeting linux/amd64 with CGO disabled, followed by readonly production and original five test dependency package graphs and module cache verification, and original Docker initial module download warm replay with locks stable. Four new archive checksum sources are actual tidy inputs, not claimed linked. Previous source/material and actual failure evidence remains historical; compile, test execution and full stage scan are not claimed.",
+      "actualPublicFailedRuns": [
+        52783790750,
+        52783790709
+      ],
+      "actualGoPackageClosureReceiptSHA256": "82ea433465fb350cf7a8c10964e9ceebc44c004008d4f32daf0402552dfcbd29",
+      "actualOriginalDockerWarmDownloadReplaySHA256": "e6dbc96f6cdc70e73b41aa86637142c17224a7a2f0eb1eb660d657b707f3aef6",
+      "actualFourNewSourceMaterialsReceiptSHA256": "65b16663a0840d25e56b92ffa44c66d596ae086e33f876bd5b7a574aab66deda",
+      "oldGoModSHA256": "ba4c2c58bb253cf2a1cb638c26d05b00f45e2f55f443bc14f56636c2a470966f",
+      "currentGoModSHA256": "ee9de5f6fc32589b59fb9f82bf66ff45f325484e6fb821c24555dec3f22c5353",
+      "oldGoSumSHA256": "f76c11cd1fc2ddb2ab1c5380d38edf050b5334cba48cf1f32fdf7f5f5ef41ca7",
+      "currentGoSumSHA256": "d23446abf4dfceaf8c5b78be2cfd265a629f5e16cd68a494e5bd1c751e6a9359",
+      "oldOriginalSourceInputLockSHA256": "19554a7e8e7981ce425373dd395900fe9c101f8054548cb6882c4f2f592f376d",
+      "currentSourceInputLockSHA256": "7970b230f8a63d0c01af536dfe10bf257f28b7064ca2e1937263ffe921b55197",
+      "canonicalTidyPreviousGoSumRows": 990,
+      "canonicalTidyCurrentGoSumRows": 590,
+      "canonicalTidyPrunedHistoricalGoSumRows": 404,
+      "canonicalTidyNewArchiveRows": 4,
+      "selectedModulesUnchangedCount": 574,
+      "actualReadonlyMainModuleCount": 161,
+      "actualReadonlyOriginalTestModuleCount": 149,
+      "actualRoleUnionAlreadyCovered": 162,
+      "actualRuntimeLinkAndStageScanNotReviewed": true
+    },
+    "caddyMuslCurrentFormalAndIndependentLocalWholeLayerR2": {
+      "scope": "Only the same restricted Alpine3.23 DB, exact V2 shape, two independently recomputed whole-layer canonical proofs, exact five-layer ancestor and 22 physical ELF identities. This is a second exact canonical, not a general mtime, image, raw layer or risk exemption.",
+      "historicalCanonicalSHA256": "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73",
+      "independentReviewedCanonicalSHA256": "f8ea3cf496e2d8f35997842b8f45aa5118463975d6793808aaa229ea6eb6daaa",
+      "formalSourceHead": "11eb7bbb8b7130844805288a816ef3eeaf0fa382",
+      "formalActualIdentity": {
+        "attempt": 1,
+        "run": 52798400103,
+        "source": "c854ed48a73aebe92edb14be89411eba95182c53"
+      },
+      "formalProjectionBytes": 16306,
+      "formalProjectionSHA256": "eb86f6535049abb9394d3aded12768f5d9131e7a55fed523177dfa4e25f3b344",
+      "formalActualImageID": "sha256:73aaa91c8e34fde5d5264fe6fb65e146655f19a44780419c8e0dc8f1085dd843",
+      "formalActualLayerDiffID": "sha256:4b8abe99c0dbec14564a00bce20dd6e0d05f3c1b384b46a713f1cbe409ed36aa",
+      "formalActualArchiveLayerSHA256": "9b40225b34f5affbf088c866f0ca923d338c425fee2e76f713c460324f0b9854",
+      "independentLocalActualReceiptBytes": 14085,
+      "independentLocalActualReceiptSHA256": "f000bf3a15051969ac7da93b944ac803ea419caf89cafd94c6ee50579497ddc5",
+      "independentLocalConfigDigest": "sha256:23857eeb25043654cd9c0a68302a46659f334f037697ee82df87531318e686e8",
+      "independentLocalLayerDiffID": "sha256:316da598e89ff9ed2d05e800111b690a3e58dca4c276139d4098bf12cb8c9ac8",
+      "independentLocalPackedLayerSHA256": "sha256:0c0d286ecd3cc12840f0518c2ce59a9013f6fa13a2aca643d0c8f2b05466e1fe",
+      "independentLocalPackedLayerBytes": 5167034,
+      "differentActualRawLayerDiffIDs": true,
+      "sameActualWholeCanonical": true,
+      "bothIndependentCanonicalProofsPassed": true,
+      "exactBaseDiffIDs": [
+        "sha256:54ea9baa1bbd7651dbda5c61569dad60fa601c73e5b784e154e8ba0f314e84fd",
+        "sha256:ffe3f66a572836b76678fc7bd0f6cc19a2ef8585cca6fe0ba7c2e1037d2e1159",
+        "sha256:4bb692fe970995252617470d76a9c95d18cd822a52a59558822b5f1d29d6cf2f",
+        "sha256:d08f1a0adb5011e488b16040328bb140738ff8248022d359170147464b656e5b",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "exactDatabaseSHA256": "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861",
+      "exactDatabaseBytes": 31830,
+      "exactPackageCount": 32,
+      "exactELFCount": 22,
+      "actualMemberCount": 89,
+      "actualTransactionMtimeCount": 37,
+      "actualLogLineCount": 50,
+      "actualLogHeaderIndices": [
+        23,
+        31
+      ],
+      "actualPublicFingerprintCount": 42,
+      "actualPublicMismatchCounts": {
+        "kind": 0,
+        "missing": 0,
+        "normalizedHeaderSHA256": 0,
+        "ordinal": 0,
+        "publicContentSHA256": 0,
+        "transactionMtimeNormalized": 0
+      },
+      "unprojectedMemberCountCoveredByFullCanonical": 47,
+      "actualIndependentCleanup": true,
+      "actualG14Released": true,
+      "publicPayloadAndOfficialTimeSemanticsSHA256": "daabfcc238f28a539f1d074d482188680fc9d26550b5329945f38f16ea28113c",
+      "signedIndexSHA256": "02b356b2a411253c7ccb0f3ee0048b3bc51b3d0dab75977f89848685baecef96",
+      "all32ExactSignedIndexIdentityMatched": true,
+      "previousIndependentReferenceFailureRetained": {
+        "runId": 52803235459,
+        "receiptSHA256": "82aabac6755e7a81bdd70f823d2b3a83ec4cb005b54ed8d102b80790b5d7e538",
+        "knownTransactionMtimeCount": 37,
+        "unknownTransactionMtimeCount": 5,
+        "primaryCategory": "transaction-mtime-unknown",
+        "secondaryCategory": "transaction-mtime-unknown"
+      },
+      "promotionAllowed": false
+    },
+    "currentSupplementalMetadataCandidateV1": {
+      "policySHA256": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0",
+      "publicOfficial43DetailReceiptSHA256": "7d031b4d6eab097d6eee6cc96d22603fb35fa063566bd6c9f7606ed4f047daa8",
+      "priorActualFormalRuns": [
+        52821239845,
+        52821239893
+      ],
+      "priorRawTestMaven": 14,
+      "priorRawProxyResolvedGo": 14,
+      "independentPublicCandidateMavenCoordinates": 11,
+      "independentPublicCandidateMavenOfficialPairs": 14,
+      "independentPublicCandidateGoCoordinates": 7,
+      "independentPublicCandidateGoOfficialPairs": 33,
+      "actualFormalScopeNotYetExecuted": true,
+      "rawAndUnknownRetained": true,
+      "scope": "Conditional only after actual same candidate original scanner coverage, physical descriptor-only inputs and real execution/copy role; not a waiver of any other role, code payload or raw finding."
+    },
+    "productionMavenMetadataCandidateV2": {
+      "priorPolicySHA256": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0",
+      "currentPolicySHA256": "16300acb0eed194cfddca2363ff067522697cd5b484f5255ca32ab59bebf52b3",
+      "priorActualTestRun": 52834833727,
+      "priorActualTestSource": "b0ec7d3d346ff6b526666416bea41e5428272ef7",
+      "priorActualTestRawFindings": 14,
+      "priorActualTestReviewedMetadataOnlyFindings": 14,
+      "priorActualTestUnresolvedFindings": 0,
+      "priorActualProductionRawFindings": 48,
+      "currentProductionRoleNotYetMeasured": true,
+      "scope": "The same eleven public GAV/14 reviewed code-advisory candidate pairs only; fresh original production resolver inventory, package realm, exact descriptor and embedded-JAR proof, same actual copied artifacts and full raw supplement required. No production row is claimed before actual observation."
     }
   },
   "schemaVersion": 1,

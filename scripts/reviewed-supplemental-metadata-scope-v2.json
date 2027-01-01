@@ -1,0 +1,2436 @@
+{
+  "priorActualTestScope": {
+    "notProductionIdentity": true,
+    "rawFindings": 14,
+    "reviewedMetadataOnlyFindings": 14,
+    "run": 52834833727,
+    "source": "b0ec7d3d346ff6b526666416bea41e5428272ef7",
+    "unresolvedFindings": 0
+  },
+  "priorOfficialMavenImplementationReview": {
+    "commit": "a1583862e8543696a2e4e982fbb7388e0b38400a",
+    "path": "deploy/preprod/reviewed-maven-descriptor-code-scope-v1.json",
+    "repository": "WangJinyangX/CareContinuo",
+    "sha256": "4c0228da1dc82cf09611338de3d675e957c0f3f36b5c74288ce92fb52079533b"
+  },
+  "priorPolicySHA256": "f86721c1b9cdfae7e82d43edd2b240b957ba6c190c915df201447e80a49916f0",
+  "roles": {
+    "production-maven": [
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2019-10086"
+            ],
+            "batchModified": "2026-09-10T03:48:30.075355Z",
+            "detailModified": "2026-09-10T03:48:30.075355313Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "1.9.4"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-6phf-73q6-gh87",
+            "implementationRole": "beanutils-deserialization-implementation",
+            "officialRawSHA256": "461dd4809f2847ebe104826bb2dc8db452606e76a7c5bd6e6c69ba04d7f5926f",
+            "summarySHA256": "73f945d4f6f001c81f6b739b734598f5140a41d6187a6417cfc0b896b0dda5a1"
+          },
+          {
+            "aliases": [
+              "CVE-2014-0114"
+            ],
+            "batchModified": "2024-12-01T05:31:59.449737Z",
+            "detailModified": "2024-12-01T05:31:59.449737Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.8.0"
+                      },
+                      {
+                        "fixed": "1.9.4"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-p66x-2cv9-qq3v",
+            "implementationRole": "beanutils-implementation",
+            "officialRawSHA256": "625ac9aff1c9be1ef034b262e63c5467eaae8f4ff47d452aeeb20ec0c25f7f0d",
+            "summarySHA256": "67e0dcae4e82a81405b4b32af36d9e4627654c73972a5c2919028c493f5dbfbf"
+          },
+          {
+            "aliases": [
+              "CVE-2025-48734"
+            ],
+            "batchModified": "2026-09-10T03:50:24.755642Z",
+            "detailModified": "2026-09-10T03:50:24.755642299Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.0"
+                      },
+                      {
+                        "fixed": "1.11.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-wxr5-93ph-8wr9",
+            "implementationRole": "beanutils-access-implementation",
+            "officialRawSHA256": "c91b27ab63b26ea109543f50de57c395756ab2357516c8cc9695d57da416c779",
+            "summarySHA256": "dea1caf045e8444e3688b72796dfe8c77dfd43e306242e312c8199d364eb37b6"
+          }
+        ],
+        "name": "commons-beanutils:commons-beanutils",
+        "pomSHA256": "552ad56800bc6010f1e6ea8c7638f24c74230e9991a52568df20d5b5aa5c4b20",
+        "version": "1.8.3"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48734"
+            ],
+            "batchModified": "2026-09-10T03:50:24.755642Z",
+            "detailModified": "2026-09-10T03:50:24.755642299Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.0"
+                      },
+                      {
+                        "fixed": "1.11.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-wxr5-93ph-8wr9",
+            "implementationRole": "beanutils-access-implementation",
+            "officialRawSHA256": "c91b27ab63b26ea109543f50de57c395756ab2357516c8cc9695d57da416c779",
+            "summarySHA256": "dea1caf045e8444e3688b72796dfe8c77dfd43e306242e312c8199d364eb37b6"
+          }
+        ],
+        "name": "commons-beanutils:commons-beanutils",
+        "pomSHA256": "c35cca7b61d4678d9578cbc0b901b8717b539abf9254441da78b8fe60de064d0",
+        "version": "1.9.4"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2024-47554"
+            ],
+            "batchModified": "2026-09-10T03:50:19.619589Z",
+            "detailModified": "2026-09-10T03:50:19.619589743Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "2.0"
+                      },
+                      {
+                        "fixed": "2.14.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-78wr-2p64-hpwj",
+            "implementationRole": "commons-io-stream-reader-implementation",
+            "officialRawSHA256": "387c4aaca2c1e91b6c616b4c678ce9111c104af947c169a58211ab59c801eb6b",
+            "summarySHA256": "827c10941187bc784e625ee6c05e284b8dbe1d6f448b3b2389d40e6bf25363a5"
+          }
+        ],
+        "name": "commons-io:commons-io",
+        "pomSHA256": "2e016fd7e3244b5f2c20acad834d93aa4790486ee1e4564641361a3e831eef59",
+        "version": "2.11.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2024-47554"
+            ],
+            "batchModified": "2026-09-10T03:50:19.619589Z",
+            "detailModified": "2026-09-10T03:50:19.619589743Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "2.0"
+                      },
+                      {
+                        "fixed": "2.14.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-78wr-2p64-hpwj",
+            "implementationRole": "commons-io-stream-reader-implementation",
+            "officialRawSHA256": "387c4aaca2c1e91b6c616b4c678ce9111c104af947c169a58211ab59c801eb6b",
+            "summarySHA256": "827c10941187bc784e625ee6c05e284b8dbe1d6f448b3b2389d40e6bf25363a5"
+          },
+          {
+            "aliases": [
+              "CVE-2021-29425"
+            ],
+            "batchModified": "2024-02-14T20:25:59Z",
+            "detailModified": "2024-02-14T20:25:59Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "2.7"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-gwrp-pvrq-jmwv",
+            "implementationRole": "commons-io-path-implementation",
+            "officialRawSHA256": "4440590f3b5e443b32cc629be84ebc90b1107a3b2182852b5be442db0962c1d5",
+            "summarySHA256": "f83dc898df8395aa7f2c09bbfe37e63b694080bc37e140496f7303dd27a0dd15"
+          }
+        ],
+        "name": "commons-io:commons-io",
+        "pomSHA256": "28ebb2998bc7d7acb25078526971640892000f3413586ff42d611f1043bfec30",
+        "version": "2.5"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "005b5a3a88736bd2584f69cc59467e67c106e6a4b7a2dbd1ba2251267e96011d",
+        "version": "3.10"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "980d665d83fed04665134f0578e507442a0e750691073784391b0a7988724a75",
+        "version": "3.11"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "110438863bad37c28f906bf87016e38c7a8c758ba321e09d11dc5a2363a8e79e",
+        "version": "3.14.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c",
+        "version": "3.17.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2022-29599"
+            ],
+            "batchModified": "2024-02-16T08:16:26.315889Z",
+            "detailModified": "2024-02-16T08:16:26.315889Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.3.3"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-rhgr-952r-6p8q",
+            "implementationRole": "maven-shared-utils-implementation",
+            "officialRawSHA256": "e943a7a58283237d2a75f2f5c394a352c6c5db9850b50ec0bc12fcc199517af0",
+            "summarySHA256": "05fe7a8cca5dd56efd037f734be6cbbaf8a2c9d55d67b8c10a2cb861a22d2110"
+          }
+        ],
+        "name": "org.apache.maven.shared:maven-shared-utils",
+        "pomSHA256": "68f9fdef85d2c89f53c63cbc559920e0115bd30eb6f7076c9854931d3829027b",
+        "version": "3.1.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-67030"
+            ],
+            "batchModified": "2026-09-10T03:50:37.828087Z",
+            "detailModified": "2026-09-10T03:50:37.828087615Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "4.0.0"
+                      },
+                      {
+                        "fixed": "4.0.3"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.6.1"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-6fmv-xxpf-w3cw",
+            "implementationRole": "plexus-utils-implementation",
+            "officialRawSHA256": "f3a60dbedb2ae5362dec5627c54e9942a01912be725b6853282436a3ce39eff5",
+            "summarySHA256": "a6363426bcc410481922ec03f0f1ea85a8cc5bd88603df9e906ae12c31f24916"
+          }
+        ],
+        "name": "org.codehaus.plexus:plexus-utils",
+        "pomSHA256": "6138300481471c7fe6aeb115f912961f886e1a46ee9c2bd2841b65184824da28",
+        "version": "3.6.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2024-36124"
+            ],
+            "batchModified": "2026-09-10T03:50:15.013963Z",
+            "detailModified": "2026-09-10T03:50:15.013963189Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.5"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-8wh2-6qhj-h7j9",
+            "implementationRole": "snappy-decoder-implementation",
+            "officialRawSHA256": "0b15000d7faba91fd9ce520a52d6f9f11e95d1fbb7a79ab4ec7ac86f3a19ce69",
+            "summarySHA256": "37b57163df76504d17de216e7f007105144c71de8afbbc1de4821b86935f60b8"
+          }
+        ],
+        "name": "org.iq80.snappy:snappy",
+        "pomSHA256": "a709ce17111e4149d9b79a5295644e0cd5a8355aec4b2ef4c0436aba7b25d08a",
+        "version": "0.4"
+      }
+    ],
+    "proxy--build-go": [
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2020-8912",
+              "GHSA-7f33-f4f5-xwgw"
+            ],
+            "batchModified": "2026-02-04T02:41:58.893164Z",
+            "detailModified": "2026-02-04T02:41:58.893164Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "github.com/aws/aws-sdk-go/service/s3/s3crypto"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2022-0635",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "5018d38500d99afcd4112deb2f8670734013cd1f67b90e1c54b7e70777c2a9d8",
+            "summarySHA256": "c5e44fa7c35ae63d7b821a2a4f1c7378d5e276f65a26465c8315c9ef444897db"
+          },
+          {
+            "aliases": [
+              "CVE-2020-8911",
+              "GHSA-f5pg-7wfw-84q9"
+            ],
+            "batchModified": "2026-02-04T02:16:32.066930Z",
+            "detailModified": "2026-02-04T02:16:32.066930Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "github.com/aws/aws-sdk-go/service/s3/s3crypto"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2022-0646",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "75e6d8db7df9735a3d33e2532b9ed731cd014a1dd4ed6226cb840535d93c2b9f",
+            "summarySHA256": "0edc06e8156489635594f24b78f8b3326da60fc653b1b79d3894a02b5614f782"
+          }
+        ],
+        "infoSHA256": "6629245333ab269bc93ca3afbe2b0abae0338a97df05838457fd0f6a208f9adb",
+        "modH1": "h1:eRwEWoyTWFMVYVQzKMNHWP5/RV4xIUGMQfXQHfHkpNU=",
+        "modSHA256": "386569b642642669fe412a04d3169d708e904004789b80a6e445d610a4e64c81",
+        "name": "github.com/aws/aws-sdk-go",
+        "priorOfficialSumDBLookupSHA256": "4bb3936da4b86a0b01de206b4ba25f16e3010b140ba2f214b2751437bdf12808",
+        "version": "v1.55.7"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2026-116585",
+              "GO-2026-6811"
+            ],
+            "batchModified": "2026-12-10T22:26:10.154494Z",
+            "detailModified": "2026-12-10T22:26:10.154494567Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "last_affected": "3.0.5"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-4w3g-jfj2-cw2q",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "5247e7decbcbaabcf3fc4dfee8ac762e8473257d3d7710241fff81d9deea4d2b",
+            "summarySHA256": "e1ee0a18cac6a6aff8b514bd19ae04f18cfe6cc30d7f358b573002a66a8a3614"
+          },
+          {
+            "aliases": [
+              "CVE-2026-116587",
+              "GO-2026-6810"
+            ],
+            "batchModified": "2026-12-10T22:10:35.816519Z",
+            "detailModified": "2026-12-10T22:10:35.816519236Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "last_affected": "3.0.5"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-mgcc-cww5-fp2q",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "06d8dd953137fcc295cb949deac43e1535070a09de2b9a4b30b69d527e7cd092",
+            "summarySHA256": "a4bb865c6f8255e8531f4609b7474a388c15641b9bfbd82e7350082a427906d0"
+          },
+          {
+            "aliases": [
+              "CVE-2026-116586",
+              "GO-2026-6812"
+            ],
+            "batchModified": "2026-12-10T22:11:07.135814Z",
+            "detailModified": "2026-12-10T22:11:07.135814634Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "last_affected": "3.0.5"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-vvm8-gf78-28g4",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "efb50db3cb2c05ae100a96bea9fe483a380f5d4784455c5dcc8889cd19468a8a",
+            "summarySHA256": "cb9b91b59c102a0992b75b554444769b8bbbcc609b2904e9c39c3e5e0cf50461"
+          },
+          {
+            "aliases": [
+              "CVE-2026-116587",
+              "GHSA-mgcc-cww5-fp2q"
+            ],
+            "batchModified": "2026-12-10T22:10:35.816519Z",
+            "detailModified": "2026-12-10T22:10:35.816519236Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "github.com/go-jose/go-jose/v3"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-6810",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "0c43ad02b0f19a8ca93eb57656f5f2e559fe32805549a4933a5a5fc8b3ecaa90",
+            "summarySHA256": "219ff3aec1de571949a5ff6426a419f5acae32d79f94b9a9abe92f29e3cb2c0b"
+          },
+          {
+            "aliases": [
+              "CVE-2026-116585",
+              "GHSA-4w3g-jfj2-cw2q"
+            ],
+            "batchModified": "2026-12-10T22:26:10.154494Z",
+            "detailModified": "2026-12-10T22:26:10.154494567Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "github.com/go-jose/go-jose/v3/cipher"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-6811",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "7204c2baefa764349813f51bd25a8ad8fc8d1f5755a7013f594f370281776db4",
+            "summarySHA256": "4a84384871a788482aed9a7fd888dd52d35afab7ca885faeb8b088cfbb3a3193"
+          },
+          {
+            "aliases": [
+              "CVE-2026-116586",
+              "GHSA-vvm8-gf78-28g4"
+            ],
+            "batchModified": "2026-12-10T22:11:07.135814Z",
+            "detailModified": "2026-12-10T22:11:07.135814634Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "github.com/go-jose/go-jose/v3/json"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-6812",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "00f287a8ac03b72c1b32042934ab9a70f86a5de814ea9831a59885c1ec291276",
+            "summarySHA256": "f6ebaf168418d74ea8bc23f843930926700c142a5999e9affd6b7c5afa47c8e7"
+          },
+          {
+            "aliases": [
+              "GHSA-6mp9-8xrw-74r4"
+            ],
+            "batchModified": "2026-12-10T22:15:13.619821Z",
+            "detailModified": "2026-12-10T22:15:13.619821635Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "github.com/go-jose/go-jose/v3/cipher",
+                  "github.com/go-jose/go-jose/v3/json"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-6813",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "c79585b6002e92062146e4182924ead4ad9f74d2697d5077260749c0809ecc39",
+            "summarySHA256": "de9fed45979423a740edb482ab4397ae5800c824c3938cdccabd1a0da3035f25"
+          }
+        ],
+        "infoSHA256": "0cf963429c6670af5150d803a875c4ac5e861d79c4d17419e5613de9f069e9e4",
+        "modH1": "h1:5b+7YgP7ZICgJDBdfjZaIt+H/9L9T/YQrVfLAMboGkQ=",
+        "modSHA256": "8a138c7825a1375edbc6cce6037b38d10bb8db7ebddc7b886e22a9460501aca3",
+        "name": "github.com/go-jose/go-jose/v3",
+        "priorOfficialSumDBLookupSHA256": "5b88c1b143cc20a9dd09b709aca523a7ed2a074730200e57885d3ac9609b98fe",
+        "version": "v3.0.5"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [],
+            "batchModified": "2026-12-10T22:26:15.265087Z",
+            "detailModified": "2026-12-10T22:26:15.265087805Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "1.5.3"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-w67g-5rqw-f597",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "88ac2fa43a36beca668426f7737b8c77d957a4f7e12dd5d62263911a621fffbb",
+            "summarySHA256": "76608c829621acf466d23ab299ab774339f65bb3d126495f1a75a02c880d9c4f"
+          }
+        ],
+        "infoSHA256": "e17b2130ba8c32b87c2a558751c3ea2fcb7dca830ea3b666b7178aaa58e11314",
+        "modH1": "h1:x3kM2JMyaluk02fnUJpQuwD2dCS5NDG2ZHL0uE0tcaY=",
+        "modSHA256": "e3ee0a2e6672d9a6e52574dabb563030a6ee4bd3405ad8a2a9063a178ee05d8a",
+        "name": "github.com/gorilla/websocket",
+        "priorOfficialSumDBLookupSHA256": "958edc4ca3ade596015bcae9937e1efa452d8593599929ed4beeb1648de8cecb",
+        "version": "v1.5.1"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2026-42154",
+              "GO-2026-5264"
+            ],
+            "batchModified": "2026-09-10T03:50:46.300420Z",
+            "detailModified": "2026-09-10T03:50:46.300420602Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0.306.0"
+                      },
+                      {
+                        "fixed": "0.311.3"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.305.2"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.0.0-rc.0"
+                      },
+                      {
+                        "last_affected": "2.5.0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-8rm2-7qqf-34qm",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "391990c797a290f0f8f0eaa359f61115dd721cd3679248812871532d458f6d9d",
+            "summarySHA256": "72c144d65c0af10c95d5ff4ba47d87da8ee3432f5c772b49c1b25355f3abf8d0"
+          },
+          {
+            "aliases": [
+              "CVE-2026-44903",
+              "GO-2026-5381"
+            ],
+            "batchModified": "2026-09-10T03:51:05.550181Z",
+            "detailModified": "2026-09-10T03:51:05.550181165Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.311.3"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-fw8g-cg8f-9j28",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "f1e207696e5936de06fb2bc806b16c89e77cd9eea3e4aef2fb0fbba5a53bcefb",
+            "summarySHA256": "fa1059311a0777a4c79ce50dc5e0340b58a66ad0f80ef961ae2643741c3d5887"
+          },
+          {
+            "aliases": [
+              "CVE-2026-40179",
+              "GO-2026-5662"
+            ],
+            "batchModified": "2026-10-06T19:00:43.118066Z",
+            "detailModified": "2026-10-06T19:00:43.118066486Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0.0"
+                      },
+                      {
+                        "fixed": "3.5.2"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.11.2"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.311.2-0.20260410083055-07c6232d159b"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-vffh-x6r8-xx99",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "7c21dedac31c1b4747a6c6a8657b8d7c92c3c8eb9b042b5100a35b2ca426c0ec",
+            "summarySHA256": "1ceabfe854b6cc765e46039c3894db06784a6a96b373a07c19d56926ddd142fa"
+          },
+          {
+            "aliases": [
+              "CVE-2026-42151",
+              "GO-2026-5710"
+            ],
+            "batchModified": "2026-09-09T15:45:44.428200Z",
+            "detailModified": "2026-09-09T15:45:44.428200363Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0.45.2"
+                      },
+                      {
+                        "fixed": "0.311.3"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-wg65-39gg-5wfj",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "f971148382e864517ebf0b8a3c6a4f08ff3374f8fa478ec30d07217cda11c57f",
+            "summarySHA256": "c1daf77ff941b1d9678ebadea29ce57e2ceba8f9631e79bee0a05a1e8420d683"
+          },
+          {
+            "aliases": [
+              "CVE-2026-42154",
+              "GHSA-8rm2-7qqf-34qm"
+            ],
+            "batchModified": "2026-07-14T16:41:01.254644Z",
+            "detailModified": "2026-07-14T16:41:01.254644922Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.305.2"
+                      },
+                      {
+                        "introduced": "0.306.0"
+                      },
+                      {
+                        "fixed": "0.311.3"
+                      },
+                      {
+                        "introduced": "1.0.0-rc.0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-5264",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "6780998b064b4db7f8950c0d6ede245c05eb059981f5cb34da6c12bd86ae8c8b",
+            "summarySHA256": "e4d13904c3f5eaeb55a1bcecbb35ee0c3b99dc282c050ff2e40ee5aee8bab9f4"
+          },
+          {
+            "aliases": [
+              "CVE-2026-44903",
+              "GHSA-fw8g-cg8f-9j28"
+            ],
+            "batchModified": "2026-06-27T18:29:24.485347Z",
+            "detailModified": "2026-06-27T18:29:24.485347528Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.311.3"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-5381",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "29abc60cd03574b82ee2af96d57fb1dbab94a493e17e4463fd44830b10c2378e",
+            "summarySHA256": "e45ff2aef9a1f47f6bf103e407d8b410bb11fa0a55e61d59123acbfc3b068367"
+          },
+          {
+            "aliases": [
+              "CVE-2026-40179",
+              "GHSA-vffh-x6r8-xx99"
+            ],
+            "batchModified": "2026-07-15T16:27:28.342369Z",
+            "detailModified": "2026-07-15T16:27:28.342369934Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.311.2-0.20260410083055-07c6232d159b"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-5662",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "be0d2b7d064e4d67f88533ebb102474ece8f0982b1243de7b7d4d45f1a2d6ed3",
+            "summarySHA256": "67d7ed722cc6f28d0a6282ea2f0ea6dd904da8b67b6969af138a9a330224c909"
+          },
+          {
+            "aliases": [
+              "CVE-2026-42151",
+              "GHSA-wg65-39gg-5wfj"
+            ],
+            "batchModified": "2026-07-15T16:27:42.071811Z",
+            "detailModified": "2026-07-15T16:27:42.071811707Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0.45.2"
+                      },
+                      {
+                        "fixed": "0.311.3"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-5710",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "299ceeef59e96f746fd6a3b3331f9e1660921ae5a73ec77057cb4548dcf7eeaf",
+            "summarySHA256": "98084c2510824ee23ab085c1056186f9a0b52c7d5769e7f2aa58aaa7f13aa00e"
+          }
+        ],
+        "infoSHA256": "0a042892e3f8a4823f50ba112588e24845d547c94d6e949c01a67793e9440106",
+        "modH1": "h1:yv4MwOn3yHMQ6MZGHPg/U7Fcyqf+rxqiZfSur6myVtc=",
+        "modSHA256": "a6b259141ee762da7ae2e0041bfd38b54922d2840ea84fcf53ab3cdb8e3a08e4",
+        "name": "github.com/prometheus/prometheus",
+        "priorOfficialSumDBLookupSHA256": "7cb6fee0631e78aa47974775d139eae812840127e1e8d3f58c839b8431edd972",
+        "version": "v0.51.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2026-73500",
+              "GHSA-6vch-q96h-7gc3"
+            ],
+            "batchModified": "2026-08-19T21:41:59.273853Z",
+            "detailModified": "2026-08-19T21:41:59.273853582Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "go.etcd.io/etcd/client/pkg/v3/transport"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.5.33"
+                      },
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.6.14"
+                      },
+                      {
+                        "introduced": "3.7.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.7.1"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-6107",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "39f3041bf9f708847da97c74905d74bd316e085256b0a7ede209a67e6bf0f736",
+            "summarySHA256": "07cf943d4490eaab1b745f9dadde8352af2e00415aeda142bc4043c5e3cd6ee4"
+          }
+        ],
+        "infoSHA256": "2c36f8ef7fa0919e980d8074f9f4ffa658c9b87d7d5b96454daac41a802a78ce",
+        "modH1": "h1:GsiTRUZE2318PggZkAo6sWb6l8JLVrnckTNfbG8PWtw=",
+        "modSHA256": "334dad432e5a8a94ae4468100c0797234e5204527b09c0c9e7829f8d23365bee",
+        "name": "go.etcd.io/etcd/client/pkg/v3",
+        "priorOfficialSumDBLookupSHA256": "25544c97fac4c1e4e45150ac39d46e0e5d3b8664ef5cd31ef8dee68abc618710",
+        "version": "v3.6.8"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2026-44283",
+              "GHSA-x35m-3gp4-4fh5"
+            ],
+            "batchModified": "2026-07-25T15:44:46.961229Z",
+            "detailModified": "2026-07-25T15:44:46.961229468Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "go.etcd.io/etcd/server/v3/etcdserver"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.5.0"
+                      },
+                      {
+                        "fixed": "3.5.30"
+                      },
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.6.11"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-5736",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "1105cac31c939c9bb995dfc36468be07afe40f84ab0c1c86d2b43e44da397e5d",
+            "summarySHA256": "82a2797f47211bcd8a381f6416d78b52a28ec477c54d22406ba91e655718db04"
+          },
+          {
+            "aliases": [
+              "CVE-2026-73499",
+              "GHSA-xg4h-6gfc-h4m8"
+            ],
+            "batchModified": "2026-08-19T21:41:58.444900Z",
+            "detailModified": "2026-08-19T21:41:58.444900927Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "go.etcd.io/etcd/server/v3/etcdserver/api/v3rpc"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.5.33"
+                      },
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.6.14"
+                      },
+                      {
+                        "introduced": "3.7.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.7.1"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-6114",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "0444805d0043cab09b7407ea74acd85e3eca62eb4358ce2bd735d6281881b905",
+            "summarySHA256": "024df97a08f3b5659b44d6c0f5fe874642cd2edbd36cee9724edc1204de75bef"
+          },
+          {
+            "aliases": [
+              "CVE-2026-59818",
+              "GHSA-3wh4-j44w-pg92"
+            ],
+            "batchModified": "2026-12-04T21:40:58.225858Z",
+            "detailModified": "2026-12-04T21:40:58.225858Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [
+                  "go.etcd.io/etcd/server/v3/embed"
+                ],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.5.32"
+                      },
+                      {
+                        "introduced": "3.6.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.6.13"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-7032",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "a68597b8c6fc785bb416aecd6f4d47d89587afbe6e84319fe3811a129dd27878",
+            "summarySHA256": "d5767a60b68d80158d9c1656053432ab0aaeb975111de5b0ce7e947f3d0e55a2"
+          }
+        ],
+        "infoSHA256": "ae8dd49eb076cd8e7e4f001b518a39f85641e20368c8bda68faef8a778c2404f",
+        "modH1": "h1:88dCtwUnSirkUoJbflQxxWXqtBSZa6lSG0Kuej+dois=",
+        "modSHA256": "6e9896b7a0e15e7705fd4598d80a193f35fa9875ba3fe69c7daad5830fd4ed47",
+        "name": "go.etcd.io/etcd/server/v3",
+        "priorOfficialSumDBLookupSHA256": "fd67486540d725dec111da7045dccb98bdc040cef3d62e2124c6a2781f667f77",
+        "version": "v3.6.8"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2026-59818",
+              "GO-2026-7032"
+            ],
+            "batchModified": "2026-12-04T21:40:58.225858Z",
+            "detailModified": "2026-12-04T21:40:58.225858Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.5.32"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.6.13"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-3wh4-j44w-pg92",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "33196976bf640bee542027be66d5a18c3d25a385099e417ae62506b0e6d7b0fc",
+            "summarySHA256": "cca1d303ca7f199414f0ef33463382b1c97c2232c10f1ad9c3e957b6fc5b142f"
+          },
+          {
+            "aliases": [
+              "CVE-2026-73500",
+              "GO-2026-6107"
+            ],
+            "batchModified": "2026-09-10T03:51:10.799208Z",
+            "detailModified": "2026-09-10T03:51:10.799208997Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.7.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.7.1"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.6.14"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.5.33"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-6vch-q96h-7gc3",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "04e946a6eeb77cf40fb91f584ebd1d2bab1586008332df07e92fe926efcad815",
+            "summarySHA256": "27b2d4d0cac49be28f44e47e3498d62093e9721b36350eba54b6b71dcd6fcf17"
+          },
+          {
+            "aliases": [
+              "CVE-2026-33413",
+              "GO-2026-4806"
+            ],
+            "batchModified": "2026-09-10T03:50:40.468891Z",
+            "detailModified": "2026-09-10T03:50:40.468891656Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.6.9"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.5.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.5.28"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.4.42"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-q8m4-xhhv-38mg",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "6254141a8d084f0927a2093310c950dce4033be813dcf61f81fe2edaac4e22a7",
+            "summarySHA256": "138e985d4dc3698a395459b8d03ab5b81a12f07774f0c6729f7a24a60a05037b"
+          },
+          {
+            "aliases": [
+              "CVE-2026-33343",
+              "GO-2026-4808"
+            ],
+            "batchModified": "2026-09-10T03:50:40.913985Z",
+            "detailModified": "2026-09-10T03:50:40.913985532Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.6.9"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.5.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.5.28"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.4.42"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-rfx7-8w68-q57q",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "f1b5a6b423d61bef417f87cf0dd86053e3b43083da65e0a97274802404e2241a",
+            "summarySHA256": "c4136727ee8f5de4f818d205f5082a86aa8f0a450540546833665a3c518fd575"
+          },
+          {
+            "aliases": [
+              "CVE-2026-44283",
+              "GO-2026-5736"
+            ],
+            "batchModified": "2026-09-10T03:51:07.211759Z",
+            "detailModified": "2026-09-10T03:51:07.211759765Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.6.11"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.5.0"
+                      },
+                      {
+                        "fixed": "3.5.30"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-x35m-3gp4-4fh5",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "9141a17d02a0e5858b0c40900d3f3a76d0cf941e88dbd75e4787aa1555cb058b",
+            "summarySHA256": "32c714b318f58bd03e6a76ae894de423afe3326dde7391f78a2b97746d1e0f3d"
+          },
+          {
+            "aliases": [
+              "CVE-2026-73499",
+              "GO-2026-6114"
+            ],
+            "batchModified": "2026-09-10T03:50:53.165998Z",
+            "detailModified": "2026-09-10T03:50:53.165998795Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.7.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.7.1"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.6.0"
+                      },
+                      {
+                        "fixed": "3.6.14"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.5.33"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-xg4h-6gfc-h4m8",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "1bac5e160786d7bc5701224de8e2143712b65a606bd3cb63cc2e11c633d83348",
+            "summarySHA256": "233e45abb81a8bfe062f142239cdff94c8bc7b3d429bc7a06a7a1227a8e5cd51"
+          },
+          {
+            "aliases": [
+              "GHSA-j86v-2vjr-fg8f"
+            ],
+            "batchModified": "2026-02-04T03:01:09.246610Z",
+            "detailModified": "2026-02-04T03:01:09.246610Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2024-2528",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "413a0fe5b80bc4efe62fa6e8a3884e6799b97de09d4cfdb007af028f289f71cf",
+            "summarySHA256": "6f51db0f94619c9ee5d8455826af10f1694ffdd8f37012c3262db6b25dc34e92"
+          },
+          {
+            "aliases": [
+              "GHSA-pm3m-32r3-7mfh"
+            ],
+            "batchModified": "2026-02-04T04:00:13.353392Z",
+            "detailModified": "2026-02-04T04:00:13.353392Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2024-2529",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "4e7bac6fa8c2287ceb1f641943707566ba0fa345ff40984038fcc2c11fcf5f5a",
+            "summarySHA256": "a944d5eccb9e4dfdc1d3a8f1309f99f3a568b98c64201ce032a2dbb778291dd4"
+          },
+          {
+            "aliases": [
+              "GHSA-vjg6-93fv-qv64"
+            ],
+            "batchModified": "2026-02-04T03:49:36.769576Z",
+            "detailModified": "2026-02-04T03:49:36.769576Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2024-2530",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "bd029298a06f61886afbcad153d09e1fffee86dfd5d30a63a3cc2095211a9711",
+            "summarySHA256": "dab2da7ee0fd0e614ca9eccf6cc50b00b3bd20ae2aab5658c6b72ad9464d3b35"
+          },
+          {
+            "aliases": [
+              "CVE-2026-33413",
+              "GHSA-q8m4-xhhv-38mg"
+            ],
+            "batchModified": "2026-12-04T21:30:07.377426Z",
+            "detailModified": "2026-12-04T21:30:07.377426501Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.5.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.5.28"
+                      },
+                      {
+                        "introduced": "3.6.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.6.9"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-4806",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "30150ac71246f0d1f35b3fe56b23cf9fcd545bc21cb890670077dc5e203c8de4",
+            "summarySHA256": "d96a99898ba350bba6cc85762e1282a92d39bed7599f8f1754ed59bfe38683ee"
+          },
+          {
+            "aliases": [
+              "CVE-2026-33343",
+              "GHSA-rfx7-8w68-q57q"
+            ],
+            "batchModified": "2026-12-04T21:45:03.782396Z",
+            "detailModified": "2026-12-04T21:45:03.782396155Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.5.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.5.28"
+                      },
+                      {
+                        "introduced": "3.6.0-alpha.0"
+                      },
+                      {
+                        "fixed": "3.6.9"
+                      }
+                    ],
+                    "type": "SEMVER"
+                  }
+                ]
+              }
+            ],
+            "id": "GO-2026-4808",
+            "implementationRole": "upstream-executable-source-implementation",
+            "officialRawSHA256": "9891cb8f93dc54a3eea5f42d72671fa8a632c96fa31487c167e714e7727164ea",
+            "summarySHA256": "e09191a5d8e9e79ea04403bc6e69d8a06d488e0cd5b699977436d488fa3e06b9"
+          }
+        ],
+        "infoSHA256": "0ee628f58d7f1c380e488da68e2d08cb13d94106ca576d3d281d7a2d61a05fb0",
+        "modH1": "h1:syLTueu7AV0Pw/TcOTHEeWOtcAD/xFnnXB0gukO92Vc=",
+        "modSHA256": "a1a11b52a3c341c12707f0793a6a24b08eea8a1eb95d384df9e1eff771ab0e73",
+        "name": "go.etcd.io/etcd/v3",
+        "priorOfficialSumDBLookupSHA256": "e07663cd148e4beb39c1c1c8e3e5b38aea49208698b9644378df7e005652897f",
+        "version": "v3.6.8"
+      }
+    ],
+    "test-maven": [
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2019-10086"
+            ],
+            "batchModified": "2026-09-10T03:48:30.075355Z",
+            "detailModified": "2026-09-10T03:48:30.075355313Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "1.9.4"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-6phf-73q6-gh87",
+            "implementationRole": "beanutils-deserialization-implementation",
+            "officialRawSHA256": "461dd4809f2847ebe104826bb2dc8db452606e76a7c5bd6e6c69ba04d7f5926f",
+            "summarySHA256": "73f945d4f6f001c81f6b739b734598f5140a41d6187a6417cfc0b896b0dda5a1"
+          },
+          {
+            "aliases": [
+              "CVE-2014-0114"
+            ],
+            "batchModified": "2024-12-01T05:31:59.449737Z",
+            "detailModified": "2024-12-01T05:31:59.449737Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.8.0"
+                      },
+                      {
+                        "fixed": "1.9.4"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-p66x-2cv9-qq3v",
+            "implementationRole": "beanutils-implementation",
+            "officialRawSHA256": "625ac9aff1c9be1ef034b262e63c5467eaae8f4ff47d452aeeb20ec0c25f7f0d",
+            "summarySHA256": "67e0dcae4e82a81405b4b32af36d9e4627654c73972a5c2919028c493f5dbfbf"
+          },
+          {
+            "aliases": [
+              "CVE-2025-48734"
+            ],
+            "batchModified": "2026-09-10T03:50:24.755642Z",
+            "detailModified": "2026-09-10T03:50:24.755642299Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.0"
+                      },
+                      {
+                        "fixed": "1.11.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-wxr5-93ph-8wr9",
+            "implementationRole": "beanutils-access-implementation",
+            "officialRawSHA256": "c91b27ab63b26ea109543f50de57c395756ab2357516c8cc9695d57da416c779",
+            "summarySHA256": "dea1caf045e8444e3688b72796dfe8c77dfd43e306242e312c8199d364eb37b6"
+          }
+        ],
+        "name": "commons-beanutils:commons-beanutils",
+        "pomSHA256": "552ad56800bc6010f1e6ea8c7638f24c74230e9991a52568df20d5b5aa5c4b20",
+        "version": "1.8.3"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48734"
+            ],
+            "batchModified": "2026-09-10T03:50:24.755642Z",
+            "detailModified": "2026-09-10T03:50:24.755642299Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "1.0"
+                      },
+                      {
+                        "fixed": "1.11.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-wxr5-93ph-8wr9",
+            "implementationRole": "beanutils-access-implementation",
+            "officialRawSHA256": "c91b27ab63b26ea109543f50de57c395756ab2357516c8cc9695d57da416c779",
+            "summarySHA256": "dea1caf045e8444e3688b72796dfe8c77dfd43e306242e312c8199d364eb37b6"
+          }
+        ],
+        "name": "commons-beanutils:commons-beanutils",
+        "pomSHA256": "c35cca7b61d4678d9578cbc0b901b8717b539abf9254441da78b8fe60de064d0",
+        "version": "1.9.4"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2024-47554"
+            ],
+            "batchModified": "2026-09-10T03:50:19.619589Z",
+            "detailModified": "2026-09-10T03:50:19.619589743Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "2.0"
+                      },
+                      {
+                        "fixed": "2.14.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-78wr-2p64-hpwj",
+            "implementationRole": "commons-io-stream-reader-implementation",
+            "officialRawSHA256": "387c4aaca2c1e91b6c616b4c678ce9111c104af947c169a58211ab59c801eb6b",
+            "summarySHA256": "827c10941187bc784e625ee6c05e284b8dbe1d6f448b3b2389d40e6bf25363a5"
+          }
+        ],
+        "name": "commons-io:commons-io",
+        "pomSHA256": "2e016fd7e3244b5f2c20acad834d93aa4790486ee1e4564641361a3e831eef59",
+        "version": "2.11.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2024-47554"
+            ],
+            "batchModified": "2026-09-10T03:50:19.619589Z",
+            "detailModified": "2026-09-10T03:50:19.619589743Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "2.0"
+                      },
+                      {
+                        "fixed": "2.14.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-78wr-2p64-hpwj",
+            "implementationRole": "commons-io-stream-reader-implementation",
+            "officialRawSHA256": "387c4aaca2c1e91b6c616b4c678ce9111c104af947c169a58211ab59c801eb6b",
+            "summarySHA256": "827c10941187bc784e625ee6c05e284b8dbe1d6f448b3b2389d40e6bf25363a5"
+          },
+          {
+            "aliases": [
+              "CVE-2021-29425"
+            ],
+            "batchModified": "2024-02-14T20:25:59Z",
+            "detailModified": "2024-02-14T20:25:59Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "2.7"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-gwrp-pvrq-jmwv",
+            "implementationRole": "commons-io-path-implementation",
+            "officialRawSHA256": "4440590f3b5e443b32cc629be84ebc90b1107a3b2182852b5be442db0962c1d5",
+            "summarySHA256": "f83dc898df8395aa7f2c09bbfe37e63b694080bc37e140496f7303dd27a0dd15"
+          }
+        ],
+        "name": "commons-io:commons-io",
+        "pomSHA256": "28ebb2998bc7d7acb25078526971640892000f3413586ff42d611f1043bfec30",
+        "version": "2.5"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "005b5a3a88736bd2584f69cc59467e67c106e6a4b7a2dbd1ba2251267e96011d",
+        "version": "3.10"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "980d665d83fed04665134f0578e507442a0e750691073784391b0a7988724a75",
+        "version": "3.11"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "110438863bad37c28f906bf87016e38c7a8c758ba321e09d11dc5a2363a8e79e",
+        "version": "3.14.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-48924"
+            ],
+            "batchModified": "2026-09-10T03:50:26.176912Z",
+            "detailModified": "2026-09-10T03:50:26.176912270Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "3.0"
+                      },
+                      {
+                        "fixed": "3.18.0"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-j288-q9x7-2f5v",
+            "implementationRole": "commons-lang-recursion-implementation",
+            "officialRawSHA256": "5dafc9303ee7b342c98b0ed8e6217e020a5207e2fb3f3166c3e29ce81d8c08f4",
+            "summarySHA256": "5da8d756d2aa5ce447270fb92c419146f6e50e79bc99b96dc101527b7529be40"
+          }
+        ],
+        "name": "org.apache.commons:commons-lang3",
+        "pomSHA256": "351c6e4940e939b1f330df47f60f13ba383db81ee008181af541f3a2a6d2a56c",
+        "version": "3.17.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2022-29599"
+            ],
+            "batchModified": "2024-02-16T08:16:26.315889Z",
+            "detailModified": "2024-02-16T08:16:26.315889Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.3.3"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-rhgr-952r-6p8q",
+            "implementationRole": "maven-shared-utils-implementation",
+            "officialRawSHA256": "e943a7a58283237d2a75f2f5c394a352c6c5db9850b50ec0bc12fcc199517af0",
+            "summarySHA256": "05fe7a8cca5dd56efd037f734be6cbbaf8a2c9d55d67b8c10a2cb861a22d2110"
+          }
+        ],
+        "name": "org.apache.maven.shared:maven-shared-utils",
+        "pomSHA256": "68f9fdef85d2c89f53c63cbc559920e0115bd30eb6f7076c9854931d3829027b",
+        "version": "3.1.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2025-67030"
+            ],
+            "batchModified": "2026-09-10T03:50:37.828087Z",
+            "detailModified": "2026-09-10T03:50:37.828087615Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": false,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "4.0.0"
+                      },
+                      {
+                        "fixed": "4.0.3"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              },
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "3.6.1"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-6fmv-xxpf-w3cw",
+            "implementationRole": "plexus-utils-implementation",
+            "officialRawSHA256": "f3a60dbedb2ae5362dec5627c54e9942a01912be725b6853282436a3ce39eff5",
+            "summarySHA256": "a6363426bcc410481922ec03f0f1ea85a8cc5bd88603df9e906ae12c31f24916"
+          }
+        ],
+        "name": "org.codehaus.plexus:plexus-utils",
+        "pomSHA256": "6138300481471c7fe6aeb115f912961f886e1a46ee9c2bd2841b65184824da28",
+        "version": "3.6.0"
+      },
+      {
+        "advisories": [
+          {
+            "aliases": [
+              "CVE-2024-36124"
+            ],
+            "batchModified": "2026-09-10T03:50:15.013963Z",
+            "detailModified": "2026-09-10T03:50:15.013963189Z",
+            "exactAffected": [
+              {
+                "explicitVersionListed": true,
+                "imports": [],
+                "ranges": [
+                  {
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "0.5"
+                      }
+                    ],
+                    "type": "ECOSYSTEM"
+                  }
+                ]
+              }
+            ],
+            "id": "GHSA-8wh2-6qhj-h7j9",
+            "implementationRole": "snappy-decoder-implementation",
+            "officialRawSHA256": "0b15000d7faba91fd9ce520a52d6f9f11e95d1fbb7a79ab4ec7ac86f3a19ce69",
+            "summarySHA256": "37b57163df76504d17de216e7f007105144c71de8afbbc1de4821b86935f60b8"
+          }
+        ],
+        "name": "org.iq80.snappy:snappy",
+        "pomSHA256": "a709ce17111e4149d9b79a5295644e0cd5a8355aec4b2ef4c0436aba7b25d08a",
+        "version": "0.4"
+      }
+    ]
+  },
+  "schema": "a1-reviewed-supplemental-metadata-scope-v2",
+  "scope": "Exact pre-reviewed public code advisories only. Actual test Maven and proxy roles retain prior rules. Production Maven reuses only these same reviewed official descriptor coordinates as candidates, never a test-role result. Actual same-solve package realm, full public resolver JAR/POM inventory, precise descriptor-only material, original primary/supplement coverage and verified output copies must independently match. Not a raw scan waiver for any other code archive, other Go builder, coordinate, advisory or role.",
+  "sourceInputSHA256": {
+    "deploy/docker/caddy/go.mod": "ee9de5f6fc32589b59fb9f82bf66ff45f325484e6fb821c24555dec3f22c5353",
+    "deploy/docker/caddy/go.sum": "d23446abf4dfceaf8c5b78be2cfd265a629f5e16cd68a494e5bd1c751e6a9359",
+    "deploy/docker/caddy/main.go": "8c6457a2403716f42b475e3c396427218eecbd9255f61083b3f9a28c0285f4c5",
+    "java-gateway/pom.xml": "2c7ac4b605b63adeab0b6ffa0d6d07e2cbc5e7c9313f379ff8bae83a62fc25fd"
+  }
+}

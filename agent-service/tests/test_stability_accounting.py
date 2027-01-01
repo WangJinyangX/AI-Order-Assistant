@@ -174,6 +174,34 @@ class UnifiedMetricsTest(unittest.TestCase):
         self.assertEqual({"agent": 1, "campus": 1}, result["routingCounts"])
         self.assertEqual(1, result["toolFailureCount"])
 
+    def test_campus_invocation_expiring_in_worker_queue_never_enters_business_logic(self):
+        # The HTTP worker may begin after the gateway deadline, even if it was valid on arrival.
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        entered, release = Event(), Event()
+        def hold_worker():
+            entered.set()
+            return release.wait(5)
+
+        req = self.request(True)
+        with ThreadPoolExecutor(max_workers=1) as pool, patch("app.main.run_campus") as run:
+            slot = pool.submit(hold_worker)
+            try:
+                self.assertTrue(entered.wait(5))
+                pending = pool.submit(self.invoke, req, True)
+                self.assertFalse(pending.running())
+                with patch("app.budget.time.time", return_value=req.deadlineEpochMs / 1000 + 1):
+                    release.set()
+                    with self.assertRaises(HTTPException) as raised:
+                        pending.result(5)
+                self.assertEqual(504, raised.exception.status_code)
+                self.assertTrue(slot.result(5))
+                run.assert_not_called()
+                self.assertEqual(0, budget.gauges()["active"])
+            finally:
+                release.set()
+
     def test_capacity_deadline_and_unexpected_failures_are_counted_once(self):
         for campus in (False, True):
             for failure, code in (

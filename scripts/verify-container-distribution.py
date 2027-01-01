@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -215,13 +216,181 @@ def restricted_database_policy(layer, lock):
     return restricted[0] if restricted else None
 
 
+def reviewed_restricted_canonicals(policy):
+    expected = policy["requiredLayerProof"]
+    primary = expected["canonicalSHA256"]
+    if "independentReviewedCanonicalAlternative" not in policy:
+        return (primary,)
+    other = policy["independentReviewedCanonicalAlternative"]
+    # Exactly one alternative is supported, and only for the actual DB/V2
+    # scope independently reproduced on the same official five base layers.
+    if (policy.get("path") != "lib/apk/db/installed"
+            or policy.get("sha256") != "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861"
+            or policy.get("databaseBytes") != 31830
+            or expected.get("kind") != apk_upgrade.V2
+            or primary != "80b1f79ad1b28ddb7655e473b7102e7110a38ee64889bb71e3cbee0798e4ac73"
+            or other != {"canonicalSHA256": "f8ea3cf496e2d8f35997842b8f45aa5118463975d6793808aaa229ea6eb6daaa",
+                         "formalProjectionSHA256": "eb86f6535049abb9394d3aded12768f5d9131e7a55fed523177dfa4e25f3b344",
+                         "independentLocalReceiptSHA256": "f000bf3a15051969ac7da93b944ac803ea419caf89cafd94c6ee50579497ddc5"}):
+        raise ValueError("Unreviewed restricted whole-layer canonical alternative")
+    return (primary, other["canonicalSHA256"])
+
+
 def verify_restricted_apk_proof(policy, proof):
     expected = policy["requiredLayerProof"]
-    if not isinstance(proof, dict) or any(
-        proof.get(key) != expected.get(key)
-        for key in ("canonicalSHA256", "memberCount", "transactionMtimeCount")
-    ):
+    if (not isinstance(proof, dict)
+            or proof.get("canonicalSHA256") not in reviewed_restricted_canonicals(policy)
+            or any(proof.get(key) != expected.get(key)
+                   for key in ("memberCount", "transactionMtimeCount"))):
         raise ValueError("Restricted OS database lacks its exact whole-layer proof")
+    if expected.get("kind") == apk_upgrade.V2:
+        if (set(proof) != {"canonicalSHA256", "memberCount", "transactionMtimeCount",
+                          "independentCanonicalAgreement", "logLineCount", "logHeaderIndices",
+                          "layerDiffID", "baseDiffIDs"}
+                or type(proof["memberCount"]) is not int
+                or type(proof["transactionMtimeCount"]) is not int
+                or proof["independentCanonicalAgreement"] is not True
+                or type(proof["logLineCount"]) is not int
+                or proof["logLineCount"] != expected["logLineCount"]
+                or proof["logHeaderIndices"] != expected["logHeaderIndices"]
+                or proof["baseDiffIDs"] != expected["baseDiffIDs"]
+                or type(proof["layerDiffID"]) is not str
+                or not re.fullmatch(r"sha256:[a-f0-9]{64}", proof["layerDiffID"])):
+            raise ValueError("Restricted OS database lacks its exact V2 dual proof")
+
+
+def v2_base_ancestry(image, item, policy):
+    expected = policy["baseDiffIDs"]
+    index = item["index"]
+    actual = image["rootfsDiffIds"]
+    if (image["platform"] != "linux/amd64" or type(index) is not int or index != 5
+            or type(expected) is not list or len(expected) != 5
+            or not all(type(x) is str and re.fullmatch(r"sha256:[a-f0-9]{64}", x) for x in expected)
+            or len(set(expected)) != 5
+            or type(actual) is not list or len(actual) <= index
+            or actual[:index] != expected or actual[index] != item["diffId"]):
+        raise ValueError("Restricted V2 OS layer is not on its exact reviewed five base layers")
+    return actual[:index]
+
+
+def verify_v2_inventory(layer, restricted, proof):
+    files = layer["files"]
+    expected_elf = restricted["expectedElfFiles"]
+    database = [item for item in files if safe_path(item["path"]) == restricted["path"]
+                and item.get("sha256") == restricted["sha256"]]
+    elf_rows = [item for item in files if item.get("elf") is True]
+    if any(type(item.get("bytes")) is not int or item["bytes"] <= 0
+           or type(item.get("sha256")) is not str
+           or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"]) for item in elf_rows):
+        raise ValueError("Restricted V2 OS layer actual ELF identity malformed")
+    actual_elf = sorted(
+        [{"path": safe_path(item["path"]), "bytes": item["bytes"], "sha256": item["sha256"]}
+         for item in elf_rows], key=lambda x: x["path"])
+    if (len(database) != 1 or type(database[0].get("bytes")) is not int
+            or database[0]["bytes"] != restricted["databaseBytes"]
+            or proof["layerDiffID"] != layer["diffId"]
+            or type(expected_elf) is not list or len(expected_elf) != 22
+            or not all(type(x) is dict and set(x) == {"path", "bytes", "sha256"}
+                       and type(x["bytes"]) is int and x["bytes"] > 0
+                       for x in expected_elf)
+            or len({x["path"] for x in expected_elf}) != 22
+            or actual_elf != expected_elf):
+        raise ValueError("Restricted V2 OS layer database or actual ELF inventory differs")
+
+
+
+PUBLIC_V2_REVIEW_DB_SHA256 = "524482f5e8484a0c6c1b2fd8c3b05ed3da62540487d123ce500528f050a91861"
+
+
+def public_v2_review_context(restricted, image, env):
+    if (restricted.get("sha256") != PUBLIC_V2_REVIEW_DB_SHA256
+            or restricted.get("databaseBytes") != 31830
+            or restricted["requiredLayerProof"].get("kind") != apk_upgrade.V2
+            or image.get("repoTags") != ["ai-order-assistant-proxy:latest"]
+            or image.get("platform") != "linux/amd64"
+            or env.get("GITHUB_ACTIONS") != "true"
+            or env.get("GITHUB_REPOSITORY") != "WangJinyangX/AI-Order-Assistant"
+            or env.get("GITHUB_JOB") != "scan" or env.get("RUNNER_OS") != "Linux"):
+        return None
+    source, run, attempt = (env.get("GITHUB_SHA", ""), env.get("GITHUB_RUN_ID", ""),
+                            env.get("GITHUB_RUN_ATTEMPT", ""))
+    if (not re.fullmatch(r"[a-f0-9]{40}", source)
+            or not re.fullmatch(r"[1-9][0-9]{0,17}", run)
+            or not re.fullmatch(r"[1-9][0-9]{0,8}", attempt)):
+        return None
+    return {"source": source, "run": int(run), "attempt": int(attempt)}
+
+
+def public_v2_mismatch_review(restricted, image, item, inventory, proof, review, identity):
+    """Safe evidence of a blocked actual canonical mismatch, never approval."""
+    if identity is None:
+        return None
+    try:
+        expected = restricted["requiredLayerProof"]
+        expected_canonical, actual_canonical = expected["canonicalSHA256"], proof["canonicalSHA256"]
+        if (actual_canonical in reviewed_restricted_canonicals(restricted)
+                or any(not re.fullmatch(r"[a-f0-9]{64}", v) for v in
+                       (actual_canonical, expected_canonical, item["sha256"]))
+                or not re.fullmatch(r"sha256:[a-f0-9]{64}", image["imageId"])
+                or not re.fullmatch(r"sha256:[a-f0-9]{64}", item["diffId"])
+                or proof["layerDiffID"] != item["diffId"]
+                or item["index"] != 5 or proof["baseDiffIDs"] != expected["baseDiffIDs"]
+                or proof["independentCanonicalAgreement"] is not True
+                or any(proof[k] != expected[k] for k in ("memberCount", "transactionMtimeCount",
+                                                       "logLineCount", "logHeaderIndices"))):
+            return None
+        # This is the original exact physical DB/ELF gate, not an inferred
+        # role or a waiver from the canonical check.
+        verify_v2_inventory(inventory, restricted, proof)
+        if set(review) != {"knownPublicMemberFingerprints", "unprojectedMemberCount"}:
+            return None
+        rows = review["knownPublicMemberFingerprints"]
+        allowed = {hashlib.sha256(name.encode("utf-8")).hexdigest()
+                   for name in apk_upgrade.PUBLIC_REVIEW_MEMBER_PATHS}
+        if (type(rows) is not list or len(rows) > len(allowed)
+                or type(review["unprojectedMemberCount"]) is not int
+                or review["unprojectedMemberCount"] != proof["memberCount"] - len(rows)):
+            return None
+        checked = {}
+        ordinals = set()
+        for row in rows:
+            keys = {"ordinal", "publicPathSHA256", "kind", "normalizedHeaderSHA256",
+                    "transactionMtimeNormalized"}
+            if row.get("kind") == "regular":
+                keys.add("publicContentSHA256")
+            if (set(row) != keys or row["publicPathSHA256"] not in allowed
+                    or row["publicPathSHA256"] in checked
+                    or row["kind"] not in apk_upgrade.PUBLIC_REVIEW_MEMBER_TYPES.values()
+                    or type(row["ordinal"]) is not int or not 0 <= row["ordinal"] < proof["memberCount"]
+                    or row["ordinal"] in ordinals
+                    or type(row["transactionMtimeNormalized"]) is not bool
+                    or not re.fullmatch(r"[a-f0-9]{64}", row["normalizedHeaderSHA256"])
+                    or ("publicContentSHA256" in row
+                        and not re.fullmatch(r"[a-f0-9]{64}", row["publicContentSHA256"]))):
+                return None
+            checked[row["publicPathSHA256"]] = row
+            ordinals.add(row["ordinal"])
+        # The 22 bound ELF file content digests must also match the exact
+        # verified physical inventory, not simply look like arbitrary hashes.
+        for elf in restricted["expectedElfFiles"]:
+            key = hashlib.sha256(elf["path"].encode("utf-8")).hexdigest()
+            if key not in checked or checked[key].get("publicContentSHA256") != elf["sha256"]:
+                return None
+        return {"schema": "a1-public-ci-diagnostic-v1", "kind": "restricted-v2-canonical-mismatch",
+                "identity": identity, "scope": "canonical-different-while-structure-db-elf-equal",
+                "imageId": image["imageId"], "actualLayerDiffID": item["diffId"],
+                "actualArchiveLayerSHA256": item["sha256"], "baseDiffIDs": proof["baseDiffIDs"],
+                "expectedCanonicalSHA256": expected_canonical, "actualCanonicalSHA256": actual_canonical,
+                "independentCanonicalAgreement": True, "memberCount": proof["memberCount"],
+                "transactionMtimeCount": proof["transactionMtimeCount"], "logLineCount": proof["logLineCount"],
+                "logHeaderIndices": proof["logHeaderIndices"], "actualDatabaseSHA256": restricted["sha256"],
+                "actualDatabaseBytes": restricted["databaseBytes"], "actualVerifiedElfCount": 22,
+                "knownPublicMemberFingerprints": rows, "unprojectedMemberCount": review["unprojectedMemberCount"],
+                "promotionAllowed": False}
+    except (KeyError, TypeError, ValueError, AttributeError, UnicodeError):
+        # Do not emit unexpected values. The caller still runs the original
+        # strict physical/canonical verification and raises its original error.
+        return None
 
 
 def verify_layer(layer, lock, bundles, restricted_proof=None):
@@ -237,6 +406,8 @@ def verify_layer(layer, lock, bundles, restricted_proof=None):
     restricted_native = {}
     if restricted:
         verify_restricted_apk_proof(restricted, restricted_proof)
+        if restricted["requiredLayerProof"].get("kind") == apk_upgrade.V2:
+            verify_v2_inventory(layer, restricted, restricted_proof)
         restricted_native = restricted["restrictedNative"]
     for file in layer["files"]:
         name = safe_path(file["path"])
@@ -356,10 +527,25 @@ def verify_archive(archive_path, lock_path, output, repository=ROOT, write_notic
                                if not record.get("empty_layer")]
                     if len(history) != len(image["layers"]):
                         raise ValueError("Restricted OS layer lacks complete build history")
-                    proof = apk_upgrade.prove_layer(
-                        scratch / (item["sha256"] + ".blob"),
-                        history[item["index"]], policy["requiredLayerProof"],
-                    )
+                    context = public_v2_review_context(policy, image, os.environ)
+                    review = {} if context is not None else None
+                    if review is not None:
+                        proof = apk_upgrade.prove_layer(
+                            scratch / (item["sha256"] + ".blob"),
+                            history[item["index"]], policy["requiredLayerProof"], public_review=review,
+                        )
+                    else:
+                        proof = apk_upgrade.prove_layer(
+                            scratch / (item["sha256"] + ".blob"),
+                            history[item["index"]], policy["requiredLayerProof"],
+                        )
+                    if policy["requiredLayerProof"].get("kind") == apk_upgrade.V2:
+                        proof["baseDiffIDs"] = v2_base_ancestry(image, item, policy["requiredLayerProof"])
+                    if review is not None:
+                        observation = public_v2_mismatch_review(policy, image, item, inventory, proof, review, context)
+                        if observation is not None:
+                            print("A1 restricted V2 public review: " + json.dumps(
+                                observation, sort_keys=True, separators=(",", ":")), flush=True)
                     verify_restricted_apk_proof(policy, proof)
                     restricted_proofs[item["diffId"]] = proof
                 if item["diffId"] not in inventories:

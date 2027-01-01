@@ -20,16 +20,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import com.ai.assistant.testing.OwnedMySqlFixture;
 
 /** Real MySQL/Flyway transactions; no mocks of stock, rows or rollback. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = false)
 class OrderBusinessMySqlIntegrationTest {
-  static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+  static final OwnedMySqlFixture MYSQL =
+      new OwnedMySqlFixture(OrderBusinessMySqlIntegrationTest.class)
           .withDatabaseName("orders_test")
           .withUsername("test")
           .withPassword("test");
