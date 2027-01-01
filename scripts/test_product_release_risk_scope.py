@@ -7,7 +7,7 @@ import zipfile
 
 from dependency_scan_coverage import coordinate
 from product_release_risk_scope import (FINAL_ROLES, BOOT_TOOLS, LIMITED_STATUS, classify_supplement,
-    gateway_actual_gavs, linked_go_coords, public_scope, set_digest, row_coordinate, auxiliary_disposition, bind_product_identified_coverage)
+    gateway_actual_gavs, linked_go_coords, public_scope, set_digest, row_coordinate, auxiliary_disposition, bind_product_identified_coverage, agent_inherited_installed_ancestry)
 
 
 def package(name,ver):
@@ -88,6 +88,24 @@ class SupplementalScopeTest(unittest.TestCase):
 
 
 class PhysicalScopeTest(unittest.TestCase):
+    def test_agent_deleted_builder_receipt_inherits_exact_actual_installed_layers(self):
+        h=lambda n: "sha256:"+f"{n:064x}"
+        old=[h(10),h(11)]; final=old+[h(12),h(13)]
+        exports={"agent--installed":{"imageId":h(1),"diffIds":old},"agent":{"imageId":h(2),"diffIds":final}}
+        report={"productionPython":{"imageId":h(1)},"stages":{"agent--installed":{"imageId":h(1)},"agent":{"imageId":h(2)}},
+                "images":{h(1):{"imageId":h(1),"diffIds":old},h(2):{"imageId":h(2),"diffIds":final}}}
+        self.assertTrue(agent_inherited_installed_ancestry(report,exports)["actualSameSolveInstalledOrderedAncestor"])
+        # Reordered, different, truncated or unrelated final layers cannot qualify.
+        for bad in ([h(11),h(10),h(12)], [h(10),h(99),h(12)], [h(10)], [h(10),h(12),h(11)]):
+            with self.subTest(bad=bad):
+                exports["agent"]["diffIds"]=bad;report["images"][h(2)]["diffIds"]=bad
+                with self.assertRaises(ValueError):agent_inherited_installed_ancestry(report,exports)
+        exports["agent"]["diffIds"]=final;report["images"][h(2)]["diffIds"]=final
+        report["productionPython"]["imageId"]=h(3)
+        with self.assertRaises(ValueError):agent_inherited_installed_ancestry(report,exports)
+        report["productionPython"]["imageId"]=h(1);report["images"][h(2)]["diffIds"]=old
+        with self.assertRaises(ValueError):agent_inherited_installed_ancestry(report,exports)
+
     def test_exact_final_identified_coordinate_inclusion_not_equal_counts(self):
         c={"expectedCount":2,"matchedPrimary":1,"matchedSupplement":1,"findings":0,"coverageSha256":"sha256:"+"a"*64}
         p={"expected":[A,B],"matchedPrimary":[A],"missingPrimary":[B],"matchedSupplement":[B],"stillMissing":[]}

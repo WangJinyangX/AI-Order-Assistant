@@ -190,11 +190,26 @@ def bind_product_identified_coverage(coords, primary, coverage, proof):
     return {"expectedCount":len(coords),"expectedSetSHA256":set_digest(coords),"identifiedPrimary":len(coords&primary),
             "identifiedMissingOnlySupplement":len(missing),"missingAfter":0,"findings":coverage["findings"],"coverageSHA256":coverage["coverageSha256"]}
 
+def agent_inherited_installed_ancestry(report, exports):
+    """The same-solve runtime deliberately removes builder receipt files.
+
+    Bind the actually measured installed ancestor rather than require the
+    removed receipt in the final filesystem. Exact final identified-package
+    coverage below remains required for the inherited shipped/vendor set.
+    """
+    installed=exports["agent--installed"]; final=exports["agent"]
+    old_id=installed["imageId"]; final_id=final["imageId"]
+    need(report["productionPython"]["imageId"]==old_id and report["stages"]["agent--installed"]["imageId"]==old_id and report["stages"]["agent"]["imageId"]==final_id)
+    old=installed["diffIds"]; new=final["diffIds"]
+    need(type(old) is list and type(new) is list and old and all(type(x) is str and DIGEST.fullmatch(x) for x in old+new))
+    need(new[:len(old)]==old and report["images"][old_id]["imageId"]==old_id and report["images"][old_id]["diffIds"]==old and report["images"][final_id]["imageId"]==final_id and report["images"][final_id]["diffIds"]==new)
+    return {"actualSameSolveInstalledOrderedAncestor":True,"installedImageId":old_id,"installedLayers":len(old),"finalLayers":len(new)}
+
 def collect_product_coverage(out, cache, report, exports, capture, run, scanner, severities):
     """Bind same-solve final image scans, actual copied roles, and missing-only
     targeted SBOM coverage. No new full image/dependency scan or DB update.
     """
-    from stage_copied_inputs import GO, copied_file_hash
+    from stage_copied_inputs import GO
     from python_installer_evidence import receipt_coordinates
     from build_stage_evidence import ROOT
     need(report.get("verifiedFileCopies") == 2 + sum(len(pairs) for _,pairs in GO.values()))
@@ -233,12 +248,13 @@ def collect_product_coverage(out, cache, report, exports, capture, run, scanner,
              and path.is_file() and not path.is_symlink() and path.stat().st_size==row["bytes"] and DIGEST.fullmatch(row["sha256"]))
     expected["gateway"], possible_maven, nested_count = gateway_actual_gavs(local["/app/app.jar"],local["/app/runtime-bom.json"])
     possible |= possible_maven
-    # Existing final Agent inherits installed role. Rebind its small actual
-    # installed inventory (not build-tool cache) to the final image itself.
+    # Agent final inherits the actual installed wheel layer chain and removes
+    # /app/python-installed.json along with build tools. Reuse the ancestor's
+    # already-bound receipt; do not recreate or require this deleted file.
+    role_info["agent"]["installedAncestry"]=agent_inherited_installed_ancestry(report,exports)
     python = report["productionPython"]
     receipt=out/python["receipt"]; inventory=out/python["inventory"]
     bound_json(out,python["receipt"],python["receiptSha256"]); bound_json(out,python["inventory"],python["inventorySha256"])
-    need(copied_file_hash(exports["agent"],"/app/python-installed.json")==(inventory.stat().st_size,python["inventorySha256"]))
     project=ROOT/"agent-service"
     _, packages, _ = receipt_coordinates(receipt,inventory,project/"wheel-lock.json",project/"requirements.txt",project/"requirements.lock.txt",expected_platform="linux")
     expected["agent"] = packages

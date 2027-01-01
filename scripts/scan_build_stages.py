@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import tarfile
 import zipfile
 
 from build_stage_evidence import DIGEST, PLATFORM, ROOT, checked
@@ -500,7 +501,7 @@ def main():
             if not report["errors"]:
                 try:
                     product_inventory = collect_product_coverage(out, cache, report, bound_exports, capture, run, SCANNER, SEVERITIES)
-                except (ValueError, OSError, RuntimeError, KeyError, TypeError, IndexError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile):
+                except (ValueError, OSError, RuntimeError, KeyError, TypeError, IndexError, AttributeError, subprocess.SubprocessError, tarfile.TarError, zipfile.BadZipFile):
                     # Fixed category only; original files and any partial exact coverage evidence remain.
                     report["errors"][PRODUCT_ERROR] = "actual-distribution-coverage-incomplete"
     except (ValueError, OSError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
