@@ -74,7 +74,7 @@ def binding(job, env=None):
 
 def line(kind, payload):
     # All callers build a new allowlisted structure, never pass raw reports.
-    need(kind in ("mysql-fixture","deployment-scan","build-stage-scan","test-input-scan"))
+    need(kind in ("mysql-fixture","deployment-scan","build-stage-scan","test-input-scan","build-input-supplement-advisories"))
     result = json.dumps({"schema":"a1-public-ci-diagnostic-v1", "kind":kind, **payload}, sort_keys=True, separators=(",", ":"))
     need(len(result) <= 32768)
     return result
@@ -214,6 +214,39 @@ def deployment_line(manifest, actual):
                 "findingCount":total,"fixableCount":fixable,"errorCounts":errors,"publicAdvisoryTuples":[],"unmappedFindings":total})
 
 
+def raw_reference_disposition(report, replaced):
+    """Retain known, measured raw-only official inputs separately from actual
+    product and resolved input gates. No shared stage image, unknown role,
+    incomplete scope, missing actual COPY or any raw original is waived.
+    Raw references remain real risk, not described as fixed or clean.
+    """
+    empty={"actualCompleteKnownScope":False,"rawReferenceFindings":0,"retainedRawReferenceFindings":0,"roles":[]}
+    try:
+        images,refs,stages,inputs,errors=(report[k] for k in ("images","rawRefs","stages","buildInputs","errors"))
+        if set(refs)!=set(RAW_ROLES) or set(stages)!=STAGES or set(inputs)!=GO_STAGES or errors or not all(k in report for k in ("productionPython","productionMaven","productionMavenTool","verifiedFileCopies")):
+            return empty
+        from stage_copied_inputs import GO
+        expected_copies=2+sum(len(pairs) for _,pairs in GO.values())
+        if type(report["verifiedFileCopies"]) is not int or report["verifiedFileCopies"]!=expected_copies:
+            return empty
+        stage_ids={row["imageId"] for role,row in stages.items() if role!="mysql--runtime-rpms"}
+        if set(images)!=stage_ids|set(refs.values()) or not stage_ids:
+            return empty
+        rows=[]
+        for image in sorted(set(refs.values())-stage_ids):
+            n=count(images[image]["findings"])
+            if images[image]["imageId"]!=image:
+                return empty
+            roles=sorted("raw:"+RAW_ROLES[ref] for ref,value in refs.items() if value==image)
+            rows.append({"imageId":digest(image),"roles":roles,"findings":n})
+        total=sum(x["findings"] for x in rows)
+        if type(replaced) is not int or not 0<=replaced<=total:
+            return empty
+        return {"actualCompleteKnownScope":True,"rawReferenceFindings":total,"retainedRawReferenceFindings":total-replaced,"roles":rows}
+    except (KeyError,TypeError,ValueError):
+        return empty
+
+
 def stage_line(report, actual):
     need(report["scanner"]==SCANNER and report["source"]==actual["source"] and report["status"] in ("review-required","scan-complete-no-findings","scan-complete-no-unresolved-findings"))
     images,raws,stages,inputs,errors=(report[k] for k in ("images","rawRefs","stages","buildInputs","errors"))
@@ -257,8 +290,15 @@ def stage_line(report, actual):
     metadata_count=proxy_count+maven_count
     metadata_roles={"resolved:proxy--build":proxy_count,"production-maven":maven_count}
     need(report.get("reviewedMetadataOnlyRoles",metadata_roles)==metadata_roles)
-    unresolved=total-replaced-metadata_count
-    need(0<=replaced+metadata_count<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
+    before_disposition=total-replaced-metadata_count
+    # Historical receipts without a disposition keep their original result.
+    disposition=report.get("retainedRawReferenceScope")
+    retained=0
+    if disposition is not None:
+        need(disposition==raw_reference_disposition(report,replaced) and count(report["unresolvedBeforeReferenceDisposition"])==before_disposition)
+        retained=count(disposition["retainedRawReferenceFindings"])
+    unresolved=before_disposition-retained
+    need(0<=replaced+metadata_count+retained<=total and count(report.get("reviewedReplacedRawFindings",0))==replaced
          and count(report.get("reviewedMetadataOnlyFindings",0))==metadata_count
          and count(report.get("unresolvedFindings",total))==unresolved)
     expected_status=("review-required" if unresolved or error_roles
@@ -273,8 +313,53 @@ def stage_line(report, actual):
                 "resolvedGoRolesObserved":len(inputs),"copiedInputsVerified":"verifiedFileCopies" in report and "copied-inputs" not in errors,
                 "findingCount":total,"reviewedReplacedRawFindings":replaced,"reviewedMetadataOnlyFindings":metadata_count,
                 "reviewedMetadataOnlyRoles":metadata_roles,"unresolvedFindingCount":unresolved,
+                "unresolvedBeforeReferenceDisposition":before_disposition,"retainedRawReferenceFindings":retained,
+                "rawReferenceScopeComplete":bool(disposition and disposition["actualCompleteKnownScope"]),
                 "rawReplacedBinaryRoles":replacement_rows,"rawReplacementUnavailable":replacement_failures,
                 "publicAdvisoryTuples":[],"unmappedFindings":unresolved})
+
+
+def emit_public_supplements(report, actual):
+    from dependency_scan_coverage import PUBLIC_SUPPLEMENT_ROLES, PUBLIC_COORD, PUBLIC_ID, PUBLIC_VERSION
+    entries=[]
+    for role in ("proxy--build","prometheus--build","alertmanager--build"):
+        if role in report.get("buildInputs",{}):
+            entries.append((role+"-go",report["buildInputs"][role]["coordinateCoverage"]))
+    if "productionMaven" in report:
+        entries.append(("production-maven",report["productionMaven"]["coordinateCoverage"]))
+    for role,coverage in entries:
+        if "publicAdvisoryProjection" not in coverage:
+            continue
+        # Optional display never changes the original raw finding gate.
+        try:
+            p=coverage["publicAdvisoryProjection"]
+            need(set(p)=={"role","rawSupplementFindings","publicRows","unknownOrUnpublishedRows"} and role in PUBLIC_SUPPLEMENT_ROLES and p["role"]==role and count(p["rawSupplementFindings"])==count(coverage["findings"]))
+            rows=p["publicRows"];need(type(rows) is list and len(rows)<=48 and count(p["unknownOrUnpublishedRows"])==p["rawSupplementFindings"]-len(rows))
+            safe=[]
+            scope=report.get("reviewedProxyMetadataScope" if role=="proxy--build-go" else "reviewedProductionMavenMetadataScope" if role=="production-maven" else "",{"reviewedFindings":0,"reviewedRows":[]})
+            reviewed=count(scope.get("reviewedFindings",0));need(reviewed<=p["rawSupplementFindings"])
+            accepted={(x["resultOrdinal"],x["vulnerabilityOrdinal"],x["coordinate"]) for x in scope.get("reviewedRows",[])};need(len(accepted)==reviewed)
+            fields={"coordinate","advisory","severity","scannerListedFixedVersions","fixedVersionFieldRecognized","resultOrdinal","vulnerabilityOrdinal"}
+            for r in rows:
+                need(set(r) in (fields,fields|{"roleEvidence"}) and len(r["coordinate"])<=256 and PUBLIC_COORD.fullmatch(r["coordinate"]) and PUBLIC_ID.fullmatch(r["advisory"]) and r["severity"] in SEVERITIES and type(r["fixedVersionFieldRecognized"]) is bool and type(r["scannerListedFixedVersions"]) is list and len(r["scannerListedFixedVersions"])<=6 and all(PUBLIC_VERSION.fullmatch(x) for x in r["scannerListedFixedVersions"]))
+                count(r["resultOrdinal"]);count(r["vulnerabilityOrdinal"])
+                if "roleEvidence" in r:
+                    revidence=r["roleEvidence"];expected={"actualResolverJARPresent","actualPackagingPluginRealmSelected"} if role=="production-maven" else {"actualGoBuildSelected","actualGoTestSelected"}
+                    need(type(revidence) is dict and set(revidence)==expected and all(x is None or type(x) is bool for x in revidence.values()))
+                safe.append(r|{"actualPreviouslyReviewedMetadataOnly":(r["resultOrdinal"],r["vulnerabilityOrdinal"],r["coordinate"]) in accepted})
+            # Keep bounded public output; omitted rows count as unknown, never
+            # as no-fix, reviewed, or absent. Original report remains intact.
+            while True:
+                unreviewed=sum(not x["actualPreviouslyReviewedMetadataOnly"] for x in safe)
+                unknown=p["rawSupplementFindings"]-reviewed-unreviewed
+                need(unknown>=0)
+                payload={"identity":actual,"role":role,"rawSupplementFindings":p["rawSupplementFindings"],"actualPreviouslyReviewedMetadataOnlyCount":reviewed,"actualUnresolvedPublicRows":unreviewed,"actualUnresolvedUnpublishedRows":unknown,"publicRows":safe,"unknownOrUnpublishedRows":p["rawSupplementFindings"]-len(safe)}
+                if len(json.dumps(payload,sort_keys=True,separators=(",",":")))<=30000:
+                    break
+                need(safe);safe.pop()
+            print(line("build-input-supplement-advisories",payload),flush=True)
+        except Exception:
+            print(line("build-input-supplement-advisories",{"identity":actual,"role":role,"projectionAvailable":False,"reason":"invalid-fixed-public-shape"}),flush=True)
 
 
 def emit_scan(project, data):
@@ -282,6 +367,11 @@ def emit_scan(project, data):
     try:
         actual=binding("scan")
         print((deployment_line if project=="deployment-scan" else stage_line)(data,actual),flush=True)
+        if project=="build-stage-scan":
+            try:
+                emit_public_supplements(data,actual)
+            except Exception:
+                print(line("build-input-supplement-advisories",{"identity":actual,"projectionAvailable":False,"reason":"invalid-fixed-public-shape"}),flush=True)
         return True
     except Exception:
         print(line(project,{"projectionAvailable":False,"reason":"invalid-fixed-shape"}),flush=True)

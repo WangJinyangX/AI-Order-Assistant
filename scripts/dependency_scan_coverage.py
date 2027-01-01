@@ -131,7 +131,69 @@ def cyclone_components(purls):
     return {"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":components}
 
 
-def audit_coverage(out, cache, label, actual, originals, run, scanner, severities):
+PUBLIC_SUPPLEMENT_ROLES = {"proxy--build-go", "prometheus--build-go", "alertmanager--build-go", "production-maven"}
+PUBLIC_ID = re.compile(r"(?:CVE-[0-9]{4}-[0-9]{4,9}|GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}|GO-[0-9]{4}-[0-9]{3,9})")
+PUBLIC_VERSION = re.compile(r"v?[0-9][A-Za-z0-9._+~-]{0,79}")
+PUBLIC_COORD = re.compile(r"(?:pkg:golang/[A-Za-z0-9._~!-]+(?:/[A-Za-z0-9._~!-]+)+@v[0-9][A-Za-z0-9._~+-]*(?:%2B[A-Za-z0-9._~+-]+)?|pkg:maven/[A-Za-z0-9._~-]+/[A-Za-z0-9._~-]+@[A-Za-z0-9._~+-]+(?:%2B[A-Za-z0-9._~+-]+)?)")
+
+
+def public_go_coordinates(text, known_paths=None):
+    # Actual pinned upstream go.sum or exact tracked source declaration, never
+    # emit an unrecognized package from a private resolver or local replacement.
+    result = set()
+    for line in text.splitlines():
+        m = re.fullmatch(r"([A-Za-z0-9._~!/-]{1,220}) (v[0-9][A-Za-z0-9._+~-]{0,95})(?:/go.mod)? h1:[A-Za-z0-9+/=]+", line)
+        if m and (known_paths is None or m[1] in known_paths):
+            result.add(coordinate("golang", m[1], m[2]))
+    return result
+
+
+def _public_purl(row, field):
+    value = row.get(field)
+    return normalize_purl(value.get("PURL")) if isinstance(value, dict) else None
+
+
+def public_supplement_projection(raw, missing, declared_public, label, total):
+    # Optional diagnostic, never a waiver or security gate. Match the already
+    # scanned expected coordinate and a unique concrete inventory Package.
+    # No target/path, description, URLs, secret or arbitrary raw fields.
+    if label not in PUBLIC_SUPPLEMENT_ROLES or type(total) is not int or total < 0:
+        return None
+    rows = []
+    try:
+        for ri, group in enumerate(raw["Results"]):
+            packages = group.get("Packages") or []
+            vulnerabilities = group.get("Vulnerabilities") or []
+            for vi, vuln in enumerate(vulnerabilities):
+                try:
+                    name, version, pid, vid = (vuln.get(k) for k in ("PkgName","InstalledVersion","PkgID","VulnerabilityID"))
+                    vp = _public_purl(vuln,"PkgIdentifier")
+                    if not all(type(x) is str and x for x in (name,version,vid)) or not (pid or vp) or not (pid is None or type(pid) is str) or (vuln.get("PkgIdentifier") is not None and vp is None):
+                        continue
+                    matches = [p for p in packages if (not pid or p.get("ID") == pid) and p.get("Name") == name and p.get("Version") == version and _public_purl(p,"Identifier") and (vp is None or _public_purl(p,"Identifier") == vp)]
+                    if len(matches) != 1:
+                        continue
+                    key = _public_purl(matches[0],"Identifier")
+                    if key not in missing or key not in declared_public or len(key)>256 or not PUBLIC_COORD.fullmatch(key) or not PUBLIC_ID.fullmatch(vid):
+                        continue
+                    severity=vuln.get("Severity")
+                    if severity not in ("UNKNOWN","LOW","MEDIUM","HIGH","CRITICAL"):
+                        continue
+                    fixed=vuln.get("FixedVersion") or ""
+                    fixes=[x.strip() for x in fixed.split(",")] if type(fixed) is str and fixed else []
+                    valid=type(fixed) is str and len(fixes)<=6 and all(PUBLIC_VERSION.fullmatch(x) for x in fixes)
+                    if len(rows)<48:
+                        rows.append({"coordinate":key,"advisory":vid,"severity":severity,"scannerListedFixedVersions":fixes if valid else [],"fixedVersionFieldRecognized":valid,"resultOrdinal":ri,"vulnerabilityOrdinal":vi})
+                except (AttributeError,TypeError,ValueError,KeyError):
+                    continue
+        if len(rows)>total:
+            rows=[]
+    except (AttributeError,TypeError,ValueError,KeyError):
+        rows=[]
+    return {"role":label,"rawSupplementFindings":total,"publicRows":rows,"unknownOrUnpublishedRows":total-len(rows)}
+
+
+def audit_coverage(out, cache, label, actual, originals, run, scanner, severities, *, declared_public=None):
     from scan_build_stages import read_bytes_hash
     from scan_deployment_images import findings_from_report
     checked(actual and all(normalize_purl(key) == key for key in actual), "empty or invalid expected coordinates")
@@ -153,11 +215,15 @@ def audit_coverage(out, cache, label, actual, originals, run, scanner, severitie
              "--cache-dir", "/cache", "--ignorefile", "/dev/null", "--skip-db-update","--skip-java-db-update",
              "--timeout","40m","--quiet","--scanners","vuln","--list-all-pkgs","--severity",",".join(severities),
              "--format","json","--output","/reports/"+original.name,"/reports/"+inventory.name])
-        scanned = inventory_purls(json.loads(original.read_bytes()))
+        raw_supplement = json.loads(original.read_bytes())
+        scanned = inventory_purls(raw_supplement)
         info.update(matchedSupplement=sorted(missing & scanned),stillMissing=sorted(missing-scanned),
                     supplementalSBOMSha256=read_bytes_hash(inventory),supplementalReportSha256=read_bytes_hash(original),
                     supplementFindings=len(findings_from_report(original, expected_sbom="/reports/"+inventory.name)))
         save()
         checked(not info["stillMissing"], label+": an actually resolved coordinate is absent even in supplemental raw scan")
-    return {"expectedCount":len(actual),"matchedPrimary":len(actual & primary),"matchedSupplement":len(missing),
-            "coverage":record.name,"coverageSha256":read_bytes_hash(record),"findings":info["supplementFindings"]}
+    result = {"expectedCount":len(actual),"matchedPrimary":len(actual & primary),"matchedSupplement":len(missing),
+              "coverage":record.name,"coverageSha256":read_bytes_hash(record),"findings":info["supplementFindings"]}
+    if label in PUBLIC_SUPPLEMENT_ROLES:
+        result["publicAdvisoryProjection"] = public_supplement_projection(raw_supplement if missing else {"Results":[]}, missing, declared_public if declared_public is not None else set(), label, result["findings"])
+    return result

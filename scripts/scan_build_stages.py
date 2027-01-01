@@ -16,7 +16,7 @@ import tempfile
 
 from build_stage_evidence import DIGEST, PLATFORM, ROOT, checked
 from scan_deployment_images import SCANNER, SEVERITIES, findings_from_report
-from public_ci_diagnostics import emit_scan
+from public_ci_diagnostics import emit_scan, raw_reference_disposition
 from stage_copied_inputs import verify_handoff
 from stage_registry import platform_receipt
 from stage_local_image import bind_reference, bound_reference, check_created_container
@@ -223,7 +223,15 @@ chmod -R a+rX /scan
 def scan_resolved_build_inputs(exports, out, cache, report, persist):
     """Audit each builder's real resolved manifests, not just the linked runtime executables."""
     from stage_copied_inputs import GO
-    from dependency_scan_coverage import audit_coverage, coordinate, go_graph, go_role_graph, maven_realm
+    from dependency_scan_coverage import audit_coverage, coordinate, go_graph, go_role_graph, maven_realm, public_go_coordinates
+    # Existing reviewed public source lock establishes public module paths.
+    # Checked-in Go locks establish exact publicly declared versions as well.
+    public_go_paths = set()
+    try:
+        source_lock=json.loads((Path(__file__).resolve().parents[1]/"licenses/container-distribution.lock.json").read_bytes())
+        public_go_paths={r["path"] for r in source_lock["goModules"] if isinstance(r.get("path"),str)}
+    except (OSError,TypeError,ValueError,KeyError):
+        pass
     for service, (stage, _) in GO.items():
         target = service + "--" + stage
         try:
@@ -263,7 +271,26 @@ def scan_resolved_build_inputs(exports, out, cache, report, persist):
                 role_records[file]={"path":path.name,"sha256":read_bytes_hash(path)}
                 if not file.endswith("edges.txt"):
                     role_records[file]["coordinates"]=sorted(go_role_graph(content,expected,actual_mains))
-            coverage = audit_coverage(out,cache,target+"-go",expected,[out/result["report"]],run,SCANNER,SEVERITIES)
+            public_coordinates=set()
+            try:
+                actual_sum=(out/(target+"-go.sum.txt")).read_text(encoding="utf-8")
+                if service in ("proxy","mysql"):
+                    local_dir="caddy" if service=="proxy" else "mysql"
+                    tracked_sum=(Path(__file__).resolve().parents[1]/"deploy/docker"/local_dir/"go.sum").read_text(encoding="utf-8")
+                    public_coordinates=public_go_coordinates(actual_sum)&public_go_coordinates(tracked_sum)
+                else:
+                    public_coordinates=public_go_coordinates(actual_sum,public_go_paths)
+            except (OSError,ValueError,TypeError):
+                pass
+            coverage = audit_coverage(out,cache,target+"-go",expected,[out/result["report"]],run,SCANNER,SEVERITIES,declared_public=public_coordinates)
+            # Current actual build/test selected graph membership is evidence,
+            # not an automatic non-applicability or runtime-linked claim.
+            proj=coverage.get("publicAdvisoryProjection")
+            if proj:
+                build=set(role_records["go-build-selected.txt"]["coordinates"])
+                test=set(role_records["go-test-selected.txt"]["coordinates"]) if "go-test-selected.txt" in role_records else None
+                for row in proj["publicRows"]:
+                    row["roleEvidence"]={"actualGoBuildSelected":row["coordinate"] in build,"actualGoTestSelected":row["coordinate"] in test if test is not None else None}
             report["buildInputs"][target] = result | {"resolvedManifests": locks, "imageId": origin["imageId"],
                                                         "coordinateCoverage": coverage,"actualRoles":role_records}
         except (ValueError, OSError, RuntimeError, KeyError) as exc:
@@ -312,12 +339,23 @@ def scan_resolved_build_inputs(exports, out, cache, report, persist):
         origin = exports["gateway--build"]
         script = r"""set -eu
 find /build-inputs/m2 -type f \( -name '*.pom' -o -name '*.jar' \) -exec sha256sum {} +
+# Only Central-origin artifact names from the same existing readonly role.
+# Noncentral/unknown repo IDs or metadata never enter a public diagnostic.
+find /build-inputs/m2 -type f -name '_remote.repositories' -exec awk '
+  /^[A-Za-z0-9._+-]+\.(pom|jar)>central=$/ {
+    f=$0; sub(/>central=$/,"",f); d=FILENAME;
+    sub(/\/_remote\.repositories$/,"",d); print "DOT7_PUBLIC_CENTRAL " d "/" f
+  }' {} + 2>/dev/null || true
 """
         with bound_reference(run, origin) as reference:
             inventory = run(["docker", "run", "--rm", "--platform", PLATFORM, "--pull", "never",
                              "--network", "none", "--read-only", "--entrypoint", "/bin/sh",
                              reference, "-ec", script])
-        rows = sorted(x.split(maxsplit=1) for x in inventory.splitlines())
+        public_prefix="DOT7_PUBLIC_CENTRAL /build-inputs/m2/"
+        # Match origin metadata only to actual hashed inventory, no raw/path
+        # projection. Optional metadata must not become a functional gate.
+        public_paths={x.removeprefix(public_prefix) for x in inventory.splitlines() if x.startswith(public_prefix)}
+        rows=sorted(x.split(maxsplit=1) for x in inventory.splitlines() if not x.startswith("DOT7_PUBLIC_CENTRAL "))
         checked(rows and all(len(row) == 2 and DIGEST.fullmatch("sha256:"+row[0]) and
                              row[1].startswith("/build-inputs/m2/") for row in rows), "invalid actual Maven inventory")
         checked(any("/spring-boot-maven-plugin/" in row[1] for row in rows), "production packaging plugin missing")
@@ -338,8 +376,29 @@ find /build-inputs/m2 -type f \( -name '*.pom' -o -name '*.jar' \) -exec sha256s
         bound = out/"maven-production-realm-bound.json"
         binding=bind(realm_file.read_text(encoding="utf8"), index, project_pom, "package")
         bound.write_text(json.dumps(binding,sort_keys=True,indent=2)+"\n",encoding="utf8")
+        central_files=public_paths&set(index)
+        central_coordinates=set()
+        try:
+            if central_files:
+                central_coordinates=maven_realm(central_files)
+        except (ValueError,TypeError):
+            pass
         coverage = audit_coverage(out,cache,"production-maven",maven_realm(index),
-                                  [out/report["images"][origin["imageId"]]["report"]], run,SCANNER,SEVERITIES)
+                                  [out/report["images"][origin["imageId"]]["report"]], run,SCANNER,SEVERITIES,declared_public=central_coordinates)
+        # Existing same-solve resolver and bound plugin realm supply role facts.
+        # Presence/absence is not itself a code applicability or runtime claim.
+        proj=coverage.get("publicAdvisoryProjection")
+        if proj:
+            try:
+                jars={f for f in index if f.endswith(".jar")}
+                selected={r["plugin"]["file"] for r in binding["realms"].values()}
+                selected|={v["file"] for r in binding["realms"].values() for v in r["included"].values()}
+                jar_coords=maven_realm(jars) if jars else set()
+                plugin_coords=maven_realm(selected) if selected else set()
+                for row in proj["publicRows"]:
+                    row["roleEvidence"]={"actualResolverJARPresent":row["coordinate"] in jar_coords,"actualPackagingPluginRealmSelected":row["coordinate"] in plugin_coords}
+            except (ValueError,TypeError,KeyError):
+                pass
         report["productionMaven"] = {"coordinateCoverage":coverage, "imageId": origin["imageId"], "files": len(index), "manifest": receipt.name,
                                       "sha256": read_bytes_hash(receipt), "realm":realm_file.name, "realmSHA256":read_bytes_hash(realm_file),
                                       "boundRealm":bound.name, "boundRealmSHA256":read_bytes_hash(bound)}
@@ -550,7 +609,10 @@ def main():
             and replaced+metadata_count <= findings, "invalid reviewed metadata accounting")
     report["reviewedMetadataOnlyFindings"] = metadata_count
     report["reviewedMetadataOnlyRoles"]={"resolved:proxy--build":proxy_count,"production-maven":maven_count}
-    report["unresolvedFindings"] = findings - replaced - metadata_count
+    reference_scope = raw_reference_disposition(report, replaced)
+    report["retainedRawReferenceScope"] = reference_scope
+    report["unresolvedBeforeReferenceDisposition"] = findings - replaced - metadata_count
+    report["unresolvedFindings"] = report["unresolvedBeforeReferenceDisposition"] - reference_scope["retainedRawReferenceFindings"]
     report["status"] = ("review-required" if report["errors"] or report["unresolvedFindings"]
                         else "scan-complete-no-unresolved-findings" if findings
                         else "scan-complete-no-findings")
